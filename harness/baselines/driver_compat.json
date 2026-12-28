@@ -1,0 +1,24 @@
+{
+  "git_sha": "3f5183456add",
+  "kind": "passlist",
+  "machine": "linux-x86_64",
+  "results": {
+    "bidi/browsingContext.handleUserPrompt": "PASS",
+    "bidi/browsingContext.print": "PASS",
+    "bidi/browsingContext.setViewport": "PASS",
+    "bidi/browsingContext.tab_lifecycle": "PASS",
+    "bidi/emulation.setTimezoneOverride": "PASS",
+    "bidi/iframe.nested_eval": "PASS",
+    "bidi/input.releaseActions": "PASS",
+    "bidi/network.intercept_lifecycle": "PASS",
+    "bidi/preload.executed": "PASS",
+    "bidi/script.addPreloadScript": "PASS",
+    "bidi/session.subscribe": "PASS",
+    "bidi/storage.cookies_crud": "PASS",
+    "classic/actions_key": "PASS",
+    "classic/element_screenshot": "PASS",
+    "classic/shadow_dom_text": "PASS"
+  },
+  "schema_version": 1,
+  "updated_at": "2026-12-28T18:21:07+00:00"
+}

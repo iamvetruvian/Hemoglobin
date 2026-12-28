@@ -15,6 +15,18 @@ priv extern service SafeTestSys {
     /// `memmove` with no length just says where the bytes are.
     fn address(@ptr of: [u8], zero: u64, zero2: u64) -> u64 = "memmove"
     fn writev(fd: i32, iov: Iovec, count: i32) -> i64 = "writev"
+    fn open(path: std.ffi.CStr, flags: i32, ...mode: u32) -> i32 = "open"
+    fn unlink(path: std.ffi.CStr) -> i32 = "unlink"
+    fn socket(domain: i32, kind: i32, protocol: i32) -> i32 = "socket"
+    fn connect(fd: i32, to: std.os.SockAddrIn, bytes: u32) -> i32 = "connect"
+    fn kill(process: i32, signal: i32) -> i32 = "kill"
+    fn getppid() -> i32 = "getppid"
+    fn shm_open(name: std.ffi.CStr, flags: i32, ...mode: u32) -> i32 = "shm_open"
+    fn shmget(key: i32, size: u64, flags: i32) -> i32 = "shmget"
+    fn mmap(at: u64, size: u64, access: i32, how: i32, fd: i32, from: i64) -> u64 = "mmap"
+    fn munmap(at: u64, size: u64) -> i32 = "munmap"
+    fn mprotect(at: u64, size: u64, access: i32) -> i32 = "mprotect"
+    fn usleep(micros: u32) -> i32 = "usleep"
 }
 
 /// Locks this process in with a memfd at 3 (the sheet) and a pipe at 4 (like the threads' waker, or in place of the trays), then tries the calls.
@@ -112,5 +124,164 @@ test "at rest a page gives back the memory that it never used, and keeps the res
             std.sys.ProcSys._exit(code)
         })?
         assert (st & 127i32) == 0i32 && ((st >> 8i32) & 255i32) == 0i32
+    }
+}
+
+priv fn ended_normally(status: i32, code: i32) -> bool { (status & 127i32) == 0i32 && ((status >> 8i32) & 255i32) == code }
+
+/// Mirrors macOS `try_the_locks` / Windows `appcontainer_tests`: verifies Linux seccomp-BPF + rlimits
+/// actually deny filesystem, network, process, IPC, signal, and >8 GiB memory access while keeping what a page needs.
+priv fn linux_locks_probe(door: u16) -> i32 needs { SafeTestSys, Jail, Seatbelt, Paper, std.os.Libc, std.sys.Fs, std.sys.ProcSys, std.test.TrapChild, std.Unsafe } {
+    let pipe = std.sys.PipePair { read: -1, write: -1 }
+    if (try std.sys.ProcSys.pipe(mut pipe)).is_err() { return 10 }
+    let sheet = Sheet.new()
+    if sheet.fd < 0 { return 11 }
+    // Ensure sheet sits at fd 3 so write blocking on SHARED_FDS[0] is exercised accurately too.
+    let to3 = std.test.TrapChild.dup2(sheet.fd, 3) catch { std.os.Errno { .. } => -1 }
+    if to3 != 3 { return 12 }
+    let sheet3 = Sheet { fd: 3 }
+    let (inet, unix, stream) = (2i32, 1i32, 1i32)
+    let to = std.os.SockAddrIn { len: 2, family: 0, port: door.swap_bytes(), addr: 0x0100_007F, zero: [0; 120] }
+    // Before locking in, both filesystem open and loopback TCP connect succeed.
+    let ready = SafeTestSys.socket(inet, stream, 0)
+    let waiting = SafeTestSys.socket(inet, stream, 0)
+    if ready < 0 || waiting < 0 { return 13 }
+    if SafeTestSys.connect(ready, to, 16) != 0 { return 14 }
+    let pre_fd = SafeTestSys.open(c"/etc/hosts", 0, 0)
+    if pre_fd < 0 { return 15 }
+    std.sys.close_raw(pre_fd)
+
+    if (try lock_in(false)).is_err() { return 18 }
+
+    // Filesystem denied.
+    let (rdwr, creat) = (2i32, 0x40i32)
+    if SafeTestSys.open(c"/etc/hosts", 0, 0) >= 0 { return 20 }
+    if SafeTestSys.open(c"/dev/null", rdwr, 0) >= 0 { return 21 }
+    if SafeTestSys.open(c"/tmp/hemo-linux-escaped", rdwr | creat, 0o600) >= 0 { return 22 }
+    if SafeTestSys.unlink(c"/tmp/hemo-linux-kept") == 0 { return 23 }
+    if (try std.sys.Fs.list("/")) is .Ok(_) { return 24 }
+
+    // Network denied (both existing socket connect and new socket creation).
+    if SafeTestSys.connect(waiting, to, 16) == 0 { return 30 }
+    if SafeTestSys.socket(inet, stream, 0) >= 0 { return 31 }
+    if SafeTestSys.socket(unix, stream, 0) >= 0 { return 32 }
+
+    // Process spawning, fork, execve, signalling parent denied.
+    let child = std.sys.SpawnPid { value: 0 }
+    if (try std.sys.ProcSys.spawn_attrs(mut child, "/usr/bin/true", .None, .None, ["true"], [])) is .Ok(0) { return 40 }
+    if (try std.test.TrapChild.fork()) is .Ok(_) { return 41 }
+    if (try std.sys.ProcSys.execve("/usr/bin/true", ["true"], [])).is_ok() { return 42 }
+    if SafeTestSys.kill(SafeTestSys.getppid(), 0) == 0 { return 43 }
+
+    // Creating new shared memory denied, and writing/duping sheet fd 3 denied.
+    if SafeTestSys.shm_open(c"/hemo-linux-escaped", rdwr | creat, 0o600) >= 0 { return 44 }
+    if SafeTestSys.shmget(0, 4096, 0o1600) >= 0 { return 45 }
+    if SafeTestSys.memfd_create(c"esc", 3u32) >= 0 { return 46 }
+    if (try std.os.Libc.write(sheet3.fd, "x")).is_ok() { return 47 }
+    if SafeTestSys.dup(sheet3.fd) >= 0 { return 48 }
+
+    // Address space limit (RLIMIT_AS = 8 GiB) refuses a 9 GiB anonymous mapping.
+    let too_big = SafeTestSys.mmap(0, 9 * 1024 * 1024 * 1024, 3i32, 0x22i32, -1i32, 0i64)
+    if too_big != std.u64.MAX { return 49 }
+
+    // What a page still needs must continue working.
+    if (try std.os.Libc.write(pipe.write, "x")) != .Ok(1) { return 50 }
+    let buf = Vec.zeroed_u8(1)
+    if (try std.os.Libc.read(pipe.read, mut buf)) != .Ok(1) || buf[0] != 'x' { return 51 }
+    if SafeTestSys.usleep(1000) != 0 { return 52 }
+    let big = Vec.zeroed_u8(16 << 20)
+    big[8 << 20] = 7
+    if big[8 << 20] != 7 { return 53 }
+    0
+}
+
+test "on Linux a locked page process opens, reaches, signals and starts nothing, and goes on" {
+    if !(std.os.target() is .Linux) { return }
+    provide { std.sys.Host, SafeTestSys, Jail, Seatbelt, Paper, std.os.Libc, std.sys.ProcSys, std.sys.FsSys, std.Unsafe, std.test.TrapChild } {
+        std.sys.write_text("/tmp/hemo-linux-kept", "x")?
+        let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
+        let door = std.sys.Net.local_port(listener) ?? 0
+        let status = (try std.r#test.run_child(|| {
+            std.sys.ProcSys._exit(linux_locks_probe(door))
+        })).ok()
+        std.os.close_quiet(move listener)
+        let kept_exists = std.sys.Fs.exists("/tmp/hemo-linux-kept")?
+        let escaped_exists = std.sys.Fs.exists("/tmp/hemo-linux-escaped")?
+        std.sys.Fs.remove("/tmp/hemo-linux-kept") ?? ()
+        assert status is .Some(s) && ended_normally(s, 0)
+        assert kept_exists && !escaped_exists
+    }
+}
+
+test "on Linux leave_no_dump disables PR_GET_DUMPABLE" {
+    if !(std.os.target() is .Linux) { return }
+    provide { Jail, std.sys.ProcSys, std.test.TrapChild } {
+        let st = std.r#test.run_child(|| {
+            if (try leave_no_dump()).is_err() { std.sys.ProcSys._exit(10) }
+            let get_dumpable: i32 = 3
+            let d = Jail.prctl(get_dumpable, 0, 0, 0, 0) catch { std.os.Errno { .. } => -1 }
+            std.sys.ProcSys._exit(if d == 0 { 0 } else { 20 })
+        })?
+        assert ended_normally(st, 0)
+    }
+}
+
+test "on Linux memory that a page wrote never runs (W^X)" {
+    if !(std.os.target() is .Linux) { return }
+    provide { SafeTestSys, Jail, Seatbelt, std.sys.ProcSys, std.test.TrapChild, std.Unsafe } {
+        let sigsys: i32 = 31
+        // Test both direct mmap(RWX) and mmap(RW) -> mprotect(RX).
+        for via_mprotect in [false, true] {
+            for is_locked in [false, true] {
+                let status = std.r#test.run_child(|| {
+                    if is_locked && (try lock_in(false)).is_err() { std.sys.ProcSys._exit(12) }
+                    let (rw, rx, rwx, priv_anon) = (3i32, 5i32, 7i32, 0x22i32)
+                    if via_mprotect {
+                        let at = SafeTestSys.mmap(0, 4096, rw, priv_anon, -1, 0)
+                        if at == std.u64.MAX { std.sys.ProcSys._exit(13) }
+                        let rc = SafeTestSys.mprotect(at, 4096, rx)
+                        let _ = SafeTestSys.munmap(at, 4096)
+                        std.sys.ProcSys._exit(if rc == 0 { 0 } else { 14 })
+                    } else {
+                        let at = SafeTestSys.mmap(0, 4096, rwx, priv_anon, -1, 0)
+                        if at == std.u64.MAX { std.sys.ProcSys._exit(15) }
+                        let _ = SafeTestSys.munmap(at, 4096)
+                        std.sys.ProcSys._exit(0)
+                    }
+                })?
+                if is_locked {
+                    assert (status & 127i32) == sigsys
+                } else {
+                    assert ended_normally(status, 0)
+                }
+            }
+        }
+    }
+}
+
+test "on Linux a locked page process ends with its browser (PR_SET_PDEATHSIG)" {
+    if !(std.os.target() is .Linux) { return }
+    provide { SafeTestSys, Jail, Seatbelt, std.os.Libc, std.sys.ProcSys, std.test.TrapChild, std.Unsafe } {
+        let pipe = std.sys.PipePair { read: -1, write: -1 }
+        let _ = std.sys.ProcSys.pipe(mut pipe)?
+        let status = std.r#test.run_child(|| {
+            if (try std.test.TrapChild.fork()) == .Ok(0) {
+                let ok = (try lock_in(false)).is_ok()
+                for _ in 0..if ok { 500u64 } else { 0 } {
+                    let _ = std.os.Libc.write(pipe.write, ".") catch { std.os.Errno { .. } => 0 }
+                    let _ = SafeTestSys.usleep(20_000)
+                }
+                std.sys.ProcSys._exit(0)
+            }
+            let heard = std.bytes.Bytes.new()
+            while heard.len() < 10 { if (read_more(pipe.read, mut heard) ?? 0) == 0 { std.sys.ProcSys._exit(1) } }
+        })?
+        assert ended_normally(status, 0)
+        std.sys.close_raw(pipe.write)
+        let said = std.bytes.Bytes.new()
+        while (read_more(pipe.read, mut said) ?? 0) > 0 {}
+        std.sys.close_raw(pipe.read)
+        // Without PR_SET_PDEATHSIG the child would have written all 500 dots.
+        assert said.len() < 300
     }
 }
