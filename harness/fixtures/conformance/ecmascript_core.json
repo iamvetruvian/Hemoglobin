@@ -65,5 +65,13 @@
   {"id": "intl/collator", "expr": "new Intl.Collator('en-US').compare('a', 'b') < 0", "expect": true},
   {"id": "intl/plural-rules", "expr": "new Intl.PluralRules('en-US').select(1) + ':' + new Intl.PluralRules('en-US').select(2)", "expect": "one:other"},
   {"id": "temporal/plain-date", "expr": "typeof Temporal === 'object' ? Temporal.PlainDate.from('2026-12-28').add({ days: 4 }).toString() : 'missing'", "expect": "2027-01-01"},
-  {"id": "global/globalthis-identity", "expr": "globalThis === window", "expect": true}
+  {"id": "global/globalthis-identity", "expr": "globalThis === window", "expect": true},
+  {"id": "number/bigint-long-slice", "expr": "(() => { const digits = '1234567890'.repeat(100); const s = ('x' + digits + 'y').slice(1, -1); return BigInt(s).toString() === digits; })()", "expect": true},
+  {"id": "math/max-min-equal", "expr": "[Math.max(5, 5), Math.min(5, 5), Object.is(Math.max(-0, +0), +0), Object.is(Math.min(+0, -0), -0), Number.isNaN(Math.max(1, NaN)), Number.isNaN(Math.min(NaN, 1))].join(',')", "expect": "5,5,true,true,true,true"},
+  {"id": "array/includes-indexof-fastpath", "expr": "(() => { const a = [1, NaN, -0, , 4]; return [a.includes(NaN), a.includes(0), a.includes(undefined), a.indexOf(NaN), a.indexOf(0), a.indexOf(4), a.indexOf(undefined)].join(','); })()", "expect": "true,true,true,-1,2,4,-1"},
+  {"id": "collections/map-set-foreach-order", "expr": "(() => { const m = new Map([['a', 1], ['b', 2]]); const out = []; m.forEach((v, k) => { out.push(k + ':' + v); if (k === 'a') m.set('c', 3); }); const s = new Set([10, 20]); s.forEach(v => out.push('s' + v)); return out.join(','); })()", "expect": "a:1,b:2,c:3,s10,s20"},
+  {"id": "object/in-and-bracket-assign", "expr": "(() => { const sym = Symbol('s'); const p = { inherited: 1 }; const o = Object.create(p); o.own = 2; o[sym] = 3; const n = Object.create(null); n['k1'] = 4; return ['own' in o, 'inherited' in o, sym in o, 'missing' in o, 'toString' in n, n['k1']].join(','); })()", "expect": "true,true,true,false,false,4"},
+  {"id": "intl/locale-compare-cache", "expr": "(() => { const xs = ['z', 'a', 'm', 'b']; const a = xs.slice().sort((x, y) => x.localeCompare(y, 'en')).join(''); const b = ['é', 'e'].map(s => s.localeCompare('f', 'en') < 0).join(','); return a + ':' + b; })()", "expect": "abmz:true,true"},
+  {"id": "string/repeated-slice-tail", "expr": "(() => { let s = 'ab'.repeat(5000); let n = 0; while (s.length >= 10) { s = s.slice(10); n++; } return n + ':' + s.length; })()", "expect": "1000:0"},
+  {"id": "function/new-function-switch", "expr": "(() => { const f = new Function('x', 'switch (x) { case 1: return \"one\"; case 2: return \"two\"; default: return \"other\"; }'); return [f(1), f(2), f(9)].join(','); })()", "expect": "one,two,other"}
 ]

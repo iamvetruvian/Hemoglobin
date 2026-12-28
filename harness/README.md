@@ -13,9 +13,9 @@ Modular, offline-first, memory-safe, monotonic-ratcheting verification harness f
 | `s05_microbench` | C,D | 6 low-RAM engine `blood bench` suites (`html`, `css`, `js`, `layout`, `paint`, `wasm`) + `bench_web_*` (heavy): `min_ns`, `allocs`, `heap_bytes`, `buffer_copies` | `harness/baselines/microbench.json` |
 | `s06_perf_memory` | B,C,D | Binary size, cold start, 1-page mem (PSS w/ RSS fallback), 4-worker crawl time/peak mem + strict `(title, links, text_len)` parity, offline JS/DOM score | `harness/baselines/perf_memory.json` |
 | `s07_agent_mcp` | B,C,D | `hemo mcp` schema/20-page/10-click tokens & bytes, word recall %, 3-app replay token budget & strict 100% bug-quote recall | `harness/baselines/agent_mcp.json` |
-| `s08_conformance` | B,C,D | Monotonic passlist across ECMAScript (67), Wasm 3.0 (18), html5lib `.dat` (26), WPT core (21) + optional `.harness-cache/corpora/*` | `harness/baselines/conformance.json` |
+| `s08_conformance` | B,C,D | Monotonic passlist across ECMAScript (75), Wasm 3.0 (18), html5lib `.dat` (26), WPT core (34) + optional `.harness-cache/corpora/*` | `harness/baselines/conformance.json` |
 | `s09_driver_compat` | B,C,D | WebDriver Classic + BiDi capability passlist (iframes, shadow DOM, actions, intercepts, cookies, preloads, prompts, viewport/tz, print, tabs, element screenshot) | `harness/baselines/driver_compat.json` |
-| `s10_visual_reftest` | B,C,D | 10 WPT-style reftests + 6 golden scenes (`320x240`) with spec-built `HemoTestFont` (`ahem_minimal.ttf`) and pure-Python PNG diff (`harness/out/visual/*_diff.png`) | `harness/baselines/visual_goldens/` |
+| `s10_visual_reftest` | B,C,D | 14 WPT-style reftests + 6 golden scenes (`320x240`) with spec-built `HemoTestFont` (`ahem_minimal.ttf`) and pure-Python PNG diff (`harness/out/visual/*_diff.png`) | `harness/baselines/visual_goldens/` |
 | `s11_sanitizers_fuzz` | C,D | Sequential memory-capped `--release --asan/--ubsan/--guard/--tsan` + 5 VM `std.Tape` + 3 native `(seed: u64)` fuzzers (`bt1_` token capture) | Pass/fail + `Bugs.md` |
 | `s12_replay_corpus` | C,D | 12-site local replay corpus: load median/p95, 12-tab mem/CPU, `quiet_names.blood` markers (+ `quiet_tests.blood` when heavy allowed) | `harness/baselines/replay_corpus.json` |
 

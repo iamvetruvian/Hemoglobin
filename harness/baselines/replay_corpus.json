@@ -1,5 +1,5 @@
 {
-  "git_sha": "3f5183456add",
+  "git_sha": "743c53d5c407",
   "kind": "metrics",
   "machine": "linux-x86_64",
   "mem_metric": "rss",
@@ -14,19 +14,19 @@
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "",
-      "value": 15.1
+      "value": 10.15
     },
     "load_p95_ms": {
       "direction": "lower_is_better",
       "tol_pct": 30.0,
       "unit": "",
-      "value": 22.67
+      "value": 10.78
     },
     "twelve_tab_cpu_s": {
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "",
-      "value": 0.27
+      "value": 0.13
     },
     "twelve_tab_mem_mb": {
       "direction": "lower_is_better",
@@ -36,5 +36,5 @@
     }
   },
   "schema_version": 1,
-  "updated_at": "2026-12-28T20:10:02+00:00"
+  "updated_at": "2026-12-28T23:14:54+00:00"
 }

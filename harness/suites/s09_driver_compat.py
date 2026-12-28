@@ -30,12 +30,17 @@ DRIVER_HTML = """<!doctype html><meta charset="utf-8"><title>Driver Compat</titl
 <body>
   <input id="inp" type="text">
   <button id="btn" onclick="document.getElementById('out').textContent='clicked:' + document.getElementById('inp').value">Go</button>
+  <button id="lblbtn" aria-label="Save file">S</button>
+  <table id="tbl"><caption>Scores</caption><tr><th id="hdr" scope="col">Team</th></tr></table>
+  <div id="dblbox" style="width:60px;height:30px">dbl</div>
   <p id="out">idle</p>
   <div id="shost"></div>
   <iframe id="sub" src="/frame.html"></iframe>
   <script>
     const sr = document.getElementById('shost').attachShadow({ mode: 'open' });
     sr.innerHTML = '<span id="sval">shadow-ok</span>';
+    window.__dbl = 0;
+    document.getElementById('dblbox').addEventListener('dblclick', () => { window.__dbl++; });
   </script>
 </body>
 """
@@ -220,6 +225,56 @@ def run(ctx: RunContext) -> SuiteResult:
                         s2, _ = _http_raw(dport, "DELETE", f"/session/{sid}/actions", {})
                         assert s2 == 200
                     check("classic/actions_key", _check_actions)
+
+                    def _check_role_label():
+                        s1, b1 = _http_raw(dport, "POST", f"/session/{sid}/element", {}, json.dumps({"using": "css selector", "value": "#lblbtn"}))
+                        assert s1 == 200
+                        btn_id = next(iter(json.loads(b1)["value"].values()))
+                        sr1, br1 = _http_raw(dport, "GET", f"/session/{sid}/element/{btn_id}/computedrole", {})
+                        sl1, bl1 = _http_raw(dport, "GET", f"/session/{sid}/element/{btn_id}/computedlabel", {})
+                        assert sr1 == 200 and json.loads(br1)["value"] == "button", f"btn role={br1}"
+                        assert sl1 == 200 and json.loads(bl1)["value"] == "Save file", f"btn label={bl1}"
+                        s2, b2 = _http_raw(dport, "POST", f"/session/{sid}/element", {}, json.dumps({"using": "css selector", "value": "#hdr"}))
+                        assert s2 == 200
+                        hdr_id = next(iter(json.loads(b2)["value"].values()))
+                        sr2, br2 = _http_raw(dport, "GET", f"/session/{sid}/element/{hdr_id}/computedrole", {})
+                        assert sr2 == 200 and json.loads(br2)["value"] == "columnheader", f"hdr role={br2}"
+                        s3, b3 = _http_raw(dport, "POST", f"/session/{sid}/element", {}, json.dumps({"using": "css selector", "value": "#tbl"}))
+                        assert s3 == 200
+                        tbl_id = next(iter(json.loads(b3)["value"].values()))
+                        sl3, bl3 = _http_raw(dport, "GET", f"/session/{sid}/element/{tbl_id}/computedlabel", {})
+                        assert sl3 == 200 and json.loads(bl3)["value"] == "Scores", f"tbl label={bl3}"
+                    check("classic/computed_role_and_label", _check_role_label)
+
+                    def _check_double_click():
+                        s0, b0 = _http_raw(dport, "POST", f"/session/{sid}/execute/sync", {}, json.dumps({"script": "window.__dbl = 0; const r = document.getElementById('dblbox').getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];", "args": []}))
+                        assert s0 == 200
+                        cx, cy = json.loads(b0)["value"]
+                        click_acts = {"actions": [{"type": "pointer", "id": "m1", "actions": [
+                            {"type": "pointerMove", "x": cx, "y": cy},
+                            {"type": "pointerDown", "button": 0},
+                            {"type": "pointerUp", "button": 0},
+                        ]}]}
+                        s1, _ = _http_raw(dport, "POST", f"/session/{sid}/actions", {}, json.dumps(click_acts))
+                        s2, _ = _http_raw(dport, "POST", f"/session/{sid}/actions", {}, json.dumps(click_acts))
+                        assert s1 == 200 and s2 == 200
+                        s3, b3 = _http_raw(dport, "POST", f"/session/{sid}/execute/sync", {}, json.dumps({"script": "return window.__dbl", "args": []}))
+                        assert s3 == 200 and json.loads(b3)["value"] >= 1, f"dbl={b3}"
+                    check("classic/double_click_separate_commands", _check_double_click)
+
+                    def _check_touch_action():
+                        s0, b0 = _http_raw(dport, "POST", f"/session/{sid}/execute/sync", {}, json.dumps({"script": "const r = document.getElementById('dblbox').getBoundingClientRect(); return [Math.round(r.left + 10), Math.round(r.top + 10)];", "args": []}))
+                        assert s0 == 200
+                        tx, ty = json.loads(b0)["value"]
+                        acts = {"actions": [{"type": "pointer", "id": "f1", "parameters": {"pointerType": "touch"}, "actions": [
+                            {"type": "pointerMove", "x": tx, "y": ty},
+                            {"type": "pointerDown", "button": 0},
+                            {"type": "pointerUp", "button": 0},
+                        ]}]}
+                        s1, b1 = _http_raw(dport, "POST", f"/session/{sid}/actions", {}, json.dumps(acts))
+                        assert s1 == 200, f"touch action status={s1} body={b1}"
+                        _http_raw(dport, "DELETE", f"/session/{sid}/actions", {})
+                    check("classic/touch_pointer_action", _check_touch_action)
                 finally:
                     _http_raw(dport, "DELETE", f"/session/{sid}", {})
         finally:

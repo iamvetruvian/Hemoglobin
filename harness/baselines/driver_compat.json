@@ -1,5 +1,5 @@
 {
-  "git_sha": "3f5183456add",
+  "git_sha": "743c53d5c407",
   "kind": "passlist",
   "machine": "linux-x86_64",
   "results": {
@@ -16,9 +16,12 @@
     "bidi/session.subscribe": "PASS",
     "bidi/storage.cookies_crud": "PASS",
     "classic/actions_key": "PASS",
+    "classic/computed_role_and_label": "PASS",
+    "classic/double_click_separate_commands": "PASS",
     "classic/element_screenshot": "PASS",
-    "classic/shadow_dom_text": "PASS"
+    "classic/shadow_dom_text": "PASS",
+    "classic/touch_pointer_action": "PASS"
   },
   "schema_version": 1,
-  "updated_at": "2026-12-28T18:21:07+00:00"
+  "updated_at": "2026-12-28T23:14:19+00:00"
 }

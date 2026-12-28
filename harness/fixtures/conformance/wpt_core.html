@@ -218,6 +218,216 @@ window.__runWptCore = async () => {
     return good === true && bad === false;
   });
 
+  // Upstream 0.6.2-0.6.4 regression checks
+  testCase('dom/body-outerhtml-replaces-body', () => {
+    const t = document.implementation.createHTMLDocument('');
+    t.head.remove();
+    t.body.outerHTML = '<svg><g></g></svg>';
+    const got = t.documentElement.outerHTML;
+    return got === '<html><head></head><body><svg><g></g></svg></body></html>' || got;
+  });
+  testCase('dom/custom-elements-targeted-upgrade', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<w-ce-item id="w1"><w-ce-item id="w2"></w-ce-item><w-ce-part id="w3"></w-ce-part></w-ce-item>';
+    document.body.appendChild(host);
+    const heard = [];
+    customElements.define('w-ce-item', class extends HTMLElement {
+      constructor() {
+        super();
+        heard.push('new' + this.id);
+        if (!customElements.get('w-ce-part')) {
+          customElements.define('w-ce-part', class extends HTMLElement {
+            connectedCallback() { heard.push('in' + this.id); }
+          });
+        }
+      }
+      connectedCallback() { heard.push('in' + this.id); }
+    });
+    host.remove();
+    const got = heard.join(' ');
+    return got === 'new' + 'w1 inw3 inw1 neww2 inw2' || got;
+  });
+  testCase('dom/live-class-collection-and-insertrow', () => {
+    const wrap = document.createElement('div');
+    const live = wrap.getElementsByClassName('dyn');
+    for (let i = 0; i < 5; i++) {
+      const s = document.createElement('span');
+      if (i % 2 === 0) s.className = 'dyn';
+      wrap.appendChild(s);
+    }
+    const len1 = live.length;
+    live[0].className = '';
+    const len2 = live.length;
+    const tbl = document.createElement('table');
+    const r0 = tbl.insertRow(-1); r0.id = 'r0';
+    const r1 = tbl.insertRow(-1); r1.id = 'r1';
+    const r2 = tbl.insertRow(-1); r2.id = 'r2';
+    const order = [...tbl.rows].map(r => r.id).join(',');
+    return (len1 === 3 && len2 === 2 && order === 'r0,r1,r2') || `${len1}/${len2}/${order}`;
+  });
+  await asyncTestCase('dom/mutation-observer-multi', async () => {
+    const box = document.createElement('div');
+    const child = document.createElement('span');
+    box.appendChild(child);
+    const hits = [[], [], []];
+    const mos = hits.map(arr => new MutationObserver(recs => recs.forEach(r => arr.push(r.attributeName || r.type))));
+    mos[0].observe(box, { attributes: true, subtree: true, childList: true });
+    mos[1].observe(child, { attributes: true, attributeFilter: ['data-k'] });
+    mos[2].observe(box, { childList: true });
+    child.setAttribute('data-k', '1');
+    child.setAttribute('data-x', '2');
+    child.remove();
+    await Promise.resolve();
+    await Promise.resolve();
+    mos.forEach(m => m.disconnect());
+    return hits[0].includes('data-k') && hits[0].includes('childList') &&
+      hits[1].includes('data-k') && !hits[1].includes('data-x') &&
+      hits[2].includes('childList');
+  });
+  testCase('css/move-style-cascade-order', () => {
+    const s1 = document.createElement('style');
+    const s2 = document.createElement('style');
+    s1.textContent = '#mv-target { width: 10px; }';
+    s2.textContent = '#mv-target { width: 20px; }';
+    const el = document.createElement('div');
+    el.id = 'mv-target';
+    document.body.append(s1, s2, el);
+    const w1 = getComputedStyle(el).width;
+    document.body.append(s1);
+    const w2 = getComputedStyle(el).width;
+    document.body.append(s2);
+    const w3 = getComputedStyle(el).width;
+    s1.remove(); s2.remove(); el.remove();
+    return (w1 === '20px' && w2 === '10px' && w3 === '20px') || `${w1}/${w2}/${w3}`;
+  });
+  testCase('css/adopted-stylesheets-reorder', () => {
+    const a = new CSSStyleSheet();
+    const b = new CSSStyleSheet();
+    a.replaceSync('#ad-target { width: 30px; }');
+    b.replaceSync('#ad-target { width: 40px; }');
+    const el = document.createElement('div');
+    el.id = 'ad-target';
+    document.body.appendChild(el);
+    document.adoptedStyleSheets = [a, b];
+    const w1 = getComputedStyle(el).width;
+    document.adoptedStyleSheets = [b, a];
+    const w2 = getComputedStyle(el).width;
+    document.adoptedStyleSheets = [];
+    el.remove();
+    return (w1 === '40px' && w2 === '30px') || `${w1}/${w2}`;
+  });
+  testCase('css/details-flex-anonymous-block', () => {
+    const d = document.createElement('details');
+    d.open = true;
+    d.style.cssText = 'display:flex;width:200px';
+    d.innerHTML = '<summary style="display:block;flex:none;width:40px;height:20px">S</summary><span id="dt-a" style="display:inline-block;width:30px;height:20px"></span><span id="dt-b" style="display:inline-block;width:30px;height:20px"></span>';
+    document.body.appendChild(d);
+    const a = d.querySelector('#dt-a').getBoundingClientRect();
+    const b = d.querySelector('#dt-b').getBoundingClientRect();
+    d.remove();
+    return (Math.abs(a.width - 30) < 1 && Math.abs(b.width - 30) < 1 && Math.abs(b.top - a.top) < 1 && Math.abs(b.left - a.right) < 1) || `${a.left},${a.top},${a.width} ${b.left},${b.top},${b.width}`;
+  });
+  testCase('css/grid-repeat-subpixel-span', () => {
+    const g = document.createElement('div');
+    g.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);width:100px';
+    g.innerHTML = '<div id="gr-a" style="grid-column:1 / span 2;height:10px"></div><div id="gr-b" style="height:10px"></div>';
+    document.body.appendChild(g);
+    const a = g.querySelector('#gr-a').getBoundingClientRect();
+    const b = g.querySelector('#gr-b').getBoundingClientRect();
+    g.remove();
+    return (Math.abs((a.width + b.width) - 100) < 0.5 && Math.abs(a.width - 2 * b.width) < 1.5) || `a=${a.width} b=${b.width}`;
+  });
+  testCase('css/content-visibility-auto-measure', () => {
+    const host = document.createElement('div');
+    host.style.cssText = 'content-visibility:auto;contain-intrinsic-size:100px 50px;width:100px';
+    const inner = document.createElement('div');
+    inner.style.cssText = 'width:80px;height:40px';
+    host.appendChild(inner);
+    document.body.appendChild(host);
+    const r = inner.getBoundingClientRect();
+    host.remove();
+    return (Math.abs(r.width - 80) < 1 && Math.abs(r.height - 40) < 1) || `${r.width}x${r.height}`;
+  });
+  testCase('scroll/hidden-target-no-jump-to-top', () => {
+    document.body.style.minHeight = '4000px';
+    const hiddenEl = document.createElement('p');
+    hiddenEl.hidden = true;
+    document.body.appendChild(hiddenEl);
+    scrollTo(0, 1000);
+    hiddenEl.scrollIntoView();
+    const y1 = scrollY;
+    scrollTo(0, 1000);
+    document.createElement('p').scrollIntoView();
+    const y2 = scrollY;
+    hiddenEl.remove();
+    document.body.style.minHeight = '';
+    scrollTo(0, 0);
+    return (y1 === 1000 && y2 === 1000) || `y1=${y1} y2=${y2}`;
+  });
+  testCase('dom/aria-notify-available', () => {
+    const btn = document.createElement('button');
+    document.body.appendChild(btn);
+    const sigOk = document.ariaNotify?.length === 1 && btn.ariaNotify?.length === 1;
+    const throwsOk = [
+      () => btn.ariaNotify(),
+      () => btn.ariaNotify('X', 1),
+      () => document.ariaNotify('X', { priority: 'low' }),
+    ].every(fn => { try { fn(); return false; } catch (e) { return e instanceof TypeError; } });
+    document.ariaNotify('Saved', null);
+    btn.ariaNotify('Offline', { priority: 'high' });
+    btn.remove();
+    return (sigOk && throwsOk) || `sigOk=${sigOk} throwsOk=${throwsOk}`;
+  });
+  testCase('webgl/unused-uniform-inactive', () => {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const gl = c.getContext('webgl2');
+    if (!gl) return 'no webgl2 context';
+    const mk = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, '#version 300 es\nin vec4 at; void main() { gl_Position = at; }'));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; uniform float used_u, dead_u, branch_u; out vec4 o; float deadFn() { return dead_u; } void main() { if (false) o = vec4(branch_u); else o = vec4(used_u); }'));
+    gl.linkProgram(prog);
+    const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+    const names = [];
+    for (let i = 0; i < count; i++) names.push(gl.getActiveUniform(prog, i).name);
+    return (names.length === 1 && names[0] === 'used_u') || names.join(',');
+  });
+  testCase('webgl/nan-vertex-clipped', () => {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const gl = c.getContext('webgl');
+    if (!gl) return 'no webgl context';
+    const mk = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, 'void main() { gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); }'));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, NaN, 1, -1, -1, 1, -1, Infinity, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.clearColor(0.0, 0.5, 1.0, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    const px = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return (px[0] === 0 && Math.abs(px[1] - 128) <= 2 && px[2] === 255) || `px=${[...px].join(',')}`;
+  });
+
   return JSON.stringify(__wptResults);
 };
 </script>

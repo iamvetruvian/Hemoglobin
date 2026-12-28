@@ -17,6 +17,8 @@ BT_TOKEN_RE = re.compile(r"\bbt1_[A-Za-z0-9_=-]+")
 ASAN_TARGETS = (
     "driver/driver_tests.blood",
     "net/hostile_tests.blood",
+    "engine/font/hint_tests.blood",
+    "engine/font/hvgl_tests.blood",
     "engine/wasm/wasm_tests.blood",
     "engine/paint/files_tests.blood",
     "engine/pdf/pdf_tests.blood",
@@ -25,6 +27,8 @@ UBSAN_TARGETS = (
     "sandbox_tests.blood",
 )
 GUARD_TARGETS = (
+    "engine/font/hint_tests.blood",
+    "engine/font/hvgl_tests.blood",
     "engine/paint/files_tests.blood",
     "engine/wasm/wasm_tests.blood",
 )

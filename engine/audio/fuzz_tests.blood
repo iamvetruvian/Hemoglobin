@@ -25,7 +25,11 @@ test "fuzz audio graph routing, params and run never trap" (seed: u64, mut t: st
             .Delay => [fz_param(0.01)]
             _ => [fz_param(0.25)]
         }
-        let id = g.add(Node { kind, params, start: 0.0, stop: 0.02, inputs: [[]] })
+        let numbers: Vec<f64> = match kind {
+            .Delay => [1.0]
+            _ => []
+        }
+        let id = g.add(Node { kind, params, numbers, start: 0.0, stop: 0.02, inputs: [[]] })
         added.push(id)
     }
     let edges = t.pick(6)
