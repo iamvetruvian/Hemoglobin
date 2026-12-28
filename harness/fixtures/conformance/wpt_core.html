@@ -1,0 +1,224 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WPT Core Conformance</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #flex-box { display: flex; width: 200px; gap: 10px; }
+  #flex-box > div { flex: 1; height: 20px; }
+  #grid-box { display: grid; grid-template-columns: 40px 1fr 2fr; grid-template-rows: 20px 30px; gap: 6px; width: 202px; }
+  #cq-host { container-type: inline-size; width: 240px; }
+  #cq-child { width: 10px; }
+  @container (min-width: 200px) { #cq-child { width: 120px; } }
+  #custom-var-host { --accent: rgb(18, 52, 86); color: var(--accent); }
+</style>
+<body>
+<div id="dom-root"></div>
+<div id="flex-box"><div>a</div><div>b</div></div>
+<div id="grid-box"><div id="g1"></div><div id="g2"></div><div id="g3"></div><div id="g4"></div></div>
+<div id="cq-host"><div id="cq-child"></div></div>
+<div id="custom-var-host">x</div>
+<canvas id="cv" width="40" height="40"></canvas>
+<script>
+const __wptResults = [];
+function testCase(id, fn) {
+  try {
+    const r = fn();
+    if (r === true) __wptResults.push({ id, status: 'PASS', detail: '' });
+    else __wptResults.push({ id, status: 'FAIL', detail: String(r) });
+  } catch (e) {
+    __wptResults.push({ id, status: 'FAIL', detail: (e && e.message) ? e.message : String(e) });
+  }
+}
+async function asyncTestCase(id, fn) {
+  try {
+    const r = await fn();
+    if (r === true) __wptResults.push({ id, status: 'PASS', detail: '' });
+    else __wptResults.push({ id, status: 'FAIL', detail: String(r) });
+  } catch (e) {
+    __wptResults.push({ id, status: 'FAIL', detail: (e && e.message) ? e.message : String(e) });
+  }
+}
+
+window.__runWptCore = async () => {
+  __wptResults.length = 0;
+
+  // DOM tree & querySelector
+  testCase('dom/query-selector-complex', () => {
+    const r = document.getElementById('dom-root');
+    r.innerHTML = '<section data-k="1"><p class="hi">one</p><p class="hi two">two</p></section>';
+    return r.querySelectorAll('section[data-k="1"] > p.hi').length === 2 &&
+      r.querySelector('p.two').textContent === 'two';
+  });
+  testCase('dom/range-extract-contents', () => {
+    const p = document.createElement('p');
+    p.textContent = 'abcdef';
+    const rg = document.createRange();
+    rg.setStart(p.firstChild, 1);
+    rg.setEnd(p.firstChild, 4);
+    const frag = rg.extractContents();
+    return frag.textContent === 'bcd' && p.textContent === 'aef';
+  });
+  await asyncTestCase('dom/mutation-observer', async () => {
+    const el = document.createElement('div');
+    const seen = [];
+    const mo = new MutationObserver(recs => recs.forEach(r => seen.push(r.attributeName || r.type)));
+    mo.observe(el, { attributes: true, childList: true });
+    el.setAttribute('data-a', '1');
+    el.appendChild(document.createElement('span'));
+    await Promise.resolve();
+    await Promise.resolve();
+    mo.disconnect();
+    return seen.includes('data-a') && seen.includes('childList');
+  });
+  testCase('dom/shadow-dom-slots', () => {
+    const host = document.createElement('div');
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = '<div><slot name="t"></slot></div>';
+    const kid = document.createElement('span');
+    kid.slot = 't';
+    kid.textContent = 'slotted';
+    host.appendChild(kid);
+    const assigned = sr.querySelector('slot').assignedNodes();
+    return assigned.length === 1 && assigned[0] === kid;
+  });
+  testCase('dom/custom-elements-upgrade', () => {
+    let connected = false;
+    class HemoWidget extends HTMLElement {
+      connectedCallback() { connected = true; }
+    }
+    customElements.define('hemo-widget', HemoWidget);
+    const el = document.createElement('hemo-widget');
+    document.body.appendChild(el);
+    const ok = connected && el instanceof HemoWidget;
+    el.remove();
+    return ok;
+  });
+
+  // Events
+  testCase('events/capture-target-bubble-order', () => {
+    const log = [];
+    const outer = document.createElement('div');
+    const inner = document.createElement('button');
+    outer.appendChild(inner);
+    document.body.appendChild(outer);
+    outer.addEventListener('click', () => log.push('oc'), true);
+    inner.addEventListener('click', () => log.push('it'));
+    outer.addEventListener('click', () => log.push('ob'));
+    inner.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    outer.remove();
+    return log.join(',') === 'oc,it,ob' || `got ${log.join(',')}`;
+  });
+  testCase('events/composed-boundary', () => {
+    const host = document.createElement('div');
+    const sr = host.attachShadow({ mode: 'open' });
+    const btn = document.createElement('button');
+    sr.appendChild(btn);
+    let heardClosed = 0, heardOpen = 0;
+    host.addEventListener('e1', () => heardClosed++);
+    host.addEventListener('e2', () => heardOpen++);
+    btn.dispatchEvent(new CustomEvent('e1', { bubbles: true, composed: false }));
+    btn.dispatchEvent(new CustomEvent('e2', { bubbles: true, composed: true }));
+    return heardClosed === 0 && heardOpen === 1;
+  });
+  testCase('events/abort-controller-signal', () => {
+    const ac = new AbortController();
+    let fired = false;
+    ac.signal.addEventListener('abort', () => { fired = true; });
+    ac.abort('stop');
+    return ac.signal.aborted === true && fired && ac.signal.reason === 'stop';
+  });
+
+  // URL, Headers, Streams
+  testCase('url/parse-and-searchparams', () => {
+    const u = new URL('https://example.com:8443/a/b?x=1&y=2#frag');
+    u.searchParams.set('z', 'hello world');
+    return u.origin === 'https://example.com:8443' &&
+      u.pathname === '/a/b' && u.hash === '#frag' &&
+      u.searchParams.get('z') === 'hello world';
+  });
+  testCase('fetch/headers-case-insensitive', () => {
+    const h = new Headers({ 'Content-Type': 'text/plain' });
+    h.append('X-Test', 'a');
+    h.append('x-test', 'b');
+    return h.get('content-type') === 'text/plain' && h.get('X-TEST') === 'a, b';
+  });
+  await asyncTestCase('streams/readable-stream-read', async () => {
+    const rs = new ReadableStream({
+      start(c) { c.enqueue('he'); c.enqueue('mo'); c.close(); }
+    });
+    const r = rs.getReader();
+    const a = await r.read(), b = await r.read(), c = await r.read();
+    return a.value === 'he' && b.value === 'mo' && c.done === true;
+  });
+  testCase('encoding/text-encoder-decoder', () => {
+    const enc = new TextEncoder().encode('café ✓');
+    const dec = new TextDecoder().decode(enc);
+    return dec === 'café ✓' && enc.length === 9;
+  });
+
+  // CSSOM & Layout Geometry
+  testCase('css/flex-geometry', () => {
+    const kids = document.querySelectorAll('#flex-box > div');
+    const r0 = kids[0].getBoundingClientRect(), r1 = kids[1].getBoundingClientRect();
+    return Math.abs(r0.width - 95) < 1 && Math.abs(r1.left - (r0.right + 10)) < 1;
+  });
+  testCase('css/grid-geometry', () => {
+    const g1 = document.getElementById('g1').getBoundingClientRect();
+    const g2 = document.getElementById('g2').getBoundingClientRect();
+    const g3 = document.getElementById('g3').getBoundingClientRect();
+    return Math.abs(g1.width - 40) < 1 && Math.abs(g2.width - 50) < 1 && Math.abs(g3.width - 100) < 1;
+  });
+  testCase('css/container-query', () => {
+    const w = document.getElementById('cq-child').getBoundingClientRect().width;
+    return Math.abs(w - 120) < 1 || `width=${w}`;
+  });
+  testCase('css/custom-property-computed', () => {
+    const col = getComputedStyle(document.getElementById('custom-var-host')).color;
+    return col === 'rgb(18, 52, 86)' || `color=${col}`;
+  });
+
+  // Canvas 2D
+  testCase('canvas/2d-fill-and-readback', () => {
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = 'rgb(200, 40, 80)';
+    ctx.fillRect(5, 5, 10, 10);
+    const px = ctx.getImageData(8, 8, 1, 1).data;
+    return px[0] === 200 && px[1] === 40 && px[2] === 80 && px[3] === 255;
+  });
+
+  // Storage
+  testCase('storage/localstorage-roundtrip', () => {
+    localStorage.setItem('wpt_k', 'v123');
+    const ok = localStorage.getItem('wpt_k') === 'v123';
+    localStorage.removeItem('wpt_k');
+    return ok && localStorage.getItem('wpt_k') === null;
+  });
+
+  // SubtleCrypto
+  await asyncTestCase('crypto/sha256-vector', async () => {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('abc')));
+    const hex = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
+    return hex === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' || hex;
+  });
+  await asyncTestCase('crypto/aes-gcm-roundtrip', async () => {
+    const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 128 }, true, ['encrypt', 'decrypt']);
+    const iv = new Uint8Array(12); iv[0] = 7;
+    const pt = new TextEncoder().encode('hemoglobin');
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt);
+    const back = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
+    return back === 'hemoglobin';
+  });
+  await asyncTestCase('crypto/ecdsa-p256-sign-verify', async () => {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const msg = new TextEncoder().encode('verify-me');
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, msg);
+    const good = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, sig, msg);
+    const bad = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, sig, new TextEncoder().encode('tampered'));
+    return good === true && bad === false;
+  });
+
+  return JSON.stringify(__wptResults);
+};
+</script>
+</body>
