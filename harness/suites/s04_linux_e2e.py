@@ -58,6 +58,23 @@ BUSY_HTML = """<!doctype html>
 <p>Spinning</p>
 """
 
+SCROLL_HTML = """<!doctype html>
+<title>Scroll Test</title>
+<style>body { margin: 0; width: 2000px; height: 2400px; }</style>
+<p>Tall page</p>
+"""
+
+CANVAS_ONLY_HTML = """<!doctype html>
+<title>Canvas Only</title>
+<style>body { margin: 0; }</style>
+<canvas id="c" width="480" height="300"></canvas>
+<script>
+const ctx = document.getElementById('c').getContext('2d');
+ctx.fillStyle = '#0ea5e9';
+ctx.fillRect(0, 0, 480, 300);
+</script>
+"""
+
 
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -312,6 +329,8 @@ def run(ctx: RunContext) -> SuiteResult:
         site.mkdir()
         (site / "index.html").write_text(TEST_HTML, encoding="utf-8")
         (site / "busy.html").write_text(BUSY_HTML, encoding="utf-8")
+        (site / "scroll.html").write_text(SCROLL_HTML, encoding="utf-8")
+        (site / "canvas.html").write_text(CANVAS_ONLY_HTML, encoding="utf-8")
         env = _hemo_env(tmp)
         srv, port = _start_http_server(site)
         base_url = f"http://127.0.0.1:{port}/"
@@ -354,6 +373,34 @@ def run(ctx: RunContext) -> SuiteResult:
                 record_ok(f"PDF print output ({pdf_path.stat().st_size} B)")
             else:
                 record_fail("E2E-PDF", "PDF output valid header & size", f"exists={pdf_path.exists()} size={pdf_path.stat().st_size if pdf_path.exists() else 0}", "Valid %PDF-1.* > 1000 B", f"{hemo} --once open <url> then pdf out.pdf")
+
+            # 1b. CLI `scroll down 300` distance argument (issue 35 / d1bd4ff6)
+            sc = subprocess.run(
+                [
+                    str(hemo), "--once", "--size", "640x360",
+                    "open", base_url + "scroll.html",
+                    "then", "scroll", "down", "300",
+                    "then", "eval", "JSON.stringify([Math.round(window.scrollX), Math.round(window.scrollY)])",
+                ],
+                capture_output=True, text=True, env=env, timeout=30,
+            )
+            sc_out = sc.stdout + sc.stderr
+            if sc.returncode == 0 and '"[0,300]"' in sc_out:
+                record_ok("CLI scroll down 300 moves Y=300, X=0")
+            else:
+                record_fail("E2E-SCROLL-DIST", "CLI scroll down 300 distance", f"rc={sc.returncode} out={sc_out[-240:]}", "scrollX=0 and scrollY=300", f"{hemo} --once open scroll.html then scroll down 300")
+
+            # 1c. Canvas-only page reports "canvas" promptly without 5s wait (4661edd4)
+            cv_t0 = time.monotonic()
+            cv = subprocess.run(
+                [str(hemo), "--once", "--size", "640x360", "open", base_url + "canvas.html"],
+                capture_output=True, text=True, env=env, timeout=15,
+            )
+            cv_dt = time.monotonic() - cv_t0
+            if cv.returncode == 0 and "canvas" in cv.stdout.lower() and cv_dt < 2.5:
+                record_ok(f"Canvas-only snapshot mentions canvas promptly ({cv_dt:.2f}s)")
+            else:
+                record_fail("E2E-CANVAS-SNAP", "Canvas-only page snapshot", f"rc={cv.returncode} dt={cv_dt:.2f}s out={cv.stdout[:200]}", "Contains 'canvas' in <2.5s", f"{hemo} --once open canvas.html")
 
             # 2. Multi-process orphan reaping (PR_SET_PDEATHSIG) on SIGKILL of browser parent
             if pathlib.Path("/proc").exists():
@@ -481,6 +528,44 @@ def run(ctx: RunContext) -> SuiteResult:
                 mcp_proc.kill()
                 mcp_proc.wait(timeout=5)
                 record_fail("E2E-MCP-ERR", "MCP stdio exception", str(exc), "Clean MCP session", f"{hemo} mcp")
+
+            # 4b. Stateless MCP 2026-07-28 revision (no initialize handshake, 2e9074c4)
+            mcp2_proc = subprocess.Popen(
+                [str(hemo), "--session", f"e2e-mcp26-{os.getpid()}", "mcp"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, env=env,
+            )
+            try:
+                assert mcp2_proc.stdin is not None and mcp2_proc.stdout is not None
+
+                def mcp2_rpc(obj: dict) -> dict:
+                    mcp2_proc.stdin.write(json.dumps(obj) + "\n")
+                    mcp2_proc.stdin.flush()
+                    line = mcp2_proc.stdout.readline()
+                    if not line:
+                        raise RuntimeError("MCP 2026-07-28 stdout closed early")
+                    return json.loads(line)
+
+                meta_ok = {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": {"name": "harness"}, "io.modelcontextprotocol/clientCapabilities": {}}
+                disc = mcp2_rpc({"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": meta_ok}})
+                tlist = mcp2_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"_meta": meta_ok}})
+                meta_bad = {"io.modelcontextprotocol/protocolVersion": "1900-01-01", "io.modelcontextprotocol/clientInfo": {"name": "harness"}, "io.modelcontextprotocol/clientCapabilities": {}}
+                badv = mcp2_rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {"_meta": meta_bad}})
+                mcp2_proc.stdin.close()
+                mcp2_rc = mcp2_proc.wait(timeout=15)
+                dres = disc.get("result", {})
+                tres = tlist.get("result", {})
+                if (dres.get("resultType") == "complete" and "2026-07-28" in dres.get("supportedVersions", [])
+                        and "ttlMs" in dres and "cacheScope" in dres
+                        and tres.get("resultType") == "complete" and len(tres.get("tools", [])) == 4
+                        and badv.get("error", {}).get("code") == -32022 and mcp2_rc == 0):
+                    record_ok("MCP 2026-07-28 stateless discovery, tools/list, and -32022 version reject")
+                else:
+                    record_fail("E2E-MCP-2026", "MCP 2026-07-28 stateless protocol failed", f"rc={mcp2_rc} disc={str(disc)[:140]} badv={str(badv)[:140]}", "resultType=complete, 4 tools, error -32022", f"{hemo} mcp")
+            except Exception as exc:
+                mcp2_proc.kill()
+                mcp2_proc.wait(timeout=5)
+                record_fail("E2E-MCP-2026-ERR", "MCP 2026-07-28 exception", str(exc), "Clean stateless MCP session", f"{hemo} mcp")
 
             # 5. Real `hemo driver` WebDriver Classic (HTTP) + BiDi (WebSocket) + origin/host security
             want_port = _free_port()

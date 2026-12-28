@@ -183,6 +183,6 @@ SUITE = SuiteSpec(
     id="s10_visual_reftest",
     name="Bundled-font visual reftests & pixel goldens",
     tiers=("B", "C", "D"),
-    description="Renders 10 WPT-style reftests and 6 golden scenes with bundled HemoTestFont and pure-Python PNG diff.",
+    description="Renders 14 WPT-style reftests and 6 golden scenes with bundled HemoTestFont and pure-Python PNG diff.",
     run=run,
 )

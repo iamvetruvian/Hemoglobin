@@ -183,6 +183,63 @@ def build_reftests() -> list[ReftestCase]:
                 "<div style='position:absolute;left:10px;top:15px;width:80px;height:50px;background:#16a34a'></div>",
             ),
         ),
+        ReftestCase(
+            name="details_flex_layout",
+            test_html=_doc(
+                "<details open class='d'><summary class='s'></summary><div class='a'></div><div class='b'></div></details>",
+                ".d{display:flex;width:200px;background:#eee}"
+                ".s{display:block;flex:none;width:40px;height:40px;background:#2563eb}"
+                ".a{display:inline-block;width:30px;height:20px;background:#dc2626}"
+                ".b{display:inline-block;width:30px;height:20px;background:#16a34a}",
+            ),
+            ref_html=_doc(
+                "<div class='d'><div class='s'></div><div class='wrap'><div class='a'></div><div class='b'></div></div></div>",
+                ".d{display:flex;width:200px;background:#eee}"
+                ".s{flex:none;width:40px;height:40px;background:#2563eb}"
+                ".wrap{font-size:0}"
+                ".a{display:inline-block;width:30px;height:20px;background:#dc2626}"
+                ".b{display:inline-block;width:30px;height:20px;background:#16a34a}",
+            ),
+        ),
+        ReftestCase(
+            name="clip_path_noop_filter",
+            test_html=_doc(
+                "<div class='b'></div>",
+                ".b{margin:20px;width:120px;height:100px;background:#0284c7;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);filter:brightness(1) grayscale(0)}",
+            ),
+            ref_html=_doc(
+                "<div class='b'></div>",
+                ".b{margin:20px;width:120px;height:100px;background:#0284c7;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}",
+            ),
+        ),
+        ReftestCase(
+            name="blend_mode_difference_exact",
+            test_html=_doc(
+                "<div class='bg'><div class='fg'></div></div>",
+                ".bg{position:relative;width:100px;height:100px;background:#305020}"
+                ".fg{position:absolute;left:20px;top:20px;width:60px;height:60px;background:#ff8040;mix-blend-mode:difference}",
+            ),
+            ref_html=_doc(
+                "<div class='bg'><div class='fg'></div></div>",
+                ".bg{position:relative;width:100px;height:100px;background:#305020}"
+                ".fg{position:absolute;left:20px;top:20px;width:60px;height:60px;background:#cf3020}",
+            ),
+            channel_tolerance=1,
+            max_diff_pixels=0,
+        ),
+        ReftestCase(
+            name="border_radius_gradient_clip",
+            test_html=_doc(
+                "<div class='box'></div>",
+                ".box{width:120px;height:120px;margin:20px;border-radius:20px;background:#000 linear-gradient(135deg,#ec4899,#06b6d4)}",
+            ),
+            ref_html=_doc(
+                "<div class='box'></div>",
+                ".box{width:120px;height:120px;margin:20px;border-radius:20px;background:linear-gradient(135deg,#ec4899,#06b6d4)}",
+            ),
+            channel_tolerance=4,
+            max_diff_pixels=16,
+        ),
     ]
 
 

@@ -1,5 +1,5 @@
 {
-  "git_sha": "3f5183456add",
+  "git_sha": "743c53d5c407",
   "kind": "metrics",
   "machine": "linux-x86_64",
   "metrics": {
@@ -25,13 +25,13 @@
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "ns/iter",
-      "value": 1467004.31
+      "value": 887999.66
     },
     "htm.bench_html_parse_doc.allocs": {
       "direction": "lower_is_better",
       "tol_pct": 5.0,
       "unit": "allocs/iter",
-      "value": 120.0
+      "value": 137.0
     },
     "htm.bench_html_parse_doc.copies": {
       "direction": "lower_is_better",
@@ -49,13 +49,13 @@
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "ns/iter",
-      "value": 147614.68
+      "value": 85850.1
     },
     "js.bench_js_parse_ast.allocs": {
       "direction": "lower_is_better",
       "tol_pct": 5.0,
       "unit": "allocs/iter",
-      "value": 98.0
+      "value": 103.0
     },
     "js.bench_js_parse_ast.copies": {
       "direction": "lower_is_better",
@@ -73,7 +73,7 @@
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "ns/iter",
-      "value": 498172.94
+      "value": 277208.07
     },
     "layout.bench_layout_flex_grid.allocs": {
       "direction": "lower_is_better",
@@ -97,7 +97,7 @@
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "ns/iter",
-      "value": 391827.03
+      "value": 180167.79
     },
     "paint.bench_paint_raster.allocs": {
       "direction": "lower_is_better",
@@ -121,7 +121,7 @@
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "ns/iter",
-      "value": 154455.42
+      "value": 44668.87
     },
     "wasm.bench_wasm_exec.allocs": {
       "direction": "lower_is_better",
@@ -145,9 +145,9 @@
       "direction": "lower_is_better",
       "tol_pct": 25.0,
       "unit": "ns/iter",
-      "value": 744.22
+      "value": 559.49
     }
   },
   "schema_version": 1,
-  "updated_at": "2026-12-28T19:54:26+00:00"
+  "updated_at": "2026-12-28T23:35:47+00:00"
 }
