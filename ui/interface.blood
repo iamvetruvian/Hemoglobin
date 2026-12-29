@@ -267,7 +267,7 @@ html:not(.visit) #settle, .visit #new { display: none; }
 .side #loads-ring { inset: 1px 3px; }
 /* Proxy status button in the toolbar and sidebar footer. */
 #proxy { width: auto; max-width: 112px; min-width: 0; flex: 0 1 auto; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 5px; overflow: hidden; color: var(--soft); }
-.side #proxy { height: 28px; max-width: 92px; padding: 0 6px; }
+.side #proxy { height: 28px; min-width: 24px; max-width: 92px; padding: 0 6px; }
 #proxy.on { color: var(--ink); background: var(--pick); }
 #proxy.on:hover { background: var(--hover); }
 #proxy.on:active, #proxy.on[aria-expanded=true] { background: var(--press); }
@@ -292,7 +292,7 @@ html:not(.visit) #settle, .visit #new { display: none; }
 .flush .pane.at { box-shadow: inset 0 0 0 2px var(--dot), 0 0 0 8px var(--strip); }
 /* Where a page would stand that somebody holds there. */
 #zone { position: fixed; top: var(--top); bottom: var(--edge); border: 2px solid var(--dot); border-radius: 8px; background: color-mix(in srgb, var(--raised) 70%, transparent); pointer-events: none; }
-html:not(.side) :is(#sheet, #panes, #slot, #faves, #here, #lists, #agents, #foot, #pull, #verge) { display: none; }
+html:not(.side) :is(#sheet, #panes, #slot, #faves, #space-row, #lists, #agents, #foot, #pull, #verge) { display: none; }
 .side #bar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--wide); display: flex; flex-direction: column; padding: 8px; background: none; border: 0;
     --hover: color-mix(in srgb, var(--raised) 45%, transparent); --press: color-mix(in srgb, var(--raised) 80%, transparent); --field: color-mix(in srgb, var(--raised) 60%, transparent); }
 .side :is(#bar button, .tab, #slot, #field) { border-radius: 8px; }
@@ -367,29 +367,33 @@ html:not(.side) :is(#sheet, #panes, #slot, #faves, #here, #lists, #agents, #foot
 #tidy:hover { color: var(--ink); background: var(--hover); }
 /* While somebody holds a tab there is a place for the first one where nothing is yet. It covers the field, or the name of the space, so that nothing moves. */
 .invites :is(#faves, #pins):empty { position: absolute; left: 8px; right: 8px; height: 32px; display: grid; place-items: center; grid-template-columns: 1fr; border: 1px dashed var(--soft); border-radius: 8px; background: var(--strip); box-shadow: 0 0 0 4px var(--strip); color: var(--soft); }
-.invites #here:not([hidden]) + #lists #pins:empty { height: 28px; }
-.invites #faves:empty:has(+ #here[hidden] + #lists #pins:empty) { right: calc(50% + 2px); }
-.invites #faves:empty + #here[hidden] + #lists #pins:empty { left: calc(50% + 2px); }
+.invites #space-row:not([hidden]) + #lists #pins:empty { height: 28px; }
+.invites #faves:empty:has(+ #space-row[hidden] + #lists #pins:empty) { right: calc(50% + 2px); }
+.invites #faves:empty + #space-row[hidden] + #lists #pins:empty { left: calc(50% + 2px); }
 .invites #faves:empty::before { content: 'Favourites'; }
 .invites #pins:empty::before { content: 'Pinned'; }
 .invites :is(#faves, #pins).aims { border-color: transparent; color: var(--ink); }
-/* Which space this is, as soon as there are several, and a dot for each at the bottom. */
-#here { flex: none; display: flex; align-items: center; gap: 8px; height: 28px; margin: -2px 0 4px; padding: 0 8px; color: var(--soft); text-align: left; }
-#here:hover { color: var(--ink); background: var(--hover); }
+/* Active space switcher and direct remove button.
+   Fork divergence (upstream G-man3207/Hemoglobin): the bottom #dots / #more-spaces strip was intentionally removed.
+   Spaces use the #here dropdown switcher + #trash-space here so any number of spaces scales cleanly without
+   overflowing #foot beside Proxy/Downloads, and users always see the active space name. Do not re-add #dots on rebase. */
+#space-row { position: relative; flex: none; display: flex; align-items: center; height: 28px; margin: -2px 0 4px; border-radius: 8px; color: var(--soft); }
+#space-row:hover { color: var(--ink); background: var(--hover); }
+#space-row:has(> #here[aria-expanded=true]) { color: var(--ink); background: var(--press); }
+#here { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 8px; color: inherit; background: none; text-align: left; }
 #here span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#space-row:has(#trash-space:not([hidden])) #here span { padding-right: 22px; }
+#here .chev { flex: none; opacity: 0.6; }
+.side #bar #trash-space { position: absolute; right: 24px; top: 3px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: var(--soft); }
+#trash-space:hover, #trash-space:active, #trash-space[aria-expanded=true] { color: var(--red); background: var(--press); }
+#menu .row .dot { margin: 0; }
 .dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: var(--dot); }
-#dots { flex: 1; min-width: 0; display: flex; justify-content: center; }
-#dots button { width: 24px; height: 28px; display: grid; place-items: center; }
-#dots .dot { opacity: 0.6; }
-#dots [aria-selected=true] .dot { opacity: 1; box-shadow: 0 0 0 2px var(--strip), 0 0 0 3px var(--dot); }
-#more-spaces { color: var(--soft); }
-#more-spaces:hover { color: var(--ink); }
 /* The other tabs come from where that space is. */
 .from-right #lists { animation: from-right 0.14s ease-out; }
 .from-left #lists { animation: from-left 0.14s ease-out; }
 @keyframes from-right { from { transform: translateX(28px); opacity: 0; } }
 @keyframes from-left { from { transform: translateX(-28px); opacity: 0; } }
-#space { left: 8px; bottom: 44px; width: 300px; padding: 16px; }
+#space { left: 8px; top: 112px; width: 300px; padding: 16px; }
 #space #called { width: 100%; }
 #space p { margin: 0; }
 #colours { display: flex; gap: 4px; margin: 10px 0 4px; }
@@ -427,6 +431,7 @@ html:not(.side) :is(#sheet, #panes, #slot, #faves, #here, #lists, #agents, #foot
 .helper .plea .choice { height: 28px; margin-right: 4px; padding: 0 12px; }
 #foot { flex: none; display: flex; align-items: center; gap: 2px; margin-top: 8px; }
 #foot:not(:has(> :not([hidden]))) { display: none; }
+.side #zoom { margin-left: auto; }
 /* The line between two pages lies over what is around them, but not over what opens in the middle of the window. */
 .pull { z-index: 1; }
 #panes { isolation: isolate; }
@@ -479,6 +484,7 @@ body:has(#suggest:not([hidden])) #promise { display: none; }
 #settings { position: fixed; inset: var(--top) var(--right) var(--below) var(--left); overflow: auto; outline: 0; background: var(--bar); }
 .side #settings { border-radius: 8px; }
 .side #settings label:has([name=bar]) { display: none; }
+.tick:has(input:disabled) { opacity: 0.55; }
 #settings > div { max-width: 640px; margin: 0 auto; padding: 28px 16px 40px; }
 #settings h1 { margin: 0 0 14px 18px; font-size: 22px; line-height: 28px; font-weight: 600; }
 #settings section { margin-bottom: 12px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 11px; outline: 0; background: var(--raised); }
@@ -500,6 +506,12 @@ body:has(#suggest:not([hidden])) #promise { display: none; }
 #settings .what .soft { white-space: normal; }
 #own-engine { display: block; padding: 2px 0 8px 26px; color: var(--soft); }
 #where { display: block; width: 100%; margin-top: 4px; color: var(--ink); }
+.dl-loc { padding: 4px 0 8px; }
+.dl-loc label { display: block; margin-bottom: 4px; }
+.dl-row { display: flex; align-items: center; gap: 8px; }
+#dl-dir { flex: 1; min-width: 0; color: var(--ink); user-select: text; }
+#dl-dir:disabled { opacity: 0.55; }
+#settings #dl-change { flex: none; margin: 0; }
 #about svg { width: min(226px, 100%); height: 40px; margin: 8px 0 12px; }
 
 /* With the tabs at the side the address is typed in the middle of the window, with all that fits to it in the same sheet. */
@@ -793,6 +805,7 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
             <label><input type="radio" name="side" value="side">At the side</label>
         </div></div>
         <label class="tick"><input type="checkbox" name="bar"><span>Bookmarks in a bar below the address</span></label>
+        <label class="tick"><input type="checkbox" name="title_bar"><span>Show title bar<small id="title-bar-note"></small></span></label>
         <div class="pair"><label for="default-zoom">Default zoom for websites</label><div>
             <input id="default-zoom" type="range" name="zoom" min="50" max="200" step="5"><output id="zoom-value" for="default-zoom" aria-hidden="true"></output>
         </div></div>
@@ -861,6 +874,10 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
         </form>
         <p class="soft">Hostnames are resolved by the proxy (no DNS leaks), and WebRTC UDP and STUN DNS are disabled while a proxy is active.</p>
     </section>
+    <section id="downloads-section" aria-labelledby="of-downloads"><h2 id="of-downloads">Downloads</h2>
+        <div class="dl-loc"><label for="dl-dir">Location</label><div class="dl-row"><input id="dl-dir" readonly spellcheck="false"><button class="choice" type="button" id="dl-change">Change</button></div></div>
+        <label class="tick"><input type="checkbox" name="ask_download"><span>Always ask where to save each file before downloading</span></label>
+    </section>
     <section aria-labelledby="of-links"><h2 id="of-links">Links and updates</h2>
         <p id="own" hidden>Links in other programs open in another browser. <button class="choice" type="button" id="take">Open them here</button></p>
         <label class="tick"><input type="checkbox" name="small"><span>Open links from other programs in a small window<small>A button in it moves the page to your tabs.</small></span></label>
@@ -917,13 +934,16 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
     <div id="busy"></div>
     <div id="slot"></div>
     <div id="faves" role="tablist" aria-label="Favourites"></div>
-    <button type="button" id="here" title="Its name and colour" aria-haspopup="dialog" hidden><i class="dot"></i><span></span></button>
+    <div id="space-row" hidden>
+        <button type="button" id="here" title="Switch or edit space" aria-haspopup="menu" aria-expanded="false"><i class="dot"></i><span></span><svg class="chev" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg></button>
+        <button type="button" id="trash-space" title="Remove this space" aria-label="Remove this space" aria-haspopup="dialog" aria-expanded="false" hidden><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5M6.7 7v3.5M9.3 7v3.5"/></svg></button>
+    </div>
     <div id="lists">
         <div id="pins" role="tablist" aria-label="Pinned" aria-orientation="vertical"></div>
         <div id="line"><button type="button" id="tidy" title="Close all tabs that aren't pinned">Clear</button></div>
     </div>
     <section id="agents" aria-label="Agents" hidden><h2>Agents</h2><div id="helpers" role="list"></div></section>
-    <div id="foot"><div id="dots" role="tablist" aria-label="Spaces"></div></div>
+    <div id="foot"></div>
 </div>
 <div id="pull" role="separator" aria-orientation="vertical" aria-label="How wide the side is" tabindex="0"></div>
 <div id="verge"></div>
@@ -1476,7 +1496,7 @@ const LEAST = 640, MARGIN = 8, LID = 30
 const width = () => Math.round(Math.max(180, Math.min(+wide, 480, innerWidth / 2)))
 /// How much is free above the page. The buttons of the window may be there, and while the side is away the signs that an agent is in the tab, and that some page
 /// hears or sees the user.
-const lid = () => how === 'away' && frame?.room ? 36 : $('tail').childElementCount || how === 'away' && ($('front').childElementCount || has_agent(tab()) || capturing().length || proxy_is_on()) ? LID : how === 'away' ? 0 : MARGIN
+const lid = () => how === 'away' && frame?.room && !hides_title_bar() ? 36 : $('tail').childElementCount || how === 'away' && ($('front').childElementCount || has_agent(tab()) || capturing().length || proxy_is_on()) ? LID : how === 'away' ? 0 : MARGIN
 /// What of the window is ours beside a page in this place.
 function around(left, top, edge) {
     const across = innerWidth - left, down = innerHeight - top, is_out = root.classList.contains('out')
@@ -1496,9 +1516,9 @@ function arrange() {
     root.classList.toggle('side', side)
     draw_spaces()
     $('tabs').setAttribute('aria-orientation', side ? 'vertical' : 'horizontal')
-    if (side) put('ways', 'back', 'forward', 'reload', 'more'), put('row', 'front', 'ways'), put('slot', 'field', 'busy'), put('foot', 'private', 'capture', 'proxy', 'loads', 'dots', 'zoom'), put('lists', 'tabs'), put('bar', 'row', 'slot', 'faves', 'here', 'lists', 'new', 'agents', 'foot', 'tail', 'agent')
+    if (side) put('ways', 'back', 'forward', 'reload', 'more'), put('row', 'front', 'ways'), put('slot', 'field', 'busy'), put('foot', 'private', 'capture', 'proxy', 'loads', 'zoom'), put('lists', 'tabs'), put('bar', 'row', 'slot', 'faves', 'space-row', 'lists', 'new', 'agents', 'foot', 'tail', 'agent')
     else put('strip', 'tabs', 'new'), put('row', 'back', 'forward', 'reload', 'field', 'agent', 'private', 'capture', 'zoom', 'others', 'proxy', 'loads', 'settle', 'more'), put('bar', 'strip', 'front', 'tail', 'row', 'shelf', 'busy')
-    make_room()
+    render_frame()
     draw_shelf()
     in_sight = ''
 }
@@ -1976,31 +1996,24 @@ $('bar').addEventListener('keydown', e => {
 })
 
 // --- Spaces ---
+// Fork divergence (upstream G-man3207/Hemoglobin): the bottom #dots / #more-spaces strip was intentionally removed.
+// Spaces are switched and created via the #here dropdown menu and removed via #trash-space beside it; see docs/fork-notes.md.
 
 const COLOURS = ['sand', 'moss', 'sea', 'sky', 'plum', 'honey']
-/// Nothing shows of them as long as there is only one, but how to get more, while the mouse is at the side.
+const MOST_SPACES = 20
 let space_shown = 0, spaces_drawn = ''
 function draw_spaces() {
-    const now = space(), list = $('dots'), at = spaces.indexOf(now), was = spaces.findIndex(s => s.id === space_shown), key = JSON.stringify([side, now.id, spaces])
+    const now = space(), at = spaces.indexOf(now), was = spaces.findIndex(s => s.id === space_shown), key = JSON.stringify([side, now.id, spaces])
     // Whoever is about to click on one still finds it there.
     if (key === spaces_drawn) return
     spaces_drawn = key
-    show('dots', side && !is_private)
-    show('here', side && spaces.length > 1)
+    show('space-row', side && !is_private)
+    show('trash-space', !!now.id)
+    $('trash-space').title = $('trash-space').ariaLabel = `Remove “${now.name}”`
     root.dataset.colour = now.colour
-    $('here').lastChild.textContent = now.name
-    $('here').title = now.apart ? 'Its name and colour. Its sign-ins are its own' : 'Its name and colour'
-    list.replaceChildren(...spaces.length < 2 ? [] : spaces.map((s, i) => {
-        const e = make('button', { type: 'button', title: `${s.name}${s.apart ? ', with sign-ins of its own' : ''}`, ariaLabel: `${s.name}, ${i + 1} of ${spaces.length}`, innerHTML: '<i class="dot"></i>', space: s })
-        e.dataset.colour = s.colour
-        e.setAttribute('role', 'tab')
-        e.setAttribute('aria-selected', s === now)
-        e.onclick = () => run('ui.space', { to: s.id })
-        e.oncontextmenu = m => { m.preventDefault(); open_menu([['Go there', '', e.onclick], ['Name and colour', '', () => change_space(s)]], m.clientX, m.clientY) }
-        return e
-    }), make('button', { type: 'button', id: 'more-spaces', title: 'New space', ariaLabel: 'New space', innerHTML: drawing('M8 4v8M4 8h8'), onclick: () => change_space(null) }))
+    $('here').querySelector('span').textContent = now.name
+    $('here').title = now.apart ? `${now.name} (sign-ins of its own) — Switch or edit space` : `${now.name} — Switch or edit space`
     if (space_shown === now.id) return
-    // From where its dot is.
     root.classList.remove('from-left', 'from-right')
     if (was >= 0 && $('lists').offsetWidth) root.classList.add(at > was ? 'from-right' : 'from-left')
     space_shown = now.id
@@ -2034,15 +2047,39 @@ function ask_to_drop(on) {
     if (on) show('drop-space', false)
     $('keep-space').textContent = on ? 'Remove' : changed ? 'Save' : 'Create space'
 }
+function drop_space(s) {
+    if (!s?.id) return
+    changed = s
+    ask_to_drop(true)
+    open_sheet('space', $('trash-space'), $('unspace'))
+}
 $('drop-space').onclick = () => { ask_to_drop(true); $('unspace').focus() }
 $('unspace').onclick = close_sheet
-$('here').onclick = () => change_space(space())
+$('trash-space').onclick = () => {
+    if (open === 'space' && return_to === $('trash-space')) return close_sheet()
+    drop_space(space())
+}
+$('here').onclick = () => {
+    if (open === 'menu' && return_to === $('here')) return close_sheet()
+    const r = $('here').getBoundingClientRect(), now = space()
+    const items = spaces.map(s => {
+        const e = line(s.name, s.apart ? 'separate sign-ins' : '', s === now ? '✓' : '')
+        e.dataset.colour = s.colour
+        e.setAttribute('role', 'menuitemradio')
+        e.setAttribute('aria-checked', s === now)
+        e.prepend(make('i', { className: 'dot' }))
+        e.onclick = () => { close_sheet(); run('ui.space', { to: s.id }) }
+        return e
+    })
+    open_menu([...items, null, ['Name and colour', '', () => change_space(now)], ...spaces.length < MOST_SPACES ? [['New space', '', () => change_space(null)]] : []], r.left, r.bottom + 4, $('here'), 'Spaces')
+}
 $('space').onsubmit = e => {
     e.preventDefault()
-    const s = changed, given = { id: s?.id ?? 0, name: $('called').value.trim() || s?.name || 'Space', colour: $('colours').querySelector(':checked').value, apart: $('apart').checked }
-    const does = $('space').classList.contains('drops') ? 'ui.drop_space' : s ? 'ui.change_space' : 'ui.add_space'
+    const s = changed
+    if ($('space').classList.contains('drops')) { close_sheet(); return run('ui.drop_space', { id: s.id }) }
+    const given = { id: s?.id ?? 0, name: $('called').value.trim() || s?.name || 'Space', colour: $('colours').querySelector(':checked').value, apart: $('apart').checked }
     close_sheet()
-    run(does, given)
+    run(s ? 'ui.change_space' : 'ui.add_space', given)
 }
 /// Two fingers sideways on the side lead to the next space. Each time that they lift, one.
 let across = 0, came_at = 0
@@ -2229,10 +2266,7 @@ function put_down() {
     is_dropped = true
     setTimeout(() => is_dropped = false)
     if (aim.beside) held.is_agents ? run('ui.show_tab', { tab: id, ...aim }) : id ? run('ui.beside', { tab: id, to: aim.beside, left: aim.left }) : run('ui.open', { url: key, beside: aim.beside, left: aim.left })
-    else if (aim.space) {
-        if (id && k?.folder !== FAVES) to_space(id, aim.space)
-        else run('ui.pin', { what: key, into: aim.space.root, from: k.folder })
-    } else if (into) run('ui.pin', k ? { what: key, into, before, from: k.folder } : { tab: id, into, before })
+    else if (into) run('ui.pin', k ? { what: key, into, before, from: k.folder } : { tab: id, into, before })
     else if (!k) {
         if (row_of(state.tabs.find(t => t.id === id)).length > 1) run('ui.alone', { tab: id })
         run('move', { tab: id, to })
@@ -2246,7 +2280,7 @@ function put_down() {
 function show_aim(a) {
     aim = a
     for (const e of $('bar').querySelectorAll('.aims')) e.classList.remove('aims')
-    ;(a?.folder || a?.dot)?.classList.add('aims')
+    if (a?.folder) a.folder.classList.add('aims')
     $('gap').hidden = !a?.line
     if (a?.line) $('gap').style.cssText = ['left', 'top', 'width', 'height'].map((name, i) => `${name}:${a.line[i]}px`).join(';')
 }
@@ -2254,9 +2288,6 @@ function aim_at(x, y) {
     const { row, k } = held, rect = e => e.getBoundingClientRect(), rows = [...$('pins').children].filter(e => e !== row), faves = [...$('faves').children].filter(e => e !== row)
     const is_folder = k && !k.url, over = (r, y) => [r.x, y - 2, r.width, 2], stars = rect($('faves')), pinned = rect($('pins')), today = rect($('tabs'))
     const is_none = $('pins').matches(':empty'), ends = is_none ? pinned.bottom + 4 : $('line').hidden ? today.top : rect($('line')).top + 13
-    // A dot at the bottom is another space.
-    const dot = [...$('dots').querySelectorAll('[role=tab]')].find(e => x >= rect(e).x && x < rect(e).right && y >= rect(e).y)
-    if (dot) return !is_folder && dot.space !== space() ? { space: dot.space, dot } : null
     // The place for the first pinned one can be beside that for the first favourite, or above the favourites.
     const is_first = is_none && y < ends && (pinned.y < stars.y || pinned.x > stars.right && x > pinned.x - 2)
     if (!is_folder && !is_private && !is_first && y < stars.bottom + 4) {
@@ -2294,7 +2325,7 @@ addEventListener('pointermove', e => {
         // A folder stays among what is pinned.
         if (side && !is_private && !held.is_agents && !is_sign && held.k?.url !== '') {
             $('faves').style.top = $('slot').offsetTop + 'px'
-            $('pins').style.top = $($('here').hidden ? 'slot' : 'here').offsetTop + 'px'
+            $('pins').style.top = $($('space-row').hidden ? 'slot' : 'space-row').offsetTop + 'px'
             root.classList.add('invites')
         }
     }
@@ -2320,18 +2351,19 @@ addEventListener('pointermove', e => {
 /// `buttons`: their names from left to right, with a colon where the title would be. `large`: the window is as large as it can be. `room`: the
 /// desktop puts buttons of its own there, which reach so far. `corner`: they are as Windows has them.
 let frame = null
+const hides_title_bar = () => side && frame?.title_bar === false
 const BUTTONS = { minimize: ['Minimize', 'M4 8.5h8'], maximize: ['Maximize', 'M4 4h8v8H4z'], close: ['Close', CROSS] }
 const IN_CORNER = { minimize: 'M3 8.5h10', maximize: 'M3.5 3.5h9v9h-9z', restore: 'M5.5 5.5v-2h7v7h-2M3.5 5.5h7v7h-7z', close: 'M3.5 3.5l9 9M12.5 3.5l-9 9' }
 const act_on_frame = (act, x, y) => run('ui.frame', { do: act, x, y })
 
-hemo.on('frame', f => {
-    frame = f
+function render_frame() {
+    const f = frame, eff = !f ? null : hides_title_bar() ? { ...f, buttons: '', room: 0 } : f
     // The colour of the user for what is selected.
     for (const [name, part] of [['--mark', 35], ['--pick', 18]]) if (f?.accent) root.style.setProperty(name, `color-mix(in srgb, rgb(${f.accent}) ${part}%, var(--raised))`)
     root.classList.toggle('framed', !!f)
     root.classList.toggle('large', !!f?.large)
-    root.classList.toggle('lights', !!f?.room)
-    const sides = (f?.buttons ?? '').split(':'), corner = !!f?.corner
+    root.classList.toggle('lights', !!eff?.room)
+    const sides = (eff?.buttons ?? '').split(':'), corner = !!eff?.corner
     // Maximize turns into Restore under the same finger.
     const held = document.activeElement?.dataset.frame
     let again
@@ -2347,18 +2379,24 @@ hemo.on('frame', f => {
             e.onclick = () => act_on_frame(name)
             return e
         }))
-        ends[i] = names.length ? names.length * (corner ? 46 : 34) + 10 + i * 30 : f?.room === undefined ? 0 : i ? 40 : f.room && f.room + 12
+        ends[i] = names.length ? names.length * (corner ? 46 : 34) + 10 + i * 30 : eff?.room === undefined ? 0 : i ? 40 : eff.room && eff.room + 12
     })
     make_room()
+    return again
+}
+hemo.on('frame', f => {
+    frame = f
+    const again = render_frame()
     draw()
     again?.focus()
 })
 /// How much of the strip these buttons need at its ends. At the side only those of a Mac lie over ours.
 const ends = [0, 0]
 function make_room() {
+    const eff = !frame ? null : hides_title_bar() ? { ...frame, room: 0 } : frame
     ;['paddingLeft', 'paddingRight'].forEach((name, i) => $('strip').style[name] = ends[i] && !side ? ends[i] + 'px' : '')
-    $('front').style.cssText = side && frame?.room ? `display: block; width: ${frame.room}px` : ''
-    root.style.setProperty('--lights', (frame?.room ?? 0) + 'px')
+    $('front').style.cssText = side && eff?.room ? `display: block; width: ${eff.room}px` : ''
+    root.style.setProperty('--lights', (eff?.room ?? 0) + 'px')
     const n = $('tail').childElementCount, fallback = n ? (document.body.classList.contains('corner') ? n * 46 : n * 34 + 8) : 0
     root.style.setProperty('--tail', Math.round($('tail').getBoundingClientRect().width || fallback) + 'px')
 }
@@ -2689,6 +2727,7 @@ function open_sheet(id, from, first) {
     return_to = from ?? null
     from?.setAttribute('aria-expanded', true)
     if (/^(site|downloads|proxies|bookmark)$/.test(id)) $(id).style.cssText = hang(from)
+    else if (id === 'space') $(id).style.cssText = hang($('space-row'))
     cover()
     run('ui.focus', { to: 'interface' })
     $(id).tabIndex = -1
@@ -2847,7 +2886,7 @@ function commands() {
         ['Tabs on top', '', () => put_side('top')], ['About Hemoglobin', '', press('settings about')],
         ['Block ads and trackers', state.quiet === 'on' ? 'On' : 'Off', state.quiet && (() => set_quiet(state.quiet !== 'on'))],
         ['Full screen', 'F11', press('full screen')],
-        ['New space', '', !is_private && (() => change_space(null))], ['Name and colour of this space', '', !is_private && (() => change_space(space()))], ...spaces.filter(s => s !== space()).map(s => [`Space ${s.name}`, '', () => run('ui.space', { to: s.id })])]
+        ['New space', '', !is_private && spaces.length < MOST_SPACES && (() => change_space(null))], ['Name and colour of this space', '', !is_private && (() => change_space(space()))], ...spaces.filter(s => s !== space()).map(s => [`Space ${s.name}`, '', () => run('ui.space', { to: s.id })])]
 }
 /// Whether there is something to keep of what a tab shows. Files of this computer are here already, but somebody may have written into a form.
 const can_save = t => /^https?:|^file:.*\.pdf([?#]|$)/i.test(t?.url)
@@ -3500,6 +3539,8 @@ hemo.on('ring', r => {
 let many = false, folder = '/', picked = []
 /// The page wants all of a folder: that goes with a click on the button, and never with a mere Enter.
 let wants_folder = false
+/// Non-empty when picking a destination filename for Save As.
+let saving = ''
 
 const inside = name => folder.replace(/\/$/, '') + '/' + name
 /// The time for a file of today, and otherwise the day.
@@ -3510,14 +3551,14 @@ const day_at = time => {
 function draw_files(entries) {
     const had = $('files').contains(document.activeElement)
     picked = []
-    $('path').value = inside('')
-    $('give').disabled = !wants_folder
+    $('path').value = saving ? inside(saving) : inside('')
+    $('give').disabled = saving ? !$('path').value.trim() : !wants_folder
     const rows = entries.map(f => {
         const e = line(f.name, '', f.folder ? 'Folder' : f.time ? day_at(f.time) : ''), path = inside(f.name)
         e.tabIndex = 0
         e.setAttribute('role', 'option')
         e.setAttribute('aria-selected', false)
-        e.onclick = () => f.folder ? enter(path) : wants_folder || choose(e, path)
+        e.onclick = () => f.folder ? enter(path) : saving ? ($('path').value = path, $('give').disabled = false) : wants_folder || choose(e, path)
         e.ondblclick = () => { if (!f.folder && !wants_folder) give([path]) }
         return e
     })
@@ -3536,6 +3577,7 @@ const file_rows = () => [...$('files').children].filter(e => !e.hidden)
 $('path').oninput = () => {
     // Another slash begins a path of its own, and so does the home folder.
     if (/.\/(\/|~\/)/.test($('path').value)) $('path').value = $('path').value.replace(/^.*\/(?=\/|~\/)/, '')
+    if (saving) $('give').disabled = !$('path').value.trim()
     const text = $('path').value, words = (text.startsWith(inside('')) ? text.slice(inside('').length) : text.includes('/') ? '' : text).toLowerCase()
     for (const e of $('files').children) e.hidden = !e.firstElementChild.textContent.toLowerCase().includes(words)
 }
@@ -3563,9 +3605,23 @@ function give(paths) {
     if (paths) run('ui.pick', { paths })
     to_page()
 }
-$('pick').onsubmit = e => { e.preventDefault(); if (wants_folder) give([folder]); else if (picked.length) give(picked) }
+$('pick').onsubmit = e => {
+    e.preventDefault()
+    if (saving) { const v = $('path').value.trim(); if (v) give([v]) }
+    else if (wants_folder) give([folder])
+    else if (picked.length) give(picked)
+}
 /// Enter in the path. The form doesn't hear of it while there is nothing to open.
 function take_path() {
+    if (saving) {
+        const v = $('path').value.trim()
+        if (!v) return
+        if (v.endsWith('/')) return go_to(v).catch(() => {})
+        return run('ui.folder', { path: v.replace(/(.)\/+$/, '$1') }).then(f => {
+            if (f.folder !== undefined) folder = f.folder, draw_files(f.entries)
+            else give([v])
+        }).catch(() => give([v]))
+    }
     if ($('path').value === inside('')) return picked.length && give(picked)
     go_to($('path').value).catch(() => {
         // The first of those that are left.
@@ -3587,12 +3643,13 @@ $('pick').addEventListener('keydown', e => {
 hemo.on('pick', p => {
     if (!p) return !$('pick').hidden && give()
     close_sheet()
+    saving = p.save ?? ''
     many = p.many
     folder = p.folder
     wants_folder = p.whole
     show('whole', wants_folder)
-    $('give').textContent = wants_folder ? 'Upload this folder' : 'Open'
-    $('pick').setAttribute('aria-label', wants_folder ? 'Choose a folder' : many ? 'Choose files' : 'Choose a file')
+    $('give').textContent = saving ? 'Save' : wants_folder ? 'Upload this folder' : 'Open'
+    $('pick').setAttribute('aria-label', saving ? 'Save file' : wants_folder ? 'Choose a folder' : many ? 'Choose files' : 'Choose a file')
     draw_files(p.entries)
     show('pick', true)
     cover()
@@ -4354,16 +4411,30 @@ $('clear').onsubmit = async e => {
 const set = (what, to) => run('ui.set', { what, to })
 const settings = $('settings'), engines = [...$('engines').querySelectorAll('input')]
 $('default-zoom').oninput = function () { $('zoom-value').textContent = this.ariaValueText = this.value + '%' }
+const TITLE_BAR_NOTE = {
+    MacIntel: 'When hidden, use Cmd+W to close, Cmd+M to minimize, or Ctrl+Cmd+F for full screen.',
+    Win32: 'When hidden, use Alt+F4 to close or Alt+Space for the window menu (minimize, maximize).',
+}[navigator.platform] ?? 'When hidden, use Ctrl+Q or Alt+F4 to close, or Alt+Space for the window menu (minimize, maximize).'
+let saved_title_bar = true
+function sync_title_bar_setting(is_side) {
+    const cb = settings.querySelector('[name=title_bar]')
+    if (!cb || cb.closest('.tick').hidden) return
+    cb.disabled = !is_side
+    cb.checked = is_side ? saved_title_bar : true
+    $('title-bar-note').textContent = is_side ? TITLE_BAR_NOTE : 'Only available when tabs are at the side.'
+}
 async function draw_settings() {
     const is = await run('ui.settings')
     // Where the tabs are each window knows itself.
     if (KEPT) is.side = how === 'top' ? how : 'side'
     if (KEPT && !is_private) is.bar = !!bar
+    if (is.title_bar !== undefined) saved_title_bar = is.title_bar
     for (const e of settings.querySelectorAll('[name]:not(#proxy-section [name])')) {
         if (e.type === 'range') e.value = is[e.name], e.oninput()
         else e.checked = e.type === 'radio' ? e.value === is[e.name] : is[e.name]
         e.closest('.tick, .pair').hidden = is[e.name] === undefined
     }
+    sync_title_bar_setting(is.side !== 'top')
     const other = engines.at(-1)
     other.checked ||= !engines.some(e => e.checked)
     show('own-engine', other.checked)
@@ -4373,10 +4444,17 @@ async function draw_settings() {
     const by = Object.groupBy(is.grants, g => g[0])
     list_sites('granted', Object.values(by).sort((a, b) => a[0][1] < b[0][1] ? -1 : 1).map(all => [all[0][1], sayings(all.map(g => ['', g[2], g[3]])), make('button', { className: 'choice', textContent: 'Ask me again', ariaLabel: `Ask me again about ${all[0][1]}`, onclick: () => set('grants', all[0][0]) })]))
     show('to-passwords', !is_private)
+    const has_dl = is.download_dir !== undefined
+    show('downloads-section', has_dl)
+    if (has_dl) {
+        $('dl-dir').value = is.download_dir
+        $('dl-dir').disabled = $('dl-change').disabled = !!is.ask_download
+    }
     draw_proxy_settings()
-    for (const e of settings.querySelectorAll('section')) e.hidden = e.id !== 'proxy-section' && ![...e.children].some(x => !x.hidden && x.tagName !== 'H2')
+    for (const e of settings.querySelectorAll('section')) if (e.id !== 'proxy-section' && e.id !== 'downloads-section') e.hidden = ![...e.children].some(x => !x.hidden && x.tagName !== 'H2')
     settings.firstChild.hidden = false
 }
+$('dl-change').onclick = () => run('ui.choose_download_dir')
 hemo.on('set', () => { if (tab()?.settings) draw_settings() })
 /// Fills a list there with the name of each website, more about it, and a button. When one goes, the keyboard that was on it comes to the next, or to that part.
 function list_sites(id, rows) {
@@ -4392,8 +4470,10 @@ function list_sites(id, rows) {
 settings.onchange = ({ target: e }) => {
     if (e.closest('#proxy-section')) return
     const to = e.type === 'checkbox' ? e.checked : e.value.trim()
-    if (e.name === 'side') put_side(to)
+    if (e.name === 'side') put_side(to), sync_title_bar_setting(to !== 'top')
     else if (e.name === 'bar') put_bar(to)
+    else if (e.name === 'title_bar') saved_title_bar = to, set('title_bar', to)
+    else if (e.name === 'ask_download') $('dl-dir').disabled = $('dl-change').disabled = to, set('ask_download', to)
     // Whoever goes there with the arrows still hears what it is called, and can go on.
     else if (e.name && to === '') show('own-engine', true)
     else if (e.name) set(e.name, to)

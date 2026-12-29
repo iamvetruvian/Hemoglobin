@@ -651,7 +651,7 @@ test "tabs at the side: the page is a sheet beside them, they go away and come b
         assert wrong == "" && last_cover(asked)?.get("rects")?.at(0)?.at(2)?.as_u64() == .Some(wide)
     }
     // It remembers that, and the list has the tabs of the user from the top down, while those of agents are among themselves.
-    let (asked, wrong, _) = interface_told([key.clone(), state.clone(), behind.clone()], [], [(60.0f32, 119.0f32)])
+    let (asked, wrong, _) = interface_told([key.clone(), state.clone(), behind.clone()], [], [(60.0f32, 155.0f32)])
     assert wrong == "" && asked.any({ x => x.contains("\"ui.side\"") && x.contains("\"how\":\"side\"") && x.contains("240") }) && asked.any({ x => x.contains("\"select\"") && x.contains("\"tab\":2") })
     // So it does for somebody new. Whoever only has the bar of bookmarks come hasn't chosen yet.
     for (name, now) in [("side", "side"), ("bar", "new")] {
@@ -708,18 +708,18 @@ test "what stays at the side opens with a click, and tabs go there and back with
     let there: Vec<(str, str)> = [("Favourites", "https://f.example/f"), ("Pinned", "https://a.example/a"), ("Pinned/Soups", ""), ("Pinned/Soups", "https://b.example/b")]
     let all = [hemo.Pin { folder: folder.clone(), is_folder: url == "", url: url.clone(), title: "", icon: "", is_shut: false } for (folder, url) in there]
     let news: Vec<str> = ["{\"name\":\"side\",\"data\":null}", state, "{\"name\":\"kept\",\"data\":${describe_kept(all, [hemo.Space {}])}}"]
-    // From the top down: the favourites, three rows, the line, and the first and the third tab.
-    let (fave, row, folder, inside, first, third) = ((20.0f32, 93.0f32), (60.0f32, 135.0f32), (60.0f32, 169.0f32), (60.0f32, 203.0f32), (60.0f32, 261.0f32), (60.0f32, 295.0f32))
+    // From the top down: the favourites, the space row, three rows, the line, and the first and the third tab.
+    let (fave, row, folder, inside, first, third) = ((20.0f32, 93.0f32), (60.0f32, 165.0f32), (60.0f32, 199.0f32), (60.0f32, 233.0f32), (60.0f32, 291.0f32), (60.0f32, 325.0f32))
     let cases: Vec<(Vec<(f32, f32)>, str)> = [
         ([fave], "\"ui.open_pin\",\"params\":{\"what\":\"https://f.example/f\",\"folder\":\"Favourites\"}"), ([row], "\"ui.open_pin\",\"params\":{\"what\":\"https://a.example/a\",\"folder\":\"Pinned\"}"),
         ([folder], "\"ui.fold\",\"params\":{\"what\":\"Pinned/Soups\",\"on\":true}"), ([third], "\"select\",\"params\":{\"tab\":3}"),
         // Before something, into a folder, and to its end.
-        ([third, first, (60.0f32, 121.0f32)], "\"ui.pin\",\"params\":{\"tab\":3,\"into\":\"Pinned\",\"before\":\"https://a.example/a\"}"),
+        ([third, first, (60.0f32, 151.0f32)], "\"ui.pin\",\"params\":{\"tab\":3,\"into\":\"Pinned\",\"before\":\"https://a.example/a\"}"),
         ([third, first, folder], "\"ui.pin\",\"params\":{\"tab\":3,\"into\":\"Pinned/Soups\",\"before\":\"\"}"),
-        ([third, first, (60.0f32, 188.0f32)], "\"ui.pin\",\"params\":{\"tab\":3,\"into\":\"Pinned/Soups\",\"before\":\"https://b.example/b\"}"),
+        ([third, first, (60.0f32, 218.0f32)], "\"ui.pin\",\"params\":{\"tab\":3,\"into\":\"Pinned/Soups\",\"before\":\"https://b.example/b\"}"),
         ([third, first, fave], "\"ui.pin\",\"params\":{\"tab\":3,\"into\":\"Favourites\",\"before\":\"https://f.example/f\"}"),
         ([row, inside, first], "\"ui.unpin\",\"params\":{\"what\":\"https://a.example/a\",\"folder\":\"Pinned\",\"stays\":true}"),
-        ([third, inside, first, (60.0f32, 247.0f32)], "\"move\",\"params\":{\"tab\":3,\"to\":0}"),
+        ([third, inside, first, (60.0f32, 277.0f32)], "\"move\",\"params\":{\"tab\":3,\"to\":0}"),
     ]
     let missing = ""
     // The mouse, and a finger.
@@ -826,11 +826,11 @@ test "whoever holds a tab sees where the first one goes that stays, and nothing 
     let tabs = [hemo.Tab { id, page: 1, live: 1, url: "https://$id.example/", title: "T$id", session: Map.new(), told: Set.new() } for id in 1..=3u32]
     let state = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"
     let (star, pin, first) = ("\"into\":\"Favourites\",\"before\":\"\"", "\"into\":\"Pinned\",\"before\":\"\"", "\"move\",\"params\":{\"tab\":3,\"to\":0}")
-    // With several spaces and with a favourite or not: where the third tab is, where it goes, and what comes of it. The field is from 42 to 74.
+    // With one or several spaces and with a favourite or not: #space-row is always shown in non-private side mode.
     let cases: Vec<(bool, bool, f32, (f32, f32), str)> = [
-        (false, false, 166.0, (60.0, 58.0), star.clone()), (false, false, 166.0, (180.0, 58.0), pin.clone()), (false, false, 166.0, (60.0, 90.0), first.clone()),
+        (false, false, 196.0, (60.0, 58.0), star.clone()), (false, false, 196.0, (60.0, 94.0), pin.clone()), (false, false, 196.0, (60.0, 120.0), first.clone()),
         (true, false, 196.0, (180.0, 58.0), star.clone()), (true, false, 196.0, (60.0, 94.0), pin.clone()), (true, false, 196.0, (60.0, 120.0), first.clone()),
-        (false, true, 210.0, (60.0, 58.0), pin), (false, true, 210.0, (200.0, 93.0), star), (false, true, 210.0, (60.0, 134.0), first),
+        (false, true, 240.0, (60.0, 131.0), pin), (false, true, 240.0, (200.0, 93.0), star), (false, true, 240.0, (60.0, 164.0), first),
     ]
     let missing = ""
     for (has_spaces, has_star, y, to, wanted) in cases {
@@ -843,29 +843,37 @@ test "whoever holds a tab sees where the first one goes that stays, and nothing 
     assert missing == ""
 }
 
-test "a dot for each space leads there, takes a tab, and the form makes another one" {
-    let tabs = [hemo.Tab { id, page: 1, live: 1, url: "https://$id.example/", title: "T$id", session: Map.new(), told: Set.new() } for id in 1..=2u32]
+test "the space menu creates, switches, edits, and the trash button confirms removal" {
+    let tabs = [hemo.Tab { id: 1, page: 1, live: 1, url: "https://a.example/", title: "A", session: Map.new(), told: Set.new() }]
     let state = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"
-    let spaces: Vec<hemo.Space> = [hemo.Space {}, hemo.Space { id: 3, name: "Work", colour: "sky", is_apart: true }]
+    // With a single space, #here still opens the menu so the user can create another space.
+    let one: Vec<str> = ["{\"name\":\"side\",\"data\":null}", state.clone(), "{\"name\":\"kept\",\"data\":${describe_kept([], [hemo.Space {}])}}"]
+    let (asked_new, wrong_new, _) = interface_told(one, [], [(60.0f32, 87.0f32)], 1000.0, "xx↓↓↓\n", 0)
+    assert wrong_new == "" && last_cover(asked_new)?.get("rects")?.len() == 1
+    // With multiple spaces, #here switches spaces and opens "Name and colour".
+    let spaces: Vec<hemo.Space> = [hemo.Space {}, hemo.Space { id: 3, name: "Work", colour: "sky", is_apart: true }, hemo.Space { id: 5, name: "Play", colour: "moss" }]
     let news: Vec<str> = ["{\"name\":\"side\",\"data\":null}", state, "{\"name\":\"kept\",\"data\":${describe_kept([], spaces)}}"]
-    // Two dots and the sign for more in the footer beside Proxy and Downloads. The name of this space stands above its tabs.
-    let (first, second, more, tab) = ((146.0f32, 578.0f32), (170.0f32, 578.0f32), (194.0f32, 578.0f32), (60.0f32, 155.0f32))
-    let cases: Vec<(Vec<(f32, f32)>, str)> = [([second], "\"ui.space\",\"params\":{\"to\":3}"), ([first], "\"ui.space\",\"params\":{\"to\":0}"), ([tab, (60.0f32, 300.0f32), second], "\"ui.to_space\",\"params\":{\"tab\":2,\"to\":3}")]
-    for (places, wanted) in cases {
-        let (asked, wrong, _) = interface_told(news, [], places, 1000.0, "", 0)
-        assert wrong == "" && asked.any({ x => x.contains(wanted) })
-    }
-    let (asked, wrong, _) = interface_told(news, [], [more], 1000.0, "", 0)
-    assert wrong == "" && last_cover(asked)?.get("rects")?.len() == 1
+    let (_, wrong_hl, here_hl) = interface_told(news, [], [(60.0f32, 87.0f32)], 1000.0, "xx↓↓", 0)
+    assert wrong_hl == "" && here_hl.contains("Work")
+    let (asked_sw, wrong_sw, _) = interface_told(news, [], [(60.0f32, 87.0f32)], 1000.0, "xx↓↓\n", 0)
+    assert wrong_sw == "" && asked_sw.any({ x => x.contains("\"ui.space\",\"params\":{\"to\":3}") })
+    let (asked_ed, wrong_ed, _) = interface_told(news, [], [(60.0f32, 87.0f32)], 1000.0, "xx↓↓↓↓\n", 0)
+    assert wrong_ed == "" && last_cover(asked_ed)?.get("rects")?.len() == 1
+    // On a non-default space, clicking #trash-space opens confirmation and confirming removes it without opening the edit form first.
+    let on_work: Vec<str> = ["{\"name\":\"side\",\"data\":null}", "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [], "", 3)}}", "{\"name\":\"kept\",\"data\":${describe_kept([], spaces)}}"]
+    let (asked_ask, wrong_ask, here_ask) = interface_told(on_work, [], [(197.0f32, 87.0f32)], 1000.0, "xx", 0)
+    assert wrong_ask == "" && here_ask.contains("Cancel") && last_cover(asked_ask)?.get("rects")?.len() == 1
+    let (asked_rm, wrong_rm, _) = interface_told(on_work, [], [(197.0f32, 87.0f32)], 1000.0, "xx\t\n", 0)
+    assert wrong_rm == "" && asked_rm.any({ x => x.contains("\"ui.drop_space\",\"params\":{\"id\":3}") })
 }
 
 test "pages beside each other have a line between them that one can pull, and a tab comes there with the mouse" {
     let tabs = [hemo.Tab { id, page: 1, live: 1, url: "https://$id.example/", title: "T$id", session: Map.new(), told: Set.new(), row: if id < 3 { 7 } else { 0 } } for id in 1..=3u32]
     let news: Vec<str> = ["{\"name\":\"side\",\"data\":null}", "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"]
     // From 240 to 892 there are two pages of 322 pixels with 8 between them, and in the list the two share a row.
-    let cases: Vec<(Vec<(f32, f32)>, str)> = [([(566.0f32, 300.0f32), (600.0, 300.0)], "\"ui.pull\",\"params\":{\"tab\":1,\"wide\":356}"), ([(180.0, 85.0)], "\"select\",\"params\":{\"tab\":2}"), ([(60.0, 119.0)], "\"select\",\"params\":{\"tab\":3}"),
+    let cases: Vec<(Vec<(f32, f32)>, str)> = [([(566.0f32, 300.0f32), (600.0, 300.0)], "\"ui.pull\",\"params\":{\"tab\":1,\"wide\":356}"), ([(180.0, 115.0)], "\"select\",\"params\":{\"tab\":2}"), ([(60.0, 149.0)], "\"select\",\"params\":{\"tab\":3}"),
         // In the list one goes before the other, or out of the row.
-        ([(180.0, 85.0), (100.0, 85.0), (30.0, 85.0)], "\"ui.beside\",\"params\":{\"tab\":2,\"to\":1,\"left\":true}"), ([(180.0, 85.0), (170.0, 100.0), (170.0, 140.0)], "\"ui.alone\",\"params\":{\"tab\":2}"),
+        ([(180.0, 115.0), (100.0, 115.0), (30.0, 115.0)], "\"ui.beside\",\"params\":{\"tab\":2,\"to\":1,\"left\":true}"), ([(180.0, 115.0), (170.0, 130.0), (170.0, 170.0)], "\"ui.alone\",\"params\":{\"tab\":2}"),
     ]
     for (places, wanted) in cases {
         let (asked, wrong, _) = interface_told(news, [], places, 1000.0, "", 0)
@@ -1623,4 +1631,60 @@ test "full downloads page occupies the window, filters by search, and emits remo
     let _ = here_rem
     let (asked_clr, wrong_clr, _) = interface_told(news, [], [], 1000.0, "\t\n")
     assert wrong_clr == "" && asked_clr.any({ x => x.contains("\"ui.file\"") && x.contains("\"do\":\"clear\"") })
+}
+
+test "spaces use the dropdown with no bottom dots and stay inside narrow sidebars with many spaces" {
+    let tabs = [hemo.Tab { id: 1, page: 1, live: 1, url: "https://1.example/", title: "T1", session: Map.new(), told: Set.new() }]
+    let state_home = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"
+    let state_custom = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [], "", 3)}}"
+    let probe = "run('ui.ready'); setTimeout(() => { const w = $('bar').getBoundingClientRect().right, sr = $('space-row').getBoundingClientRect(), fr = $('foot').getBoundingClientRect(); const no_dots = !$('dots') && !$('spaces-bar') && !$('more-spaces'); const row_in = sr.left >= 0 && sr.right <= w && fr.left >= 0 && fr.right <= w; const trash_hidden = $('trash-space').hidden; $('here').click(); const has_new = [...$('menu').querySelectorAll('.row')].some(e => e.textContent.includes('New space')); run('ui.says', { no_dots, row_in, trash_hidden, has_new }) }, 2800)"
+    let html = INTERFACE.replace("run('ui.ready')", probe)
+    let twelve: Vec<hemo.Space> = [hemo.Space {}]
+    for id in 1..=11u32 { twelve.push(hemo.Space { id, name: "S$id", colour: "sea" }) }
+    let twenty: Vec<hemo.Space> = [hemo.Space {}]
+    for id in 1..=19u32 { twenty.push(hemo.Space { id, name: "S$id", colour: "plum" }) }
+    let cases: Vec<(str, str, Vec<hemo.Space>, str)> = [
+        ("side 240", state_home.clone(), [hemo.Space {}], "\"trash_hidden\":true,\"has_new\":true"),
+        ("side 180", state_custom.clone(), twelve, "\"trash_hidden\":false,\"has_new\":true"),
+        ("side 240", state_home, twenty, "\"trash_hidden\":true,\"has_new\":false"),
+    ]
+    for (kept_side, st, list, want) in cases {
+        let (asked, wrong, _) = interface_told([st.clone(), "{\"name\":\"kept\",\"data\":${describe_kept([], list)}}"], [], [], 1000.0, "", 1, .None, 0, kept_side, 600.0, 1.0, false, html)
+        assert wrong == "" && asked.any({ x => x.contains("\"no_dots\":true,\"row_in\":true") && x.contains(want) })
+    }
+}
+
+test "title bar setting toggles buttons in side mode, disables on top, and keeps drag targets" {
+    let tabs = [hemo.Tab { id: 1, page: 1, live: 1, url: "https://1.example/", title: "Settings", has_settings: true, session: Map.new(), told: Set.new() }]
+    let state = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"
+    let probe = "run('ui.ready'); setTimeout(async () => { await draw_settings(); const cb = settings.querySelector('[name=title_bar]'), note = $('title-bar-note').textContent; const dis = cb.disabled, chk = cb.checked; const lid_val = lid(), tail_n = $('tail').childElementCount, drag_ok = holds({ target: $('bar'), currentTarget: $('bar') }); run('ui.says', { dis, chk, note, lid_val, tail_n, drag_ok }) }, 2800)"
+    let html = INTERFACE.replace("run('ui.ready')", probe)
+    let f_hidden = "{\"buttons\":\":minimize,maximize,close\",\"large\":false,\"title_bar\":false}"
+    let news_side: Vec<str> = [state.clone(), "{\"name\":\"frame\",\"data\":$f_hidden}", "{\"name\":\"settings\",\"data\":\"search\"}"]
+    // Note: interface_told provides default settings JSON without title_bar unless we check via mock; override run('ui.settings') in html.
+    let html_side = html.replace("const is = await run('ui.settings')", "const is = { search: 'https://duckduckgo.com/?q=%s', grants: [], dark: 'light', night: false, title_bar: false, places: true, small: false, newer: false, download_dir: '/tmp/dl', ask_download: false }")
+    let (asked_side, wrong_side, _) = interface_told(news_side, [], [], 1000.0, "", 1, .None, 0, "side 240", 600.0, 1.0, false, html_side)
+    assert wrong_side == "" && asked_side.any({ x => x.contains("\"dis\":false,\"chk\":false") && x.contains("\"lid_val\":8") && x.contains("\"tail_n\":0") && x.contains("\"drag_ok\":true") })
+    // Above the page: checkbox checked and disabled with note.
+    let (asked_top, wrong_top, _) = interface_told([state.clone(), "{\"name\":\"frame\",\"data\":$f_hidden}"], [], [], 1000.0, "", 1, .None, 0, "top 240", 600.0, 1.0, false, html_side)
+    assert wrong_top == "" && asked_top.any({ x => x.contains("\"dis\":true,\"chk\":true") && x.contains("Only available when tabs are at the side.") && x.contains("\"tail_n\":3") })
+    // Narrow window (< 640px) snaps back to top and restores window buttons.
+    let html_narrow = html_side.replace("innerWidth >= LEAST", "500 >= LEAST")
+    let (asked_narrow, wrong_narrow, _) = interface_told([state, "{\"name\":\"frame\",\"data\":$f_hidden}"], [], [], 1000.0, "", 1, .None, 0, "side 240", 600.0, 1.0, false, html_narrow)
+    assert wrong_narrow == "" && asked_narrow.any({ x => x.contains("\"tail_n\":3") })
+}
+
+test "downloads settings section wires Location, Change, ask_download toggle, and pick save mode" {
+    let tabs = [hemo.Tab { id: 1, page: 1, live: 1, url: "https://1.example/", title: "Settings", has_settings: true, session: Map.new(), told: Set.new() }]
+    let state = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"
+    let probe = "run('ui.ready'); setTimeout(async () => { await draw_settings(); const dir = $('dl-dir').value, d1 = $('dl-dir').disabled, c1 = $('dl-change').disabled; $('dl-change').click(); const ask = settings.querySelector('[name=ask_download]'); ask.checked = true; ask.dispatchEvent(new Event('change', { bubbles: true })); const d2 = $('dl-dir').disabled, c2 = $('dl-change').disabled; run('ui.says', { dir, d1, c1, d2, c2 }) }, 2800)"
+    let html = INTERFACE.replace("run('ui.ready')", probe).replace("const is = await run('ui.settings')", "const is = { search: 'https://duckduckgo.com/?q=%s', grants: [], dark: 'light', night: false, places: true, small: false, newer: false, download_dir: '/home/u/Downloads', ask_download: false }")
+    let (asked, wrong, _) = interface_told([state.clone()], [], [], 4000.0, "", 1, .None, 0, "top 240", 600.0, 1.0, false, html)
+    assert wrong == "" && asked.any({ x => x.contains("\"ui.choose_download_dir\"") }) && asked.any({ x => x.contains("\"dir\":\"/home/u/Downloads\",\"d1\":false,\"c1\":false,\"d2\":true,\"c2\":true") })
+    // Save mode in built-in #pick pre-fills path and submits it via ui.pick.
+    let pick_probe = "run('ui.ready'); setTimeout(() => { $('pick').dispatchEvent(new Event('submit', { cancelable: true })); run('ui.says', { label: $('give').textContent, val: $('path').value }) }, 2800)"
+    let pick_html = INTERFACE.replace("run('ui.ready')", pick_probe)
+    let pick_news: Vec<str> = [state, "{\"name\":\"pick\",\"data\":{\"many\":false,\"whole\":false,\"save\":\"report.pdf\",\"folder\":\"/tmp\",\"entries\":[]}}"]
+    let (asked_p, wrong_p, _) = interface_told(pick_news, [], [], 4000.0, "", 1, .None, 0, "top 240", 600.0, 1.0, false, pick_html)
+    assert wrong_p == "" && asked_p.any({ x => x.contains("\"label\":\"Save\",\"val\":\"/tmp/report.pdf\"") }) && asked_p.any({ x => x.contains("\"ui.pick\"") && x.contains("/tmp/report.pdf") })
 }

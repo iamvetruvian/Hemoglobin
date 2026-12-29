@@ -109,7 +109,7 @@ pub fn Browser.print_down(mut b: Browser, id: u32) needs { Machine } {
     let .Some(p) = b.tabs[t].print else { return }
     let text = b.keep_file(p.from, name_of("", file_address(p.path)), std.sys.Fs.read(p.path) ?? [])
     b.close_tab(id)
-    b.news.push(.Notice(text))
+    if text != "" { b.news.push(.Notice(text)) }
 }
 
 /// Whether that is the address of its PDF. The name of the file, which comes from a page, may be written in another way there.

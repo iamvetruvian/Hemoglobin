@@ -48,6 +48,10 @@ pub struct Profile {
     caret: Option<bool> = .None
     /// `settings.blood`
     lists_places: bool = true
+    /// Custom download location ("" = OS default), ask-before-save flag, and last Save-As directory.
+    download_dir: str = ""
+    ask_download: bool = false
+    save_dir: str = ""
     /// `proxies.blood`
     proxies: ProxyConfig = ProxyConfig {}
 }
@@ -115,6 +119,9 @@ fn Profile.open(name: str, private_of: str) -> Profile needs { std.sys.Fs, std.s
     p.nights = nights_in(p.own)
     p.small_links = small_links_in(p.own)
     p.lists_places = lists_places_in(p.own)
+    p.download_dir = trimmed_in(p.own, "download-dir")
+    p.ask_download = trimmed_in(p.own, "ask-download") == "on"
+    p.save_dir = trimmed_in(p.own, "save-dir")
     p.proxies = proxies_in(p.own)
     p.quiet = quiet_in(p.own)
     if p.own != "" { p.caret = match (std.sys.Fs.read_text("${p.own}/caret") ?? "").trim() { "on" => .Some(true), "off" => .Some(false), _ => .None } }

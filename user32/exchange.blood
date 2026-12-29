@@ -262,6 +262,43 @@ fn choose(w: u64, id: u32, many: bool, called: str, kinds: [str]) needs { System
     tell(.Chosen { id, paths: chosen(names_in(units)) })
 }
 
+/// Lets the user pick a destination file path in Windows' native Save dialog.
+fn save_file(w: u64, id: u32, name: str, start_dir: str) needs { System } {
+    if low(user(c"IsWindowEnabled", [w])) == 0 { return tell(.Chosen { id, paths: [] }) }
+    let _ = Kit.LoadLibraryExW(std.sys.utf8_to_utf16_nul("comdlg32.dll"), 0, ONLY_THE_SYSTEM)
+    // OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR
+    let (room, base_flags, nobody_remembers) = (1u64 << 20, 0x8_080Au32, 0x200_0000u32)
+    let into = Kit.calloc(room, 2)
+    if name != "" {
+        let initial = std.sys.utf8_to_utf16_nul(name)
+        let copy_len = std.num.min(initial.len(), room)
+        let _ = Kit.put_units(into, initial[..copy_len], copy_len * 2)
+    }
+    let flags = base_flags | if see<Pane>(own(w)).is_private { nobody_remembers } else { 0 }
+    let (downloads, owned) = (0u64, 0u64)
+    let folder = if start_dir != "" {
+        owned = lend_text(start_dir)
+        owned
+    } else {
+        let (known, out_dir) = (lend(guid("374de290-123f-4565-9164-39c4925e467b")), lend(0u64))
+        let _ = call("shell32.dll", c"SHGetKnownFolderPath", [known, 0, 0, out_dir])
+        downloads = back(out_dir)
+        Kit.free(known)
+        Kit.free(out_dir)
+        downloads
+    }
+    let about = lend(Choice { owner: w, into, room: room.to_u32(), folder, flags })
+    let did = low(call("comdlg32.dll", c"GetSaveFileNameW", [about]))
+    Kit.free(about)
+    if owned != 0 { Kit.free(owned) }
+    if downloads != 0 { let _ = call("ole32.dll", c"CoTaskMemFree", [downloads]) }
+    let units = Vec.filled<u16>(room, 0)
+    if did != 0 { let _ = Kit.fetch_units(mut units, into, room * 2) }
+    Kit.free(into)
+    let picked = names_in(units)
+    tell(.Chosen { id, paths: if picked.is_empty() { [] } else { [picked[0].clone()] } })
+}
+
 /// The same for a folder: `IFileOpenDialog`, whose words are in the language of the user.
 fn choose_folder(w: u64, id: u32) needs { System } {
     if low(user(c"IsWindowEnabled", [w])) == 0 { return tell(.Chosen { id, paths: [] }) }

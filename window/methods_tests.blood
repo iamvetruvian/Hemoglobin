@@ -204,6 +204,11 @@ test "the desktop's own list of files: what it is asked, and what the user chose
     assert portal_said(chosen("/org/portal/1", 0, ["file:///a%20b.jpg", "https://a.example/", "file:///c.png"]), mut request) == "[/a b.jpg, /c.png]"
     // The user changed their mind, and a desktop that has none.
     assert portal_said(chosen("/org/portal/1", 1, []), mut request) == "[]" && portal_said(bus_message(FAILED, 7, "", []), mut request) == "no list"
+    // SaveFile payload carries modal, current_name, and NUL-terminated current_folder.
+    let save_bytes = save_question("wayland:xyz", "report.pdf", "/home/a/Downloads")
+    let save_text = std.text.from_utf8_lossy(save_bytes)
+    for x in ["wayland:xyz", "Save file", "current_name", "report.pdf", "current_folder", "/home/a/Downloads"] { assert save_text.contains(x) }
+    assert save_bytes.view_of()[place_in(save_bytes, "/home/a/Downloads\0")] == 18
 }
 
 test "the desktop keeps the screen on, and lets it go off once nobody wants that any more" {

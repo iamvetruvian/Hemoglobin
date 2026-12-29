@@ -377,6 +377,9 @@ pub fn Display.show_files(mut d: Display, all: Vec<(str, u64, u64)>) {
 // shortcut: not on Linux, where Plasma and Ubuntu have the same by `com.canonical.Unity.LauncherEntry`, once somebody misses it there
 pub fn Display.show_loads(mut d: Display, w: Window, got: u64, of: u64) { if !(std.os.target() is .Linux) { want(mut d, .Loads { id: w.id, got, of }) } }
 
+/// On macOS, shows or hides the standard traffic light window buttons.
+pub fn Display.show_buttons(mut d: Display, w: Window, on: bool) { if std.os.target() is .MacOs { want(mut d, .Buttons { id: w.id, on }) } }
+
 /// Nobody needs it any more. On Windows its notifications go, too, and the files with their pictures.
 pub fn Display.leave(mut d: Display) needs { hemo.Win32, std.os.Libc } {
     if std.os.target() is .Windows { if move std.mem.replace(mut d.desk.process, .None) is .Some(p) { p.leave() } }

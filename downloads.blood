@@ -35,6 +35,13 @@ pub struct Download {
     pub had: u64 = 0
     /// How much of `got` isn't on the disk yet.
     waits: u64 = 0
+    /// True while streaming to a private temp file awaiting Save As (hidden from UI/history).
+    is_temp: bool = false
+    /// Temp file path and directory when streaming via Save As (cleared when `.Relocate` is queued).
+    temp_path: str = ""
+    temp_dir: str = ""
+    /// Pre-chosen destination path reused across non-resumable retries.
+    save_to: str = ""
     /// Monotonic timestamps (ns), byte count at last EWMA sample, and smoothed bytes/sec.
     started_ns: u64 = 0
     last_ns: u64 = 0
@@ -42,11 +49,28 @@ pub struct Download {
     speed: f64 = 0.0
 }
 
+/// Downloads waiting for a user Save-As decision while streaming to a private temp file.
+struct PendingSave {
+    id: u32
+    window: u32
+    tab: u32
+    by: u32
+    way: u32
+    address: str
+    name: str
+    temp_path: str
+    temp_dir: str
+    from: str
+    is_secret: bool = false
+    is_ready: bool = false
+    error: str = ""
+}
+
 /// How many bytes of those that are on their way to the user are there, and of how many, or of 0 where a server doesn't say how many it has.
 pub fn how_far(all: [Download]) -> (u64, u64) {
     let (got, of, is_known) = (0u64, 0u64, true)
     for d in all {
-        if !d.is_users() || !d.is_running() { continue }
+        if !d.is_users() || d.is_hidden_temp() || !d.is_running() { continue }
         got = got.saturating_add(d.got)
         of = of.saturating_add(std.num.max(d.size ?? 0, d.got))
         is_known = is_known && d.size is .Some(_)
@@ -65,10 +89,13 @@ pub fn Download.is_running(d: Download) -> bool { d.number != 0 }
 /// Whether it is for the user, and no agent behind the windows wanted it.
 pub fn Download.is_users(d: Download) -> bool { d.agent == 0 }
 
+/// Whether this download is still hidden behind a Save-As prompt.
+pub fn Download.is_hidden_temp(d: Download) -> bool { d.is_temp }
+
 pub fn Download.can_retry(d: Download) -> bool { d.error != "" && d.again.is_some() }
 
 /// It broke off, and what came of it is still there.
-pub fn Download.can_go_on(d: Download) -> bool { d.can_retry() && d.mark != "" && d.got > 0 }
+pub fn Download.can_go_on(d: Download) -> bool { d.can_retry() && d.mark != "" && d.got > 0 && d.temp_dir == "" }
 
 /// For how long it has been on its way.
 pub fn Download.seconds(d: Download) -> u64 needs { std.sys.Clock } { std.num.max(wall_seconds() - d.begun, 0).to_u64() }
@@ -128,7 +155,7 @@ priv fn is_repeatable(n: page.Navigation) -> bool { n.method == "GET" && n.sourc
 
 /// `<a download>`: the page stays, and the answer goes into a file, whatever it is. `from`: that page, or nothing when the user
 /// tries again.
-fn Browser.fetch_file(mut b: Browser, tab: u32, from: Option<u32>, name: str, move n: page.Navigation, was_inside: bool = false) needs { Machine } {
+fn Browser.fetch_file(mut b: Browser, tab: u32, from: Option<u32>, name: str, move n: page.Navigation, was_inside: bool = false, save_to: str = "") needs { Machine } {
     let number = b.take_number()
     // What the page says of itself counts only while it is there.
     let again: Option<page.Navigation> = if is_repeatable(n) { .Some(page.Navigation { referrer: "", ..n.clone() }) } else { .None }
@@ -141,9 +168,32 @@ fn Browser.fetch_file(mut b: Browser, tab: u32, from: Option<u32>, name: str, mo
         n.lent = move lent
     }
     let now = std.sys.Clock.now()
-    b.add_download(Download { url: n.url.clone(), path: "", name: name.clone(), number, tab, agent: b.gets_files(tab), id: number, by: from ?? 0, is_inside, again, begun: wall_seconds(), started_ns: now, last_ns: now, last_got: 0 })
+    b.add_download(Download { url: n.url.clone(), path: "", name: name.clone(), number, tab, agent: b.gets_files(tab), id: number, by: from ?? 0, is_inside, again, begun: wall_seconds(), save_to: save_to.clone(), started_ns: now, last_ns: now, last_got: 0 })
     b.net.navigate(number, from, move n, b.who_at(from ?? 0), is_inside)
     b.tell_downloads()
+}
+
+/// Whether interactive Save-As applies to a download in `tab`.
+fn Browser.should_ask_download(b: Browser, tab: u32) -> bool {
+    b.ask_download() && b.options.window && !b.is_driven && b.gets_files(tab) == 0 && !(b.tab(tab) is .Some(t) && b.guise(t).saving.is_some())
+}
+
+priv fn Browser.window_of_tab(b: Browser, tab: u32) -> u32 { if b.tab(tab) is .Some(t) { b.tabs[t].window } else { b.front() } }
+
+priv fn make_save_temp(name: str) -> (str, str) needs { Machine } fails { std.sys.IoError } {
+    let dir = "${std.sys.temp_dir()}/hemo-save-${hex(std.sys.Random.bytes(8) ?? [])}"
+    make_private(dir)
+    let path = "$dir/${safe_name(name)}"
+    let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(part_of(path)), .CreateNew, 0o600)?
+    std.sys.Fs.close(move fd)?
+    (dir, path)
+}
+
+priv fn write_private(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, 0o600)?
+    let r = try std.sys.Fs.write_all(fd, data)
+    std.sys.Fs.close(move fd)?
+    r?
 }
 
 /// Which agent gets the files of a tab: the one that has it behind the windows. In a window they are the user's.
@@ -211,7 +261,10 @@ pub fn Browser.retry_download(mut b: Browser, id: u32) needs { Machine } {
     let k = b.downloads.find_index({ d => d.id == id && d.can_retry() }) ?? return
     if b.downloads[k].can_go_on() { return b.fetch_rest(k) }
     let .Some(d) = b.downloads.try_remove(k) else { return }
-    if d.again is .Some(n) { b.fetch_file(d.tab, .None, d.name, n.clone(), d.is_inside) }
+    if d.again is .Some(n) {
+        let reuse = if d.is_users() && !d.is_temp { d.path.clone() } else { d.save_to.clone() }
+        b.fetch_file(d.tab, .None, d.name, n.clone(), d.is_inside, reuse)
+    }
 }
 
 /// Asks for the rest of a file, or all of it if the server doesn't take ranges.
@@ -304,7 +357,7 @@ fn parse_downloads(text: str) -> Vec<Download> {
 fn downloads_json(all: [Download]) -> str {
     let rows: Vec<str> = []
     for d in all {
-        if !d.is_users() || d.is_running() { continue }
+        if !d.is_users() || d.is_hidden_temp() || d.is_running() { continue }
         let size = if d.size is .Some(n) { "$n" } else { "null" }
         rows.push("{\"id\":${d.id},\"url\":${jquote(d.url)},\"path\":${jquote(d.path)},\"name\":${jquote(d.name)},\"got\":${d.got},\"size\":$size,\"done\":${d.done},\"error\":${jquote(d.error)},\"begun\":${d.begun},\"mark\":${jquote(d.mark)},\"had\":${d.had}}")
     }
@@ -328,23 +381,70 @@ fn Browser.drop_downloads(mut b: Browser, agent: u32) needs { Machine } {
 /// The browser ends, and with it what hasn't come yet.
 fn Browser.end_downloads(b: Browser) needs { std.sys.Fs } {
     // Nobody needs any more what still waits for the disk.
-    while move b.writer.jobs.try_recv() is .Ok(x) { if x is .Gone(path) { remove_file(path) } }
-    for d in b.downloads { if (d.is_running() || d.can_go_on()) && d.path != "" { remove_file(d.path) } }
+    while move b.writer.jobs.try_recv() is .Ok(x) {
+        match x {
+            .Gone(path) => remove_file(path)
+            .GoneTemp { path, dir } => remove_temp(path, dir)
+            .More { path, is_temp, .. } if is_temp => remove_file(path)
+            _ => {}
+        }
+    }
+    for d in b.downloads {
+        if d.temp_dir != "" { remove_temp(d.temp_path, d.temp_dir) }
+        else if (d.is_running() || d.can_go_on()) && d.path != "" { remove_file(d.path) }
+    }
+    for p in b.pending_saves { remove_temp(p.temp_path, p.temp_dir) }
 }
 
 priv fn remove_file(path: str) needs { std.sys.Fs } { for x in [path.clone(), part_of(path)] { std.sys.Fs.remove(x) ?? () } }
 
+priv fn remove_temp(path: str, dir: str) needs { std.sys.Fs } {
+    if path != "" { remove_file(path) }
+    if dir != "" { std.sys.Fs.remove_tree(dir) ?? () }
+}
+
+priv fn replace_file(src: str, dest: str, is_secret: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let parent = std.path.parent(dest) ?? ""
+    if parent != "" { std.sys.Fs.make_dir_all(parent)? }
+    if std.os.windows() { std.sys.Fs.remove(dest) ?? () }
+    if (try std.sys.Fs.rename(src, dest)) is .Ok(_) { return }
+    let tmp = "$dest.hemo-tmp"
+    std.sys.Fs.remove(tmp) ?? ()
+    if is_secret { write_private(tmp, std.sys.Fs.read(src)?)? }
+    else { std.sys.Fs.copy_file_with(src, tmp, std.sys.CopyOptions { overwrite: .FailIfExists })? }
+    if std.os.windows() { std.sys.Fs.remove(dest) ?? () }
+    std.sys.Fs.rename(tmp, dest) catch {
+        std.sys.IoError { kind, path } => {
+            std.sys.Fs.remove(tmp) ?? ()
+            fail std.sys.IoError { kind, path }
+        }
+    }
+    std.sys.Fs.remove(src) ?? ()
+}
+
+/// Completion reported by the disk writer thread.
+struct Written {
+    id: u32
+    at: u64
+    size: u64
+    done: bool
+    error: str
+    relocated: bool = false
+}
+
 /// The thread that writes them. A stick or a full card takes less than the network brings, and the window waits for neither.
 struct Writer {
     jobs: std.sync.Channel<Writing>
-    /// The download, from where on, how much that was, whether that was the end of it, and why it didn't work, or nothing.
-    done: std.sync.Channel<(u32, u64, u64, bool, str)>
+    done: std.sync.Channel<Written>
 }
 
 enum Writing {
     /// More of download `id`, from there on. With the end of it the file gets its name, and a word about where it is from: `mark_foreign`.
-    More { id: u32, path: str, at: u64, data: Vec<u8>, done: bool, from: str }
+    More { id: u32, path: str, at: u64, data: Vec<u8>, done: bool, from: str, is_temp: bool = false }
+    /// Moves a completed temp `.part` file into the user's Save-As destination and removes its temp dir.
+    Relocate { id: u32, temp_path: str, temp_dir: str, dest: str, from: str, is_secret: bool }
     Gone(str)
+    GoneTemp { path: str, dir: str }
 }
 
 priv const SMALL_FILE: u64 = 8 * 1024 * 1024
@@ -358,7 +458,17 @@ fn Writer.write_next(w: Writer) -> bool needs { Paper, std.sys.Clock, std.sys.Fs
     let .Ok(x) = try w.jobs.recv() else { return false }
     match move x {
         .Gone(path) => remove_file(path)
-        .More { id, path, at, data, done, from: source } => {
+        .GoneTemp { path, dir } => remove_temp(path, dir)
+        .Relocate { id, temp_path, temp_dir, dest, from: source, is_secret } => {
+            let part = part_of(temp_path)
+            let r = try {
+                replace_file(part, dest, is_secret)?
+                if !is_secret { mark_foreign(dest, source) }
+            }
+            remove_temp(temp_path, temp_dir)
+            let _ = w.done.send(Written { id, at: 0, size: 0, done: true, error: if r is .Err(e) { trouble(e.kind) } else { "" }, relocated: true })
+        }
+        .More { id, path, at, data, done, from: source, is_temp } => {
             let (part, size) = (part_of(path), data.len())
             let from = std.num.min(at, if (try std.sys.Fs.stat(part)) is .Ok(s) { s.len } else { 0 })
             let r = try {
@@ -366,12 +476,12 @@ fn Writer.write_next(w: Writer) -> bool needs { Paper, std.sys.Clock, std.sys.Fs
                 if from < at { fail std.sys.io(.UnexpectedEof, part) }
                 if at == 0 { write_file(part, 0, .None)? }
                 write_file(part, at, .Some(move data))?
-                if done {
+                if done && !is_temp {
                     mark_foreign(part, source)
                     std.sys.Fs.rename(part, path)?
                 }
             }
-            let _ = w.done.send((id, from, size, done, if r is .Err(e) { trouble(e.kind) } else { "" }))
+            let _ = w.done.send(Written { id, at: from, size, done, error: if r is .Err(e) { trouble(e.kind) } else { "" } })
         }
     }
     true
@@ -379,19 +489,89 @@ fn Writer.write_next(w: Writer) -> bool needs { Paper, std.sys.Clock, std.sys.Fs
 
 /// What became of the pieces that went to the disk.
 fn Browser.hear_written(mut b: Browser) needs { Machine } {
-    while move b.writer.done.try_recv() is .Ok((id, at, size, done, why)) {
+    while move b.writer.done.try_recv() is .Ok(w) {
+        let Written { id, at, size, done, error: why, relocated } = move w
         let k = b.downloads.find_index({ d => d.id == id }) ?? continue
         b.downloads[k].waits = b.downloads[k].waits.saturating_sub(size)
         if !b.downloads[k].is_running() { continue }
-        // Only up to there somebody can go on with it.
+        if relocated { b.end_download(k, why); continue }
         if why != "" { b.downloads[k].got = at }
-        if why != "" || done { b.end_download(k, why); continue }
+        if why != "" || done {
+            if b.downloads[k].is_temp {
+                b.net.forget(b.downloads[k].number)
+                b.downloads[k].number = 0
+                if b.pending_saves.find_index({ p => p.id == id }) is .Some(pi) {
+                    b.pending_saves[pi].is_ready = true
+                    b.pending_saves[pi].error = why
+                }
+                continue
+            }
+            if b.downloads[k].temp_path != "" {
+                if why != "" {
+                    b.remove_files(b.downloads[k])
+                    b.downloads[k].temp_path = ""
+                    b.downloads[k].temp_dir = ""
+                    b.end_download(k, why)
+                } else {
+                    let (temp_path, temp_dir, dest) = (std.mem.take(mut b.downloads[k].temp_path), std.mem.take(mut b.downloads[k].temp_dir), b.downloads[k].path.clone())
+                    let from = source_of(b, b.downloads[k].url)
+                    let _ = b.writer.jobs.send(.Relocate { id, temp_path, temp_dir, dest, from, is_secret: false })
+                }
+                continue
+            }
+            b.end_download(k, why)
+            continue
+        }
         if b.downloads[k].waits <= MOST_IN_LINE / 2 { b.net.hold(b.downloads[k].number, false) }
     }
 }
 
+/// Applies the user's Save-As decision (`.Some(path)` to save, `.None` to cancel and delete temp files).
+pub fn Browser.finish_save_as(mut b: Browser, id: u32, chosen: Option<str>) needs { Machine } {
+    let pi = b.pending_saves.find_index({ p => p.id == id }) ?? return
+    let .Some(p) = b.pending_saves.try_remove(pi) else { return }
+    let .Some(k) = b.downloads.find_index({ d => d.id == id }) else {
+        let _ = b.writer.jobs.send(.GoneTemp { path: p.temp_path, dir: p.temp_dir })
+        return
+    }
+    let .Some(raw_dest) = chosen else {
+        if b.downloads[k].is_running() { b.net.forget(b.downloads[k].number) }
+        let _ = b.writer.jobs.send(.GoneTemp { path: p.temp_path, dir: p.temp_dir })
+        let _ = b.downloads.try_remove(k)
+        return
+    }
+    let dest = raw_dest.trim().clone()
+    if dest == "" {
+        if b.downloads[k].is_running() { b.net.forget(b.downloads[k].number) }
+        let _ = b.writer.jobs.send(.GoneTemp { path: p.temp_path, dir: p.temp_dir })
+        let _ = b.downloads.try_remove(k)
+        return
+    }
+    b.note_save_dir(dest)
+    b.downloads[k].path = dest.clone()
+    b.downloads[k].save_to = dest.clone()
+    b.downloads[k].is_temp = false
+    if p.is_ready {
+        let (temp_path, temp_dir) = (std.mem.take(mut b.downloads[k].temp_path), std.mem.take(mut b.downloads[k].temp_dir))
+        if p.error != "" {
+            let _ = b.writer.jobs.send(.GoneTemp { path: temp_path, dir: temp_dir })
+            b.end_download(k, p.error)
+            return
+        }
+        b.downloads[k].number = id
+        let _ = b.writer.jobs.send(.Relocate { id, temp_path, temp_dir, dest, from: p.from, is_secret: p.is_secret })
+        b.tell_downloads()
+        return
+    }
+    b.tell_of_file(0, "Downloading ${b.downloads[k].title()}")
+    b.tell_downloads()
+}
+
 /// Takes away what there is of a file, once what is on its way to the disk is there.
-priv fn Browser.remove_files(b: Browser, d: Download) { let _ = b.writer.jobs.send(.Gone(d.path.clone())) }
+priv fn Browser.remove_files(b: Browser, d: Download) {
+    if d.temp_dir != "" { let _ = b.writer.jobs.send(.GoneTemp { path: d.temp_path.clone(), dir: d.temp_dir.clone() }) }
+    else { let _ = b.writer.jobs.send(.Gone(d.path.clone())) }
+}
 
 priv fn Browser.tell_downloads(mut b: Browser) { if !b.news.any({ n => n is .Downloads }) { b.news.push(.Downloads) } }
 
@@ -405,14 +585,44 @@ fn Browser.begin_download(mut b: Browser, tab: u32, number: u32, h: page.Head, s
     }
     // The server's name wins. Only a suggestion or a URL needs an ending.
     let name = disposition_name(header(h, "content-disposition")) ?? url.download_name(name_of(suggestion, h.url), header(h, "content-type"))
-    let path = b.expect_file(tab, name, h.url, number, by, way) catch {
-        std.sys.IoError { kind, .. } => {
+    let save_to = if b.downloads.find_index({ d => d.number == number }) is .Some(p) { b.downloads[p].save_to.clone() } else { "" }
+    let ask_now = b.should_ask_download(tab) && save_to == ""
+    let (temp_dir, temp_path, path) = if ask_now {
+        let (dir, tp) = make_save_temp(name) catch {
+            std.sys.IoError { kind, .. } => {
+                b.net.forget(number)
+                b.downloads.retain({ d => d.number != number })
+                let why = "The file ${start_of(h.url)} could not be saved: ${trouble(kind)}"
+                b.tell_of_file(b.gets_files(tab), why.clone())
+                return b.stay(tab, why, true)
+            }
+        }
+        (dir, tp.clone(), tp)
+    } else if save_to != "" {
+        let r = try {
+            let parent = std.path.parent(save_to) ?? ""
+            if parent != "" { std.sys.Fs.make_dir_all(parent)? }
+            write_file(part_of(save_to), 0, .None)?
+        }
+        if r is .Err(e) {
             b.net.forget(number)
             b.downloads.retain({ d => d.number != number })
-            let why = "The file ${start_of(h.url)} could not be saved: ${trouble(kind)}"
+            let why = "The file ${start_of(h.url)} could not be saved: ${trouble(e.kind)}"
             b.tell_of_file(b.gets_files(tab), why.clone())
             return b.stay(tab, why, true)
         }
+        ("", "", save_to.clone())
+    } else {
+        let p = b.expect_file(tab, name, h.url, number, by, way) catch {
+            std.sys.IoError { kind, .. } => {
+                b.net.forget(number)
+                b.downloads.retain({ d => d.number != number })
+                let why = "The file ${start_of(h.url)} could not be saved: ${trouble(kind)}"
+                b.tell_of_file(b.gets_files(tab), why.clone())
+                return b.stay(tab, why, true)
+            }
+        }
+        ("", "", p)
     }
     let size: Option<u64> = if header(h, "content-encoding") == "" { try std.num.parse_u64(header(h, "content-length")) } else { .None }
     let tag = header(h, "etag")
@@ -424,9 +634,14 @@ fn Browser.begin_download(mut b: Browser, tab: u32, number: u32, h: page.Head, s
         (b.downloads[p].started_ns, b.downloads[p].last_ns, b.downloads[p].last_got, b.downloads[p].speed)
     } else { (now, now, 0u64, 0.0f64) }
     b.downloads.retain({ d => d.number != number })
-    b.add_download(Download { url: h.url.clone(), path: path.clone(), name: name.clone(), size, number, tab, agent, id: number, by, way, is_inside, again: again.clone(), begun: wall_seconds(), mark, started_ns, last_ns, last_got, speed })
-    b.tell_of_file(agent, "Downloading ${b.downloads[b.downloads.len() - 1].title()}")
-    b.tell_downloads()
+    b.add_download(Download { url: h.url.clone(), path: path.clone(), name: name.clone(), size, number, tab, agent, id: number, by, way, is_inside, again: again.clone(), begun: wall_seconds(), mark, is_temp: ask_now, temp_path: temp_path.clone(), temp_dir: temp_dir.clone(), save_to, started_ns, last_ns, last_got, speed })
+    if ask_now {
+        b.pending_saves.push(PendingSave { id: number, window: b.window_of_tab(tab), tab, by, way, address: h.url.clone(), name: name.clone(), temp_path, temp_dir, from: source_of(b, h.url) })
+        b.news.push(.SaveAs { id: number, window: b.window_of_tab(tab), name: name.clone(), folder: b.save_as_folder() })
+    } else {
+        b.tell_of_file(agent, "Downloading ${b.downloads[b.downloads.len() - 1].title()}")
+        b.tell_downloads()
+    }
     // The page is still there, and its scripts count on it.
     if b.tab(tab) is .Some(t) && b.page(b.tabs[t].live) is .Some(i) { b.pages[i].send(.Stay) }
     b.news.push(.Tabs)
@@ -456,18 +671,31 @@ fn Browser.hear_download(mut b: Browser, number: u32, move m: page.In) needs { M
             b.begin_download(tab, number, h, name, by, 0, b.downloads[k].again.clone())
         }
         .Body { data, done, .. } => {
-            let (id, path, at) = (b.downloads[k].id, b.downloads[k].path.clone(), b.downloads[k].got)
+            let is_temp = b.downloads[k].temp_path != ""
+            let (id, path, at) = (b.downloads[k].id, if is_temp { b.downloads[k].temp_path.clone() } else { b.downloads[k].path.clone() }, b.downloads[k].got)
             b.downloads[k].got += data.len()
             b.downloads[k].waits += data.len()
             b.downloads[k].note_bytes(std.sys.Clock.now())
             if b.downloads[k].waits > MOST_IN_LINE { b.net.hold(number, true) }
-            let _ = b.writer.jobs.send(.More { id, path, at, data: move data, done, from: if done { source_of(b, b.downloads[k].url) } else { "" } })
-            b.tell_downloads()
+            let _ = b.writer.jobs.send(.More { id, path, at, data: move data, done, from: if done && !is_temp { source_of(b, b.downloads[k].url) } else { "" }, is_temp })
+            if !b.downloads[k].is_hidden_temp() { b.tell_downloads() }
         }
         .Failed { message, .. } => {
             // Ask again while each try brings more. Without ranges, start over only on the first break.
             let d = b.downloads[k]
-            if d.again.is_none() || d.got <= d.had || d.mark == "" && d.number != d.id { return b.end_download(k, message) }
+            if d.again.is_none() || d.got <= d.had || d.mark == "" && d.number != d.id {
+                if d.is_temp {
+                    let id = d.id
+                    b.net.forget(number)
+                    b.downloads[k].number = 0
+                    if b.pending_saves.find_index({ p => p.id == id }) is .Some(pi) {
+                        b.pending_saves[pi].is_ready = true
+                        b.pending_saves[pi].error = message.clone()
+                    }
+                    return
+                }
+                return b.end_download(k, message)
+            }
             b.net.forget(number)
             b.fetch_rest(k)
         }
@@ -483,7 +711,11 @@ priv fn Browser.end_download(mut b: Browser, k: u64, error: str) needs { Machine
     let (id, by, way, address, path) = (b.downloads[k].id, b.downloads[k].by, b.downloads[k].way, b.downloads[k].url.clone(), b.downloads[k].path.clone())
     if path != "" { b.tell_saved(id, by, way, address, if error == "" { .Some(path.clone()) } else { .None }) }
     if error == STOPPED { b.downloads[k].mark = "" }
-    if error != "" && path != "" && !b.downloads[k].can_go_on() { b.remove_files(b.downloads[k]) }
+    if error != "" && path != "" && !b.downloads[k].can_go_on() {
+        b.remove_files(b.downloads[k])
+        b.downloads[k].temp_path = ""
+        b.downloads[k].temp_dir = ""
+    }
     let text = if b.tab(b.downloads[k].tab) is .Some(t) && !b.is_told(t, address) { "A file from ${joined_site(address)} ${if error == "" { "was saved" } else { "didn't come" }}" } else { b.downloads[k].line() }
     let (title, agent) = (b.downloads[k].title(), b.downloads[k].agent)
     if error == "" && agent == 0 { b.news.push(.Saved(path)) }
@@ -499,6 +731,14 @@ fn Browser.save_file(mut b: Browser, tab: u32, by: u32, name: str, move data: Ve
     let size = data.len()
     if size <= SMALL_FILE { return b.mention(tab, b.keep_file(tab, name, data, by, address)) }
     let id = b.take_number()
+    if b.should_ask_download(tab) {
+        let (temp_dir, temp_path) = make_save_temp(name) catch { std.sys.IoError { kind, .. } => return b.mention(tab, "The file $name could not be saved: ${trouble(kind)}") }
+        b.add_download(Download { url: address.clone(), path: temp_path.clone(), name: name.clone(), got: size, size: .Some(size), waits: size, id, number: id, tab, agent: 0, by, begun: wall_seconds(), is_temp: true, temp_path: temp_path.clone(), temp_dir: temp_dir.clone() })
+        b.pending_saves.push(PendingSave { id, window: b.window_of_tab(tab), tab, by, way: 0, address: address.clone(), name: name.clone(), temp_path: temp_path.clone(), temp_dir, from: source_of(b, address) })
+        let _ = b.writer.jobs.send(.More { id, path: temp_path, at: 0, data: move data, done: true, from: "", is_temp: true })
+        b.news.push(.SaveAs { id, window: b.window_of_tab(tab), name: name.clone(), folder: b.save_as_folder() })
+        return
+    }
     let path = b.expect_file(tab, name, address, id, by, 0) catch { std.sys.IoError { kind, .. } => return b.mention(tab, "The file $name could not be saved: ${trouble(kind)}") }
     b.add_download(Download { url: address.clone(), path: path.clone(), got: size, size: .Some(size), waits: size, id, number: id, tab, agent: b.gets_files(tab), by, begun: wall_seconds() })
     let _ = b.writer.jobs.send(.More { id, path, at: 0, data: move data, done: true, from: source_of(b, address) })
@@ -508,6 +748,24 @@ fn Browser.save_file(mut b: Browser, tab: u32, by: u32, name: str, move data: Ve
 /// Writes a file among the downloads, and answers what became of it, for people. `is_secret`: nobody else on this machine may read it.
 pub fn Browser.keep_file(mut b: Browser, tab: u32, name: str, data: Vec<u8>, by: u32 = 0, address: str = "", is_secret: bool = false) -> str needs { Machine } {
     let id = b.take_number()
+    if b.should_ask_download(tab) {
+        let r = try {
+            let (temp_dir, temp_path) = make_save_temp(name)?
+            std.sys.Fs.remove(part_of(temp_path)) ?? ()
+            write_private(part_of(temp_path), data)?
+            (temp_dir, temp_path)
+        }
+        return match r {
+            .Ok((temp_dir, temp_path)) => {
+                let d = Download { url: address.clone(), path: temp_path.clone(), name: name.clone(), got: data.len(), size: .Some(data.len()), done: false, id, number: 0, tab, agent: 0, by, begun: wall_seconds(), is_temp: true, temp_path: temp_path.clone(), temp_dir: temp_dir.clone() }
+                b.add_download(move d)
+                b.pending_saves.push(PendingSave { id, window: b.window_of_tab(tab), tab, by, way: 0, address: address.clone(), name: name.clone(), temp_path, temp_dir, from: source_of(b, address), is_secret, is_ready: true })
+                b.news.push(.SaveAs { id, window: b.window_of_tab(tab), name: name.clone(), folder: b.save_as_folder() })
+                ""
+            }
+            .Err(e) => "The file $name could not be saved: ${trouble(e.kind)}"
+        }
+    }
     let r = try {
         let path = b.expect_file(tab, name, address, id, by, 0, is_secret)?
         append(path, data)?
@@ -573,13 +831,26 @@ fn append(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } 
 /// one.
 priv fn Browser.new_file(mut b: Browser, name: str, folder: str, is_secret: bool, agent: u32) -> str needs { Machine } fails { std.sys.IoError } {
     let k = b.agent(agent) ?? 0
-    if b.agents[k].files_at == "" { b.agents[k].files_at = if b.options.window && k == 0 { user_downloads() } else { "${std.sys.temp_dir()}/hemo-${hex(std.sys.Random.bytes(8) ?? [])}" } }
-    let folder = if folder == "" { b.agents[k].files_at.clone() } else { folder.clone() }
-    make_private(folder)
+    let is_custom = folder == "" && b.options.window && k == 0 && b.profile.download_dir != ""
+    let chosen = if folder != "" {
+        folder.clone()
+    } else if b.options.window && k == 0 {
+        let want = b.download_dir()
+        if is_custom && !is_dir(want) {
+            let fb = user_downloads()
+            b.news.push(.Notice("Download folder unavailable; saved to $fb"))
+            is_custom = false
+            fb
+        } else { want }
+    } else {
+        if b.agents[k].files_at == "" { b.agents[k].files_at = "${std.sys.temp_dir()}/hemo-${hex(std.sys.Random.bytes(8) ?? [])}" }
+        b.agents[k].files_at.clone()
+    }
+    make_private(chosen)
     let name = safe_name(name)
     let dot = name.rfind(".") ?? name.len()
     for i in 0..1000u64 {
-        let path = "$folder/${name[..dot]}${if i == 0 { "" } else { " ($i)" }}${name[dot..]}"
+        let path = "$chosen/${name[..dot]}${if i == 0 { "" } else { " ($i)" }}${name[dot..]}"
         // Half a file from before a crash is nothing to go on with.
         if std.sys.Fs.exists("$path.part") ?? false { continue }
         match try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, if is_secret { 0o600 } else { 0o644 }) {
@@ -587,7 +858,14 @@ priv fn Browser.new_file(mut b: Browser, name: str, folder: str, is_secret: bool
                 std.sys.Fs.close(move fd)?
                 return path
             }
-            .Err(e) => if e.kind != .Exists { fail e.clone() }
+            .Err(e) => if e.kind != .Exists {
+                if is_custom {
+                    let fb = user_downloads()
+                    b.news.push(.Notice("Download folder unavailable; saved to $fb"))
+                    return b.new_file(name, fb, is_secret, agent)?
+                }
+                fail e.clone()
+            }
         }
     }
     fail std.sys.io(.Exists, name)

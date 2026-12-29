@@ -366,3 +366,94 @@ test "private window does not load persisted download history" {
         std.sys.Fs.remove_tree(home) ?? ()
     } }
 }
+
+test "custom download_dir persists, routes new files, and falls back when unavailable" {
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        let home = "${std.sys.temp_dir()}/hemo-dl-dir-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let custom = "$home/custom-dl"
+        std.sys.Fs.make_dir_all(custom) ?? ()
+        for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }
+        let r1 = try with_browser(Options { program: if std.os.windows() { "C:\\Windows\\System32\\whoami.exe" } else { "/usr/bin/true" }, view: DEFAULT_VIEW, window: true, profile: "dldirtest" }, { mut b =>
+            b.set_download_dir(custom)
+            assert b.download_dir() == custom
+            let (id, _) = b.pretend_tab("https://a.example/")
+            let saved = b.keep_file(id, "routed.txt", [7, 8, 9], 0, "")
+            assert saved.starts_with("Saved $custom/routed.txt") && is_there("$custom/routed.txt")
+            for i in 0..b.pages.len() { b.pages[i].process = .None }
+        })
+        assert r1.is_ok()
+        std.sys.Fs.remove_tree(custom) ?? ()
+        let r2 = try with_browser(Options { program: if std.os.windows() { "C:\\Windows\\System32\\whoami.exe" } else { "/usr/bin/true" }, view: DEFAULT_VIEW, window: true, profile: "dldirtest" }, { mut b =>
+            assert b.download_dir() == custom
+            let (id, _) = b.pretend_tab("https://a.example/")
+            b.news.clear()
+            let saved = b.keep_file(id, "fallback.txt", [1, 2], 0, "")
+            let fb = user_downloads()
+            assert saved.starts_with("Saved $fb/fallback.txt") && b.news.any({ n => n is .Notice(msg) && msg == "Download folder unavailable; saved to $fb" })
+            for i in 0..b.pages.len() { b.pages[i].process = .None }
+        })
+        assert r2.is_ok()
+        std.sys.Fs.remove_tree(home) ?? ()
+    } }
+}
+
+test "ask_download streams hidden temp files, relocates on Save, cleans up on Cancel, and defers keep_file" {
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        let home = "${std.sys.temp_dir()}/hemo-dl-ask-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let dest_dir = "$home/chosen"
+        std.sys.Fs.make_dir_all(dest_dir) ?? ()
+        for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }
+        let r = try with_browser(Options { program: if std.os.windows() { "C:\\Windows\\System32\\whoami.exe" } else { "/usr/bin/true" }, view: DEFAULT_VIEW, window: true, profile: "dlasktest" }, { mut b =>
+            b.set_ask_download(true)
+            assert b.ask_download()
+            let (id, top) = b.pretend_tab("https://a.example/")
+            // 1) Streaming download: hidden until Save, finishes while prompt open, overwrites existing target.
+            let target = "$dest_dir/final.bin"
+            let _ = try std.sys.Fs.write_atomic(target, [99])
+            b.news.clear()
+            b.fetch_file(id, .Some(top), "final.bin", typed("https://a.example/final.bin"))
+            let num = b.downloads[0].number
+            b.hear_download(num, head(200, [("content-length", "4")]))
+            assert b.downloads[0].is_hidden_temp() && b.downloads[0].temp_dir != ""
+            let td1 = b.downloads[0].temp_dir.clone()
+            let ask_id1 = match b.news.find({ n => n is .SaveAs { .. } }) { .Some(.SaveAs { id: x, .. }) => x, _ => 0 }
+            assert ask_id1 == num
+            b.hear_download(num, .Body { id: 0, data: [1, 2, 3, 4], done: true })
+            b.let_write()
+            b.hear_written()
+            assert b.downloads[0].is_hidden_temp() && !b.downloads[0].done
+            assert (std.sys.Fs.read(target) ?? []) == [99]
+            b.finish_save_as(ask_id1, .Some(target.clone()))
+            b.let_write()
+            b.hear_written()
+            assert b.downloads[0].done && !b.downloads[0].is_hidden_temp() && b.downloads[0].path == target
+            assert (std.sys.Fs.read(target) ?? []) == [1, 2, 3, 4] && !is_there(td1)
+            assert b.save_as_folder() == dest_dir
+            // 2) Cancel removes temp dir and download entry completely.
+            b.news.clear()
+            b.fetch_file(id, .Some(top), "drop.bin", typed("https://a.example/drop.bin"))
+            let num2 = b.downloads[b.downloads.len() - 1].number
+            b.hear_download(num2, head(200, [("content-length", "2")]))
+            let td2 = b.downloads[b.downloads.len() - 1].temp_dir.clone()
+            b.hear_download(num2, .Body { id: 0, data: [5, 6], done: true })
+            b.let_write()
+            b.hear_written()
+            b.finish_save_as(num2, .None)
+            b.let_write()
+            assert !b.downloads.any({ d => d.id == num2 }) && !is_there(td2)
+            // 3) keep_file defers saving and returns empty string (no empty notice).
+            b.news.clear()
+            let msg = b.keep_file(id, "notes.txt", [10, 11], 0, "")
+            let ask_id3 = match b.news.find({ n => n is .SaveAs { .. } }) { .Some(.SaveAs { id: x, .. }) => x, _ => 0 }
+            assert msg == "" && ask_id3 != 0
+            let dest3 = "$dest_dir/notes.txt"
+            b.finish_save_as(ask_id3, .Some(dest3.clone()))
+            b.let_write()
+            b.hear_written()
+            assert (std.sys.Fs.read(dest3) ?? []) == [10, 11]
+            for i in 0..b.pages.len() { b.pages[i].process = .None }
+        })
+        assert r.is_ok()
+        std.sys.Fs.remove_tree(home) ?? ()
+    } }
+}

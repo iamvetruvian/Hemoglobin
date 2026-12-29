@@ -69,7 +69,8 @@ priv fn csv_cell(cell: str) -> str { "\"${cell.replace("\"", "\"\"")}\"" }
 pub fn Browser.export_logins(mut b: Browser) needs { Machine } {
     let out = "url,username,password\n"
     for l in b.vault.list { out.push("${csv_cell(l.origin)},${csv_cell(l.name)},${csv_cell(l.password)}\n") }
-    b.news.push(.Notice(b.keep_file(b.active(), "passwords.csv", std.bytes.of_str(out), 0, "", true)))
+    let text = b.keep_file(b.active(), "passwords.csv", std.bytes.of_str(out), 0, "", true)
+    if text != "" { b.news.push(.Notice(text)) }
 }
 
 test "passwords come from the files of other browsers" {

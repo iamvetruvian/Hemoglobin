@@ -159,6 +159,15 @@ pub fn Display.choose_files(mut d: Display, w: Window, many: bool, accept: str, 
     false
 }
 
+/// Lets the user pick a destination file path in the native Save dialog. Answers whether `EventKind.Chose` brings it.
+pub fn Display.choose_save(mut d: Display, w: Window, name: str, folder: str) -> bool {
+    if std.os.target() is .MacOs | .Windows {
+        want(mut d, .SaveFile { id: w.id, name: name.clone(), folder: folder.clone() })
+        return true
+    }
+    false
+}
+
 /// What other programs call the window, such as the list of files of the desktop, which stands in front of it.
 pub fn Display.handle_of(d: Display, w: Window) -> str {
     if !d.way.is_on { return "x11:${std.text.fmt_hex_u64(w.id.to_u64(), 1)}" }

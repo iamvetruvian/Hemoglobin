@@ -217,6 +217,12 @@ priv fn float(w: Obj, is_bare: bool) needs { Kit } {
     for k in 0..all { if (is_bare || k != close) && get_at(w, c"standardWindowButton:", k) is .Some(button) { set_flag(button, c"setHidden:", true) } }
 }
 
+/// Shows or hides the standard traffic light buttons on a normal window.
+fn set_buttons(w: Obj, on: bool) needs { Kit } {
+    if flag(w, c"isFloatingPanel") { return }
+    for k in 0..3u64 { if get_at(w, c"standardWindowButton:", k) is .Some(button) { set_flag(button, c"setHidden:", !on) } }
+}
+
 /// Where the mouse is in a window, from its lower left corner.
 fn grip_on(w: Obj) -> Point needs { Kit } {
     let (at, r) = (point(class(c"NSEvent"), c"mouseLocation"), rect(w, c"frame"))

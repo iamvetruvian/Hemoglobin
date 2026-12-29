@@ -64,6 +64,8 @@ pub struct Browser {
     fronts: Vec<Front>
     /// Oldest first.
     pub downloads: Vec<Download> = []
+    /// Downloads waiting for a user Save-As decision while streaming to a private temp file.
+    pending_saves: Vec<PendingSave> = []
     options: Options
     poll: std.sys.Poller
     net: view net.Net
@@ -300,6 +302,8 @@ pub enum News {
     ProxyTested { id: u32, ok: bool, ms: u32, error: str }
     /// The user has another file, at this path.
     Saved(str)
+    /// An interactive download is streaming to a temp file and needs a Save-As path via `finish_save_as`.
+    SaveAs { id: u32, window: u32, name: str, folder: str }
     /// Somebody opened an address from outside, or went to a tab in another window: the window of `front` should come to the front, by the
     /// right of this token of the desktop, if there is one.
     Raise(str)
@@ -1486,7 +1490,7 @@ pub fn Browser.keeps_awake(b: Browser, window: u32) -> bool {
 }
 
 /// A file for the user keeps the computer awake from its first byte, even without a window.
-pub fn Browser.downloading(b: Browser) -> bool { b.downloads.any({ d => d.is_users() && d.is_running() && d.got > d.had }) }
+pub fn Browser.downloading(b: Browser) -> bool { b.downloads.any({ d => d.is_users() && !d.is_hidden_temp() && d.is_running() && d.got > d.had }) }
 
 /// The page with the film or song that was heard last, and what to show of it.
 pub fn Browser.media(b: Browser) -> Option<(u32, page.Media)> {

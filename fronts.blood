@@ -109,6 +109,13 @@ pub fn Browser.keep_dark(mut b: Browser, dark: Option<bool>, pages: bool) needs 
     if b.profile.own != "" { b.keep("${b.profile.own}/look", std.bytes.of_str("${dark_word(dark)}${if pages { " pages" } else { "" }}\n")) }
 }
 
+/// Whether the window shows its title bar buttons when tabs are at the side.
+pub fn last_title_bar(options: Options) -> bool needs { std.sys.Fs, std.sys.Env } { last_word(options, "titlebar").trim() != "off" }
+
+pub fn Browser.keep_title_bar(mut b: Browser, on: bool) needs { Machine } {
+    if b.profile.own != "" { b.keep("${b.profile.own}/titlebar", std.bytes.of_str(if on { "on\n" } else { "off\n" })) }
+}
+
 /// Opens another window with an address in it. Whoever shows the browser hears of it by `News.Opens`.
 pub fn Browser.open_window(mut b: Browser, address: str, user: u32 = 0, from: u32 = 0) needs { Machine } {
     let id = b.add_front(.None)
