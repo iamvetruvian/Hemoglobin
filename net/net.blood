@@ -108,6 +108,12 @@ struct State {
     /// by itself to servers: `signing.blood`.
     ways_in: Map<str, (str, bool)>
     windows_says: bool = false
+    /// Incremented on every `use_proxies` call so idle sockets and trunks never cross proxy switches.
+    proxy_rev: u64 = 0
+    /// True while non-local dials pause briefly waiting for OS keyring unlock at startup.
+    proxy_waiting: bool = false
+    /// Completed proxy probe results: `(probe_id, ok, ms, error)`.
+    probes: Vec<(u32, bool, u32, str)> = []
     /// Another one that nobody asked yet, or -1. And whether somebody waits for one.
     guide: i32 = -1
     wants_guide: bool = false
@@ -210,6 +216,8 @@ enum Work {
     Name { host: str, asked: u64, alone: bool }
     /// `Net.give_foreseen`, for a user.
     Foresee(Document, u32)
+    /// `Net.test_proxy`
+    Probe { probe_id: u32, proxy: Proxy }
 }
 
 /// A host that wants `https:` only (`Strict-Transport-Security`).
@@ -887,6 +895,7 @@ priv fn Net.serve(n: Net, key: u64, tab: u64, id: u32, move work: Work) needs { 
                 .Warm { to, from } => n.warm(mut h, to, from)
                 .Name { host, asked, alone } => n.ask_name(mut h, host, asked, alone)
                 .Foresee(d, user) => n.give_foreseen(mut h, d, user)
+                .Probe { probe_id, proxy } => n.probe_proxy(mut h, probe_id, proxy)
             }
         }
         .Err(_) => n.lack_room(tab, id, work)
@@ -901,8 +910,14 @@ priv fn Net.lack_room(n: Net, tab: u64, id: u32, work: Work) needs { Outside } {
         // Nobody waits for these.
         .Warm { .. } | .Foresee(_, _) => {}
         .Name { host, asked, alone } => n.learn_name(host, asked, [], if alone { .None } else { .Some(.Err(.Failed(why))) })
+        .Probe { probe_id, .. } => n.record_probe(probe_id, false, 0, why)
         _ => n.refuse(tab, id, why)
     }
+}
+
+/// Completed results of `Net.test_proxy`.
+pub fn Net.take_probes(n: Net) -> Vec<(u32, bool, u32, str)> {
+    std.sync.Shared.with_mutex(n.state, { mut s => std.mem.take(mut s.probes) })
 }
 
 /// Queues a job, or refuses it when the page has too many.

@@ -189,8 +189,8 @@ priv fn Net.signer_at(n: Net, mut h: Hand, p: Proxy, way: str) -> Option<i32> ne
 }
 
 /// Has a proxy that asks for this lead a new connection on. `Net.pass`
-fn Net.tunnel(n: Net, mut h: Hand, move fd: std.os.Fd, road: Road, p: Proxy, until: u64) -> std.os.Fd from {} needs { Outside } fails { Error } {
-    let c = Conn { line: .Plain(tls.io.Wire.new(move fd)), to: "", space: .Public }
+fn Net.tunnel(n: Net, mut h: Hand, move tube: Tube, road: Road, p: Proxy, until: u64) -> Tube from {} needs { Outside } fails { Error } {
+    let c = Conn { line: .Plain(move tube), to: "", space: .Public }
     let patience = std.mem.replace(mut h.trying_until, std.num.min(h.trying_until, until))
     let r = try n.ask_proxy(mut h, mut c, p, "CONNECT", connect_head(road, n.agent), Load {}, false)
     h.trying_until = patience
@@ -198,7 +198,7 @@ fn Net.tunnel(n: Net, mut h: Hand, move fd: std.os.Fd, road: Road, p: Proxy, unt
         .Ok(.Some(a)) if a.status < 300 && c.rx.is_empty() => {
             let Conn { line, .. } = move c
             match move line {
-                .Plain(w) => return w.into_fd()
+                .Plain(t) => return t
                 other => {
                     other.close()
                     fail .Failed("The connection is closed")

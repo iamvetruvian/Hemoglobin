@@ -358,15 +358,15 @@ test "new keys in the middle of a connection" {
 priv fn newer_end(move fd: std.os.Fd) -> Newer {
     let secret: Vec<u8> = [i.to_u8() for i in 0..32u64]
     let suite: tls.CipherSuite = .Aes128GcmSha256
-    Newer { wire: tls.io.Wire.new(move fd), suite, read: Way.new(suite, secret.clone()), write: Way.new(suite, secret), rx: std.bytes.Bytes.new(), inbox: std.bytes.Bytes.new() }
+    Newer { tube: .Raw(tls.io.Wire.new(move fd)), tls: Tls13 { suite, read: Way.new(suite, secret.clone()), write: Way.new(suite, secret), rx: std.bytes.Bytes.new(), inbox: std.bytes.Bytes.new() } }
 }
 
 /// Says something at one end and hears it at the other.
 priv fn passes(mut one: Newer, mut other: Newer, text: str) -> bool needs { Outside } {
     // What waits goes first.
-    let _ = one.wire.drain()
+    let _ = one.tube.drain()
     let _ = one.write(text)
-    let _ = one.wire.drain()
+    let _ = one.tube.drain()
     let out = std.bytes.Bytes.new()
     for _ in 0..1000 { if out.is_empty() { let _ = try other.read(mut out) } }
     std.bytes.eq(out.view_of(), text)
@@ -378,12 +378,12 @@ test "who asks for new keys gets them with the next words" {
         let (a, b) = (newer_end(move one), newer_end(move other))
         for _ in 0..3 {
             let tx = std.bytes.Bytes.new()
-            a.has_asked = true
+            a.tls.has_asked = true
             // Asking twice changes nothing.
-            for _ in 0..2 { a.renew(true, mut tx) }
-            a.wire.queue_write(tx.view_of())
-            assert passes(mut a, mut b, "one") && a.has_asked
-            assert passes(mut b, mut a, "two") && !a.has_asked
+            for _ in 0..2 { a.tls.renew(true, mut tx) }
+            a.tube.queue_write(tx.view_of())
+            assert passes(mut a, mut b, "one") && a.tls.has_asked
+            assert passes(mut b, mut a, "two") && !a.tls.has_asked
             assert passes(mut a, mut b, "three")
         }
         a.close()
@@ -396,12 +396,12 @@ test "after the last word of a server nothing goes out any more, and nobody wait
         let .Some((one, other)) = move two_ends() else { assert false }
         let (ours, theirs) = (newer_end(move one), newer_end(move other))
         let tx = std.bytes.Bytes.new()
-        theirs.write.keys.seal(.Alert, [1, 0], mut tx)
-        theirs.wire.queue_write(tx.view_of())
-        assert theirs.wire.drain() is .Ok(true)
+        theirs.tls.write.keys.seal(.Alert, [1, 0], mut tx)
+        theirs.tube.queue_write(tx.view_of())
+        assert theirs.tube.drain() is .Ok(true)
         let out = std.bytes.Bytes.new()
-        for _ in 0..1000 { if !ours.over { let _ = try ours.read(mut out) } }
-        assert ours.over && out.is_empty()
+        for _ in 0..1000 { if !ours.tls.over { let _ = try ours.read(mut out) } }
+        assert ours.tls.over && out.is_empty()
         let c = Conn { line: .Newer(move ours), to: "", space: .Local }
         assert (try c.offer("more")) is .Err(.Failed("The connection is closed")) && (try c.offer([])) is .Ok((0, true))
         c.close()
@@ -512,10 +512,9 @@ test "a server that takes nothing hears the short hello, the whole one, and that
 
 /// One record that `from` sent, opened at `to` with the connection's first traffic secret.
 priv fn next_newer_record(mut from: Newer, mut to: Newer) -> (tls.RecordKind, Vec<u8>) needs { Outside } {
-    let _ = from.wire.drain()
-    let _ = to.wire.receive()
+    let _ = from.tube.drain()
     let got = std.bytes.Bytes.new()
-    to.wire.take_read(mut got)
+    let _ = try to.tube.read_into(mut got)
     if got.len() < 5 { return (tls.RecordKind.Alert, []) }
     let secret: Vec<u8> = [i.to_u8() for i in 0..32u64]
     let dec = Way.new(.Aes128GcmSha256, secret)
@@ -540,11 +539,11 @@ priv fn newer_ends() -> Option<(Newer, Newer)> needs { Outside } {
 priv fn key_storm(mut ours: Newer, mut theirs: Newer, mut out: std.bytes.Bytes) needs { Outside } {
     let tx = std.bytes.Bytes.new()
     for _ in 0..64 {
-        theirs.write.keys.seal(.ApplicationData, "x", mut tx)
-        theirs.write.keys.seal(.Handshake, [24, 0, 0, 1, 1], mut tx)
-        theirs.write.turn(.Aes128GcmSha256, derived(.Sha256, theirs.write.secret, "traffic upd", []))
+        theirs.tls.write.keys.seal(.ApplicationData, "x", mut tx)
+        theirs.tls.write.keys.seal(.Handshake, [24, 0, 0, 1, 1], mut tx)
+        theirs.tls.write.turn(.Aes128GcmSha256, derived(.Sha256, theirs.tls.write.secret, "traffic upd", []))
     }
-    ours.rx.push_bytes(tx.view_of())
+    ours.tls.rx.push_bytes(tx.view_of())
     let _ = try ours.read(mut out)
 }
 
@@ -554,10 +553,10 @@ test "TLS 1.3 alerts, record limits, close_notify and KeyUpdate" {
         // A record whose tag changed.
         let .Some((ours, theirs)) = newer_ends() else { assert false }
         let tx = std.bytes.Bytes.new()
-        theirs.write.keys.seal(.ApplicationData, "hi", mut tx)
+        theirs.tls.write.keys.seal(.ApplicationData, "hi", mut tx)
         let bad = tx.view_of().to_vec()
         bad[bad.len() - 1] ^= 1
-        ours.rx.push_bytes(bad)
+        ours.tls.rx.push_bytes(bad)
         let r: Result<tls.io.Flow, Error> = try ours.read(mut out)
         assert r is .Err(.Failed { .. })
         let (kind, text) = next_newer_record(mut ours, mut theirs)
@@ -566,7 +565,7 @@ test "TLS 1.3 alerts, record limits, close_notify and KeyUpdate" {
         theirs.close()
         // More ciphertext than 2^14 + 256.
         let .Some((ours, theirs)) = newer_ends() else { assert false }
-        ours.rx.push_bytes([DATA, 3, 3, 0x41, 0x01])
+        ours.tls.rx.push_bytes([DATA, 3, 3, 0x41, 0x01])
         let r: Result<tls.io.Flow, Error> = try ours.read(mut out)
         assert r is .Err(.Failed { .. })
         let (kind, text) = next_newer_record(mut ours, mut theirs)
@@ -576,10 +575,10 @@ test "TLS 1.3 alerts, record limits, close_notify and KeyUpdate" {
         // close_notify gets an answer.
         let .Some((ours, theirs)) = newer_ends() else { assert false }
         let tx = std.bytes.Bytes.new()
-        theirs.write.keys.seal(.Alert, [1, 0], mut tx)
-        ours.rx.push_bytes(tx.view_of().to_vec())
+        theirs.tls.write.keys.seal(.Alert, [1, 0], mut tx)
+        ours.tls.rx.push_bytes(tx.view_of().to_vec())
         let r: Result<tls.io.Flow, Error> = try ours.read(mut out)
-        assert r is .Ok(.Ended) && ours.over
+        assert r is .Ok(.Ended) && ours.tls.over
         let (kind, text) = next_newer_record(mut ours, mut theirs)
         assert kind is .Alert && text == [1u8, 0]
         ours.close()
@@ -587,32 +586,32 @@ test "TLS 1.3 alerts, record limits, close_notify and KeyUpdate" {
         // A fatal alert at warning level ends the connection in TLS 1.3.
         let .Some((ours, theirs)) = newer_ends() else { assert false }
         let tx = std.bytes.Bytes.new()
-        theirs.write.keys.seal(.Alert, [1, 112], mut tx)
-        ours.rx.push_bytes(tx.view_of().to_vec())
+        theirs.tls.write.keys.seal(.Alert, [1, 112], mut tx)
+        ours.tls.rx.push_bytes(tx.view_of().to_vec())
         let r: Result<tls.io.Flow, Error> = try ours.read(mut out)
         assert r is .Err(.Failed { .. })
-        assert ours.over
-        assert !ours.wire.wants_write()
+        assert ours.tls.over
+        assert !ours.tube.wants_write()
         ours.close()
         theirs.close()
         // KeyUpdate with request_update=1 is answered at once, before any write.
         let .Some((ours, theirs)) = newer_ends() else { assert false }
         let tx = std.bytes.Bytes.new()
-        theirs.write.keys.seal(.Handshake, [24, 0, 0, 1, 1], mut tx)
-        ours.rx.push_bytes(tx.view_of().to_vec())
-        let old = ours.write.secret.clone()
+        theirs.tls.write.keys.seal(.Handshake, [24, 0, 0, 1, 1], mut tx)
+        ours.tls.rx.push_bytes(tx.view_of().to_vec())
+        let old = ours.tls.write.secret.clone()
         let r: Result<tls.io.Flow, Error> = try ours.read(mut out)
         assert r is .Ok(.Blocked)
         let (kind, text) = next_newer_record(mut ours, mut theirs)
         assert kind is .Handshake && text == [24u8, 0, 0, 1, 0]
-        assert !std.bytes.eq(ours.write.secret[..], old[..])
+        assert !std.bytes.eq(ours.tls.write.secret[..], old[..])
         ours.close()
         theirs.close()
         // A request mode that does not exist is illegal_parameter.
         let .Some((ours, theirs)) = newer_ends() else { assert false }
         let tx = std.bytes.Bytes.new()
-        theirs.write.keys.seal(.Handshake, [24, 0, 0, 1, 3], mut tx)
-        ours.rx.push_bytes(tx.view_of().to_vec())
+        theirs.tls.write.keys.seal(.Handshake, [24, 0, 0, 1, 3], mut tx)
+        ours.tls.rx.push_bytes(tx.view_of().to_vec())
         let r: Result<tls.io.Flow, Error> = try ours.read(mut out)
         assert r is .Err(.Failed { .. })
         let (kind, text) = next_newer_record(mut ours, mut theirs)
@@ -628,19 +627,21 @@ test "KeyUpdate answers wait while the wire takes nothing" {
         let out = std.bytes.Bytes.new()
         // The wire fills first: a server that never reads cannot make one answer per KeyUpdate pile up.
         let rounds: u64 = 0
-        while !ours.wire.wants_write() && rounds < 10000 {
+        while !ours.tube.wants_write() && rounds < 10000 {
             key_storm(mut ours, mut theirs, mut out)
             rounds += 1
         }
-        assert ours.wire.wants_write()
-        let (pending, secret) = (ours.wire.pending_write(), ours.write.secret.clone())
+        assert ours.tube.wants_write()
+        let pending = match ours.tube { .Raw(w) => w.pending_write(), _ => 0u64 }
+        let secret = ours.tls.write.secret.clone()
         key_storm(mut ours, mut theirs, mut out)
         key_storm(mut ours, mut theirs, mut out)
-        assert ours.wire.pending_write() == pending && std.bytes.eq(ours.write.secret[..], secret[..])
+        let after = match ours.tube { .Raw(w) => w.pending_write(), _ => 0u64 }
+        assert after == pending && std.bytes.eq(ours.tls.write.secret[..], secret[..])
         // Each KeyUpdate still turned the read keys, those whose answer waited included.
         let tx = std.bytes.Bytes.new()
-        theirs.write.keys.seal(.ApplicationData, "still", mut tx)
-        ours.rx.push_bytes(tx.view_of())
+        theirs.tls.write.keys.seal(.ApplicationData, "still", mut tx)
+        ours.tls.rx.push_bytes(tx.view_of())
         let r: Result<tls.io.Flow, Error> = try ours.read(mut out)
         assert r is .Ok(.Moved { .. })
         ours.close()

@@ -146,11 +146,22 @@ priv fn draw_edge(mut row: [u32], x: u32, y: u32, width: u32, height: u32, free:
 }
 
 /// Where that line is on a page whose picture slides, as far as it doesn't show the same there afterwards. It is only on one that reaches to the edge.
-priv fn edges(right: i32, down: i32, sheet: Part, width: u32, height: u32) -> Vec<Part> {
+priv fn edges(right: i32, down: i32, sheet: Part, width: u32, height: u32, free: u32 = 0, round: [u32; 2] = [0, 0]) -> Vec<Part> {
     let out: Vec<Part> = []
     if down != 0 && sheet.y1 == height { out.push(Part { y0: height - 1, ..sheet }) }
     if right != 0 && sheet.x0 == 0 { out.push(Part { x1: 1, ..sheet }) }
     if right != 0 && sheet.x1 == width { out.push(Part { x0: width - 1, ..sheet }) }
+    if (down != 0 || right != 0) && free != 0 {
+        let r0 = if free & 1 != 0 { round[0] } else { 0u32 }
+        let r1 = if free & 2 != 0 { round[1] } else { 0u32 }
+        let corners: [Option<Part>; 4] = [
+            if free & 5 == 5 && r0 > 0 { Part.of(0, 0, r0, r0).of_both(sheet) } else { .None },
+            if free & 9 == 9 && r0 > 0 { Part.of(width.saturating_sub(r0), 0, r0, r0).of_both(sheet) } else { .None },
+            if free & 6 == 6 && r1 > 0 { Part.of(0, height.saturating_sub(r1), r1, r1).of_both(sheet) } else { .None },
+            if free & 10 == 10 && r1 > 0 { Part.of(width.saturating_sub(r1), height.saturating_sub(r1), r1, r1).of_both(sheet) } else { .None },
+        ]
+        for c in corners { if c is .Some(p) { out.push(p) } }
+    }
     out
 }
 
