@@ -109,25 +109,34 @@ test "zoom goes in steps and stops at the ends" {
 
 test "the lightest text and the red signs keep their contrast even on pressed tools" {
     for (root, dark) in [("html", false), ("html", true), ("html.private", false)] {
-        let p = css.paper("$root\n  button#zoom.tool[aria-expanded=true]\n  button#capture.tool\n  button#safety.plain\n  b#as.you\n  span#marked.soft")
+        let p = css.paper("$root\n  div#bar\n  button#zoom.tool[aria-expanded=true]\n  button#proxy.tool.on\n  button#capture.tool\n  button#safety.plain\n  b#as.you\n  span#marked.soft")
         p.view.dark = dark
         let _ = p.sheet(INTERFACE.split("<style>")[1].split("</style>")[0])
         let _ = p.sheet("#marked { background: var(--mark) }")
         p.update()
         let pressed = p.style("zoom").background_color
         for id in ["zoom", "safety"] { assert layout.contrast(p.style(id).color, pressed) >= 4.5 }
-        for id in ["as", "marked"] { assert layout.contrast(p.style(id).color, p.style(id).background_color) >= 4.5 }
+        for id in ["proxy", "as", "marked"] { assert layout.contrast(p.style(id).color, p.style(id).background_color) >= 4.5 }
         assert layout.contrast(p.style("capture").color, pressed) >= 3.0
         p.view.contrast = true
         p.update()
         for id in ["zoom", "safety", "capture"] { assert layout.contrast(p.style(id).color, pressed) >= 4.5 }
-        for id in ["as", "marked"] { assert layout.contrast(p.style(id).color, p.style(id).background_color) >= 7.0 }
+        for id in ["proxy", "as", "marked"] { assert layout.contrast(p.style(id).color, p.style(id).background_color) >= 7.0 }
         // A contrast theme has its own.
         let theme = css.Forced { canvas: 0x202020, text: 0xFFFFFF, link: 0x75E9FC, gray: 0xA6A6A6, selected: 0x8EE3F0, selected_text: 0x263B50, button: 0x202020, button_text: 0xFFFFFF }
         p.view.forced = .Some(theme)
         p.update()
-        for id in ["zoom", "as"] { assert p.style(id).background_color == css.opaque(theme.selected) && p.style(id).color == css.opaque(theme.selected_text) }
+        for id in ["zoom", "proxy", "as"] { assert p.style(id).background_color == css.opaque(theme.selected) && p.style(id).color == css.opaque(theme.selected_text) }
         for id in ["safety", "capture"] { assert p.style(id).color == css.opaque(if id == "safety" { theme.text } else { theme.selected }) }
+        // Muted proxy button uses soft text over the bar background.
+        let pm = css.paper("$root\n  div#bar\n  button#proxy.tool.muted")
+        pm.view.dark = dark
+        let _ = pm.sheet(INTERFACE.split("<style>")[1].split("</style>")[0])
+        pm.update()
+        assert layout.contrast(pm.style("proxy").color, pm.style("bar").background_color) >= 4.5
+        pm.view.forced = .Some(theme)
+        pm.update()
+        assert pm.style("proxy").color == css.opaque(theme.text)
     }
 }
 
@@ -281,6 +290,31 @@ test "a page slides, but not what lies over it, nor the line around the window" 
         }
         assert shown == next
     } }
+    // Bottom rounded corners stay uncorrupted when scrolling reaches the bottom edge.
+    let sheet = Part { x0: 0, y0: 2, x1: 12, y1: 10 }
+    for (right, down) in [(0i32, -3i32), (0, 2), (4, 0), (-1, 1)] {
+        let last: Vec<u32> = []
+        let next: Vec<u32> = []
+        for row in 0..10u32 {
+            let a: Vec<u32> = [if row < sheet.y0 { 0xFFAA_AAAA } else { 0xFF00_0000 + ((row.to_i32() + 50) * 1000 + i.to_i32() + 50).to_u32() } for i in 0..12u32]
+            let b: Vec<u32> = [if row < sheet.y0 { 0xFFAA_AAAA } else { 0xFF00_0000 + ((row.to_i32() + 50 - down) * 1000 + i.to_i32() + 50 - right).to_u32() } for i in 0..12u32]
+            draw_edge(mut a, 0, row, 12, 10, 15, [3, 3])
+            draw_edge(mut b, 0, row, 12, 10, 15, [3, 3])
+            last.append_move(a)
+            next.append_move(b)
+        }
+        let shown = last.clone()
+        for y in sheet.y0.to_i32()..sheet.y1.to_i32() { for x in sheet.x0.to_i32()..sheet.x1.to_i32() {
+            let (from, row) = (x - right, y - down)
+            let is_there = from >= sheet.x0.to_i32() && from < sheet.x1.to_i32() && row >= sheet.y0.to_i32() && row < sheet.y1.to_i32()
+            shown[(y * 12 + x).to_u64()] = if is_there { last[(row * 12 + from).to_u64()] } else { next[(y * 12 + x).to_u64()] }
+        } }
+        for p in left_behind(edges(right, down, sheet, 12, 10, 15, [3, 3]), right, down, sheet) {
+            let p = p.inside(12, 10) ?? continue
+            for y in p.y0..p.y1 { for x in p.x0..p.x1 { shown[(y * 12 + x).to_u64()] = next[(y * 12 + x).to_u64()] } }
+        }
+        assert shown == next
+    }
 }
 
 test "a part is cut at the edge of the window" {
@@ -592,7 +626,7 @@ test "whichever tab hears or sees the user, the window says so wherever its tabs
     let tabs = [hemo.Tab { id, page: 1, live: 1, url: "https://$id.example/", title: "T$id", captures: if id == 2 { "camera microphone" } else { "" }, session: Map.new(), told: Set.new() } for id in 1..=3u32]
     let key = "{\"name\":\"side\",\"data\":null}"
     // Above the page, at the foot of the side, and above the page once the side is away.
-    for (keys, x, y) in [(0u64, 790.0f32, 58.0f32), (1, 30.0, 576.0), (2, 30.0, 18.0)] {
+    for (keys, x, y) in [(0u64, 720.0f32, 58.0f32), (1, 30.0, 576.0), (2, 30.0, 18.0)] {
         // With the mouse, which gives the keyboard to what it presses, and with a finger.
         for (active, finger) in [(1u32, 0u8), (2, 0), (1, 1), (2, 1)] {
             let news: Vec<str> = ["{\"name\":\"state\",\"data\":${describe(0, tabs, [], active, false, false, false, [])}}"]
@@ -655,7 +689,7 @@ test "what stays at the side opens with a click, and tabs go there and back with
 test "the keyboard reaches even an empty bookmark bar and opens the menu of a folder" {
     let t = hemo.Tab { id: 1, page: 1, live: 1, url: "https://1.example/", title: "T1", session: Map.new(), told: Set.new() }
     let news: Vec<str> = ["{\"name\":\"bar\",\"data\":true}", "{\"name\":\"state\",\"data\":${describe(0, [t], [], 1, false, false, false, [])}}", "{\"name\":\"address\",\"data\":false}"]
-    let reach = "\t\t\t\t"
+    let reach = "\t\t\t\t\t\t"
     for (keys, wanted) in [("☰↓\n", "\"ui.add_folder\""), ("☰↓↓\n", "\"ui.pin\",\"params\":{\"tab\":1,\"into\":\"Bookmark bar\"}")] {
         let (asked, wrong, _) = interface_told(news, [], [], 1000.0, "$reach$keys")
         assert wrong == "" && asked.any({ x => x.contains(wanted) })
@@ -736,8 +770,8 @@ test "a dot for each space leads there, takes a tab, and the form makes another 
     let state = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"
     let spaces: Vec<hemo.Space> = [hemo.Space {}, hemo.Space { id: 3, name: "Work", colour: "sky", is_apart: true }]
     let news: Vec<str> = ["{\"name\":\"side\",\"data\":null}", state, "{\"name\":\"kept\",\"data\":${describe_kept([], spaces)}}"]
-    // Two dots in the middle of 224 pixels and the sign for more behind them, 14 above the end of the margin. The name of this space stands above its tabs.
-    let (first, second, more, tab) = ((108.0f32, 578.0f32), (132.0f32, 578.0f32), (156.0f32, 578.0f32), (60.0f32, 155.0f32))
+    // Two dots and the sign for more in the footer beside Proxy and Downloads. The name of this space stands above its tabs.
+    let (first, second, more, tab) = ((146.0f32, 578.0f32), (170.0f32, 578.0f32), (194.0f32, 578.0f32), (60.0f32, 155.0f32))
     let cases: Vec<(Vec<(f32, f32)>, str)> = [([second], "\"ui.space\",\"params\":{\"to\":3}"), ([first], "\"ui.space\",\"params\":{\"to\":0}"), ([tab, (60.0f32, 300.0f32), second], "\"ui.to_space\",\"params\":{\"tab\":2,\"to\":3}")]
     for (places, wanted) in cases {
         let (asked, wrong, _) = interface_told(news, [], places, 1000.0, "", 0)
@@ -970,7 +1004,7 @@ test "the keyboard starts inside a question or the list of downloads, but not on
         assert wrong == "" && asked.any({ x => x.contains("\"ui.answer\"") && x.contains("\"to\":\"1 wish 1 geolocation\"") && x.contains("\"text\":null") }) == wanted
     }
     let (asked, wrong, here) = interface_told([state.clone(), "{\"name\":\"downloads\",\"data\":null}"], [], [], 1000.0, "\n")
-    assert wrong == "" && !asked.any({ x => x.contains("ui.file") }) && here.contains("Downloads") && here.contains("Nothing was downloaded since the browser started")
+    assert wrong == "" && !asked.any({ x => x.contains("ui.file") }) && here.contains("Downloads") && here.contains("No downloads yet.")
     for (keys, wanted) in [("\n", "Files"), ("\t", "note.txt"), ("\t\t", "Show in folder: note.txt")] {
         let (asked, wrong, here) = interface_told([state.clone(), files.clone(), "{\"name\":\"downloads\",\"data\":null}"], [], [], 1000.0, keys)
         assert wrong == "" && !asked.any({ x => x.contains("ui.file") })
@@ -978,8 +1012,11 @@ test "the keyboard starts inside a question or the list of downloads, but not on
     }
 }
 
-test "whoever asks for downloads before there are any hears so, and goes on typing where they were after Escape" {
+test "whoever asks for downloads before there are any sees an empty list, and goes on typing where they were after Escape" {
     let t = hemo.Tab { id: 1, page: 1, live: 1, url: "https://1.example/", title: "", session: Map.new(), told: Set.new() }
+    let open_state = "{\"name\":\"state\",\"data\":${describe(0, [t.clone()], [], 1, false, false, false, [])}}"
+    let (asked, wrong, shows) = interface_told([open_state, "{\"name\":\"downloads\",\"data\":null}"], [("ui.suggest", "{\"found\":[]}"), ("ui.others", "[]")], [])
+    assert wrong == "" && last_cover(asked)?.get("rects")?.len() == 1 && shows.contains("No downloads yet.")
     // In the page, or in the address of an empty tab.
     for is_fresh in [false, true] {
         let state = "{\"name\":\"state\",\"data\":${describe(0, [t.clone()], [], 1, false, false, false, []).replace("\"fresh\":false", "\"fresh\":$is_fresh")}}"
@@ -1092,7 +1129,7 @@ test "the menu allows ads on just this website, and its row for the zoom stays o
         assert wrong == "" && asked.count({ x => x.contains(name) && x.contains(value) }) == times && here.contains(heard)
     }
     // The click put the keyboard on the button, but whoever goes on typing after Escape means the page. With the keys one is back on the button.
-    let ways: Vec<(Vec<(f32, f32)>, str, bool)> = [([(877.0, 58.0)], "↓↓\u{1b}", true), ([], "\t\t\t\n\u{1b}", false)]
+    let ways: Vec<(Vec<(f32, f32)>, str, bool)> = [([(877.0, 58.0)], "↓↓\u{1b}", true), ([], "\t\t\t\t\t\n\u{1b}", false)]
     for (places, keys, leaves) in ways {
         let news: Vec<str> = [state.clone()]
         if !leaves { news.push("{\"name\":\"address\",\"data\":false}") }
@@ -1144,7 +1181,7 @@ test "the settings have the place and the keyboard of a page, and what somebody 
         ("5 ", "{\"what\":\"places\",\"to\":false}"),
         ("6→", "{\"what\":\"search\",\"to\":\"https://www.google.com/search?q=%s\"}"), ("6→→→→→\thttps://a.example/%s\t", "{\"what\":\"search\",\"to\":\"https://a.example/%s\"}"),
         ("7 ", "{\"what\":\"guess\",\"to\":true}"), ("8 ", "{\"what\":\"quiet\",\"to\":false}"), ("9\n\t\t\t\t\n", "\"ui.clear\""),
-        ("9\t\t ", "{\"what\":\"small\",\"to\":true}"), ("9\t\t\t ", "{\"what\":\"newer\",\"to\":false}"),
+        ("9\t\t\t\t ", "{\"what\":\"small\",\"to\":true}"), ("9\t\t\t\t\t ", "{\"what\":\"newer\",\"to\":false}"),
     ] {
         let (asked, wrong, _) = interface_told([state.clone()], answers, [], 1000.0, tabbed(keys))
         if wrong != "" || !asked.any({ x => x.contains(wanted) }) { missing.push("$wrong$wanted\n") }
@@ -1330,4 +1367,136 @@ test "how the desktop looks" {
         std.sys.write_text("$folder/kdeglobals", "[General]\nColorScheme = BreezeDark\n[KDE]\nAnimationDurationFactor=0\n")?
         assert Look.now(none) == Look { dark: true, still: true }
     }
+}
+
+test "proxy button and dropdown switch profiles and float when the sidebar is away" {
+    let t = hemo.Tab { id: 1, page: 1, live: 1, url: "https://a.example/", title: "A", session: Map.new(), told: Set.new() }
+    let state = "{\"name\":\"state\",\"data\":${describe(0, [t], [], 1, false, false, false, [])}}"
+    let profs = "[{\"id\":1,\"name\":\"Work\",\"colour\":\"sea\",\"kind\":\"http\",\"host\":\"p1.example\",\"port\":8080,\"username\":\"\",\"has_password\":false,\"bypass\":\"\",\"patterns\":\"\",\"proxy_local\":false,\"on\":true},{\"id\":2,\"name\":\"Home\",\"colour\":\"moss\",\"kind\":\"socks5\",\"host\":\"p2.example\",\"port\":1080,\"username\":\"\",\"has_password\":false,\"bypass\":\"\",\"patterns\":\"\",\"proxy_local\":false,\"on\":true}]"
+    let px_on = "{\"name\":\"proxy\",\"data\":{\"mode\":\"profile\",\"active\":1,\"last\":1,\"fallback\":\"direct\",\"has_proxy\":true,\"can_edit\":true,\"profiles\":$profs}}"
+    let px_direct = "{\"name\":\"proxy\",\"data\":{\"mode\":\"direct\",\"active\":0,\"last\":1,\"fallback\":\"direct\",\"has_proxy\":false,\"can_edit\":true,\"profiles\":$profs}}"
+    // Side mode: clicking #proxy opens #proxies; Enter on the second profile switches via ui.proxy and closes it.
+    let (opened, wrong_open, _) = interface_told(["{\"name\":\"side\",\"data\":null}", state.clone(), px_on.clone()], [], [(40.0, 576.0)], 1000.0, "")
+    assert wrong_open == "" && last_cover(opened)?.get("rects")?.len() == 1
+    let (asked, wrong, _) = interface_told(["{\"name\":\"side\",\"data\":null}", state.clone(), px_on.clone()], [], [(40.0, 576.0)], 1000.0, "xx↓\n")
+    assert wrong == "" && asked.any({ x => x.contains("\"ui.proxy\"") && x.contains("\"mode\":\"profile\"") && x.contains("\"id\":2") }) && last_cover(asked)?.get("rects")?.len() > 1
+    // Dropdown shows System (Default) and Direct (Force No Proxy).
+    let (_, wrong_sys, sys_hit) = interface_told(["{\"name\":\"side\",\"data\":null}", state.clone(), px_on.clone()], [], [(40.0, 576.0)], 1000.0, "xx↓↓")
+    assert wrong_sys == "" && sys_hit.contains("System (Default)")
+    let (_, wrong_dir, dir_hit) = interface_told(["{\"name\":\"side\",\"data\":null}", state.clone(), px_on.clone()], [], [(40.0, 576.0)], 1000.0, "xx↓↓↓")
+    assert wrong_dir == "" && dir_hit.contains("Direct (Force No Proxy)")
+    // Settings: clicking Active on profile 1 switches back to system; clicking Use on profile 2 activates profile 2.
+    let (settings_state, settings_answers) = settings_shown()
+    let (off_asked, wrong_off_px, off_hit) = interface_told([settings_state.clone(), px_on.clone(), "{\"name\":\"settings\",\"data\":\"proxy-section\"}"], settings_answers, [], 1000.0, "\t\t\n")
+    assert wrong_off_px == "" && off_hit.contains("Deactivate Work") && off_asked.any({ x => x.contains("\"ui.proxy\"") && x.contains("\"mode\":\"system\"") })
+    let (on_asked, wrong_on_px, on_hit) = interface_told([settings_state, px_on.clone(), "{\"name\":\"settings\",\"data\":\"proxy-section\"}"], settings_answers, [], 1000.0, "\t\t\t\t\t\t\n")
+    assert wrong_on_px == "" && on_hit.contains("Use Home") && on_asked.any({ x => x.contains("\"ui.proxy\"") && x.contains("\"mode\":\"profile\"") && x.contains("\"id\":2") })
+    // Empty files list still leaves Downloads openable with the empty message.
+    let (asked_dl, wrong_dl, shows_dl) = interface_told(["{\"name\":\"side\",\"data\":null}", state.clone(), "{\"name\":\"files\",\"data\":[]}", "{\"name\":\"downloads\",\"data\":null}"], [], [])
+    assert wrong_dl == "" && last_cover(asked_dl)?.get("rects")?.len() == 1 && shows_dl.contains("No downloads yet.")
+    // Away mode: active proxy floats in the top strip (lid = 30), while direct leaves lid = 0.
+    let (asked_on, wrong_on, _) = interface_told(["{\"name\":\"side\",\"data\":null}", "{\"name\":\"side\",\"data\":null}", state.clone(), px_on], [], [])
+    assert wrong_on == "" && last_cover(asked_on)?.get("top")?.as_u64() == .Some(30)
+    let (asked_off, wrong_off, _) = interface_told(["{\"name\":\"side\",\"data\":null}", "{\"name\":\"side\",\"data\":null}", state, px_direct], [], [])
+    assert wrong_off == "" && last_cover(asked_off)?.get("top")?.as_u64() == .Some(0)
+}
+
+test "top tabs place the new tab button beside tabs and leave empty strip draggable" {
+    let tabs = [hemo.Tab { id, page: 1, live: 1, url: "https://$id.example/", title: "T$id", session: Map.new(), told: Set.new() } for id in 1..=2u32]
+    let state = "{\"name\":\"state\",\"data\":${describe(0, tabs, [], 1, false, false, false, [])}}"
+    // Two 224px tabs end at x=456; #new sits right beside them around x=472, and empty strip at x=700 drags the window.
+    let (asked_new, wrong_new, _) = interface_told([state.clone()], [], [(472.0, 20.0)])
+    assert wrong_new == "" && asked_new.any({ x => x.contains("\"ui.key\"") && x.contains("\"do\":\"new tab\"") })
+    let (asked_drag, wrong_drag, _) = interface_told([state], [], [(700.0, 20.0), (740.0, 40.0)])
+    assert wrong_drag == "" && asked_drag.any({ x => x.contains("\"ui.frame\"") && x.contains("\"do\":\"move\"") })
+}
+
+test "active proxy pill floats top-right beside minimize in away mode and stays in foot when pinned" {
+    let t = hemo.Tab { id: 1, page: 1, live: 1, url: "https://a.example/", title: "A", session: Map.new(), told: Set.new() }
+    let state = "{\"name\":\"state\",\"data\":${describe(0, [t], [], 1, false, false, false, [])}}"
+    let profs = "[{\"id\":1,\"name\":\"Work\",\"colour\":\"sea\",\"kind\":\"http\",\"host\":\"p1.example\",\"port\":8080,\"username\":\"\",\"has_password\":false,\"bypass\":\"\",\"patterns\":\"\",\"proxy_local\":false,\"on\":true}]"
+    let px_on = "{\"name\":\"proxy\",\"data\":{\"mode\":\"profile\",\"active\":1,\"last\":1,\"fallback\":\"direct\",\"has_proxy\":true,\"can_edit\":true,\"profiles\":$profs}}"
+    let full_frame = "{\"name\":\"frame\",\"data\":{\"buttons\":\":minimize,maximize,close\",\"large\":false}}"
+    // Away mode: right of top bar (beside :close injected by interface_told) opens #proxies; top-left does not; pinned side keeps it in #foot.
+    let (right_hit, wrong_r, _) = interface_told(["{\"name\":\"side\",\"data\":null}", "{\"name\":\"side\",\"data\":null}", state.clone(), px_on.clone()], [], [(820.0, 15.0)], 1000.0, "")
+    assert wrong_r == "" && last_cover(right_hit)?.get("rects")?.len() == 1
+    let (left_miss, wrong_l, _) = interface_told(["{\"name\":\"side\",\"data\":null}", "{\"name\":\"side\",\"data\":null}", state.clone(), px_on.clone()], [], [(40.0, 15.0)], 1000.0, "")
+    assert wrong_l == "" && last_cover(left_miss)?.get("rects")?.len() > 1
+    let (pinned_miss, wrong_p, _) = interface_told(["{\"name\":\"side\",\"data\":null}", state, px_on], [], [(820.0, 15.0)], 1000.0, "")
+    assert wrong_p == "" && last_cover(pinned_miss)?.get("rects")?.len() > 1
+    let _ = full_frame
+}
+
+test "downloads button shows circular progress ring, multi-file progress, and conditional full history button" {
+    let t = hemo.Tab { id: 1, page: 1, live: 1, url: "https://a.example/", title: "A", session: Map.new(), told: Set.new() }
+    let state = "{\"name\":\"state\",\"data\":${describe(0, [t], [], 1, false, false, false, [])}}"
+    let two_running = "{\"name\":\"files\",\"data\":[{\"id\":1,\"name\":\"a.zip\",\"url\":\"https://a.example/a.zip\",\"state\":\"running\",\"got\":50,\"size\":100,\"speed\":\"2 MB/s\",\"eta\":\"25 s left\",\"text\":\"2 MB/s · 25 s left · 50 B of 100 B\",\"part\":0.5,\"begun\":1700000000,\"again\":false,\"goes_on\":false},{\"id\":2,\"name\":\"b.zip\",\"url\":\"https://a.example/b.zip\",\"state\":\"running\",\"got\":100,\"size\":400,\"speed\":\"1 MB/s\",\"eta\":\"30 s left\",\"text\":\"1 MB/s · 30 s left · 100 B of 400 B\",\"part\":0.25,\"begun\":1700000001,\"again\":false,\"goes_on\":false}]}"
+    let unknown_size = "{\"name\":\"files\",\"data\":[{\"id\":3,\"name\":\"stream.bin\",\"url\":\"https://a.example/s\",\"state\":\"running\",\"got\":20,\"size\":null,\"speed\":\"10 B/s\",\"eta\":\"\",\"text\":\"10 B/s · 20 B\",\"part\":0.0,\"begun\":1700000002,\"again\":false,\"goes_on\":false}]}"
+    // Weighted ring progress: (50 + 100) / (100 + 400) = 0.30 -> dashoffset = 65.973 * 0.70 = 46.18.
+    let p = page.Page.new()
+    let now = 1.0e12
+    p.hear(.Start { view: page.View { width: 900.0, height: 600.0, scale: 1.0, dark: false, reduced_motion: false, touch: false }, seed: [1, 2, 3], picture: .Frames, around: .None }, now)
+    p.hear(.Open(page.Opening { url: "about:interface", trusted: true, ..page.Opening.blank() }), now)
+    p.hear(.Head(page.Head { id: 0, url: "about:interface", redirected: false, status: 200, status_text: "", headers: [("content-type", "text/html;charset=utf-8")], visibility: .Basic }), now)
+    p.hear(.Body { id: 0, data: std.bytes.of_str(INTERFACE.replace("{SIDE}", "{SIDE}")), done: true }, now)
+    p.hear(.Shown(true), now)
+    // Let the interface script finish loading before sending news.
+    let init_end = now + 1000.0
+    while now < init_end {
+        let s = p.work(now)
+        let calm = p.out.is_empty()
+        for m in std.mem.take(mut p.out) { if m is .Font { id, .. } { p.hear(.Font { id, data: [], like: .None, lacks: .None }, now) } }
+        if s is .Idle(_) && calm { break }
+        now += 0.05
+    }
+    for msg in [state.clone(), two_running.clone()] {
+        p.hear(.Told { id: 0, text: msg.clone() }, now)
+        let end = now + 1000.0
+        while now < end {
+            let s = p.work(now)
+            let calm = p.out.is_empty()
+            for m in std.mem.take(mut p.out) { if m is .Font { id, .. } { p.hear(.Font { id, data: [], like: .None, lacks: .None }, now) } }
+            if s is .Idle(_) && calm { break }
+            now += 0.05
+        }
+    }
+    let busy_ring = p.css.select(mut p.dom, dom.DOCUMENT, "#loads-ring.busy", true) ?? []
+    let arc_node = p.css.select(mut p.dom, dom.DOCUMENT, "#loads-arc", true) ?? []
+    assert busy_ring.len() == 1 && arc_node.len() == 1
+    assert (p.dom.attr(arc_node[0], "style") ?? "").contains("46.18")
+    p.hear(.Told { id: 0, text: unknown_size }, now)
+    let end = now + 1000.0
+    while now < end {
+        let s = p.work(now)
+        let calm = p.out.is_empty()
+        for m in std.mem.take(mut p.out) { if m is .Font { id, .. } { p.hear(.Font { id, data: [], like: .None, lacks: .None }, now) } }
+        if s is .Idle(_) && calm { break }
+        now += 0.05
+    }
+    let ind_ring = p.css.select(mut p.dom, dom.DOCUMENT, "#loads-ring.indeterminate", true) ?? []
+    assert ind_ring.len() == 1
+    // Dropdown shows both running files with speed/ETA and conditional Full Download History button.
+    let (_, wrong_empty, empty_hit) = interface_told([state.clone(), "{\"name\":\"files\",\"data\":[]}", "{\"name\":\"downloads\",\"data\":null}"], [], [], 1000.0, "\t\t")
+    assert wrong_empty == "" && !empty_hit.contains("Full Download History")
+    let (asked_all, wrong_all, here_all) = interface_told([state.clone(), two_running, "{\"name\":\"downloads\",\"data\":null}"], [], [], 1000.0, "\t\t\t")
+    assert wrong_all == "" && here_all.contains("Full Download History") && !asked_all.any({ x => x.contains("\"do\":\"downloads\"") })
+    let (asked_go, wrong_go, _) = interface_told([state, "{\"name\":\"files\",\"data\":[{\"id\":1,\"name\":\"a.zip\",\"url\":\"https://a.example/a.zip\",\"state\":\"running\",\"got\":50,\"size\":100,\"speed\":\"2 MB/s\",\"eta\":\"25 s left\",\"text\":\"2 MB/s · 25 s left · 50 B of 100 B\",\"part\":0.5,\"begun\":1700000000,\"again\":false,\"goes_on\":false}]}", "{\"name\":\"downloads\",\"data\":null}"], [], [], 1000.0, "\t\t\n")
+    assert wrong_go == "" && asked_go.any({ x => x.contains("\"ui.key\"") && x.contains("\"do\":\"downloads\"") })
+}
+
+test "full downloads page occupies the window, filters by search, and emits remove and clear actions" {
+    let t = hemo.Tab { id: 1, page: 1, live: 1, url: "about:blank", title: "", has_downloads: true, session: Map.new(), told: Set.new() }
+    t.arrive(.Push, "about:blank", .None, 1)
+    let state = "{\"name\":\"state\",\"data\":${describe(0, [t], [], 1, false, false, false, ["null"])}}"
+    assert state.contains("\"title\":\"Downloads\"") && state.contains("\"fresh\":false,\"settings\":false,\"downloads\":true")
+    let files = "{\"name\":\"files\",\"data\":[{\"id\":7,\"name\":\"notes.pdf\",\"url\":\"https://a.example/notes.pdf\",\"state\":\"done\",\"got\":42,\"size\":42,\"speed\":\"\",\"eta\":\"\",\"text\":\"42 B\",\"part\":1.0,\"begun\":1700000000,\"again\":false,\"goes_on\":false},{\"id\":8,\"name\":\"photo.png\",\"url\":\"https://b.example/photo.png\",\"state\":\"failed\",\"got\":0,\"size\":100,\"speed\":\"\",\"eta\":\"\",\"text\":\"Timeout\",\"part\":0.0,\"begun\":1700000001,\"again\":true,\"goes_on\":false}]}"
+    let news: Vec<str> = [state, files, "{\"name\":\"downloads page\",\"data\":null}"]
+    let (asked_init, wrong_init, _) = interface_told(news, [], [])
+    assert wrong_init == "" && last_cover(asked_init)?.get("rects")?.len() == 1 && asked_init.any({ x => x.contains("\"to\":\"interface\"") })
+    // Search narrows down to photo.png; Tab reaches Remove on failed row; Clear finished emits clear.
+    let (asked_rem, wrong_rem, here_rem) = interface_told(news, [], [], 1000.0, "photo\t\t\t\n")
+    assert wrong_rem == "" && asked_rem.any({ x => x.contains("\"ui.file\"") && x.contains("\"id\":8") && x.contains("\"do\":\"remove\"") })
+    let _ = here_rem
+    let (asked_clr, wrong_clr, _) = interface_told(news, [], [], 1000.0, "\t\n")
+    assert wrong_clr == "" && asked_clr.any({ x => x.contains("\"ui.file\"") && x.contains("\"do\":\"clear\"") })
 }

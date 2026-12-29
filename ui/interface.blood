@@ -97,7 +97,12 @@ svg { display: block; flex: none; fill: none; stroke: currentColor; stroke-width
 #bar { position: relative; background: var(--bar); border-bottom: 1px solid var(--line); }
 
 /* Tabs. A window with a single tab doesn't show them, unless the desktop draws no frame around it: then they are its title, too. */
-#tabs { display: flex; padding: 5px 6px 0; gap: 2px; background: var(--strip); overflow-x: auto; scrollbar-width: none; }
+html.side #strip { display: none; }
+#strip { display: flex; align-items: flex-end; gap: 2px; padding: 0 6px 0 0; background: var(--strip); }
+#tabs { flex: 0 1 auto; min-width: 0; display: flex; gap: 2px; padding: 5px 0 0 6px; overflow-x: auto; scrollbar-width: none; }
+#strip #new { width: 28px; height: 28px; margin-bottom: 2px; flex: none; border-radius: 7px; color: var(--soft); }
+#strip #new:hover { background: var(--hover); color: var(--ink); }
+#strip .tab { width: var(--most, 224px); }
 /* `--most`: while somebody closes one after the other, the next cross comes to where the mouse is. */
 .tab { position: relative; display: flex; align-items: center; gap: 8px; flex: 0 1 var(--most, 224px); min-width: 38px; height: 31px; padding: 0 6px 0 10px;
     border-radius: 8px 8px 0 0; color: var(--soft); container-type: inline-size; }
@@ -161,7 +166,7 @@ svg { display: block; flex: none; fill: none; stroke: currentColor; stroke-width
 .ends-of .tool { position: relative; height: 28px; }
 /* In a window as large as the screen all this goes up to the edge, and at the ends into the corner, for whoever throws the mouse there. */
 .large :is(.ends-of .tool, #tabs > .tab)::after { content: ''; position: absolute; inset: -6px 0 100%; }
-.large #front .tool:first-child::after, .large #tabs:has(~ #front:empty) > .tab:first-child::after { left: -6px; }
+.large #front .tool:first-child::after, .large #strip:has(~ #front:empty) #tabs > .tab:first-child::after { left: -6px; }
 .large #tail .tool:last-child::after { right: -6px; }
 .side #tabs > .tab::after { display: none; }
 /* On Windows they go up to the corner, and the last one is red below the mouse. */
@@ -251,9 +256,24 @@ html:not(.visit) #settle, .visit #new { display: none; }
 #ring { position: fixed; border: 2px solid var(--red); border-radius: 9px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 25%, transparent); pointer-events: none; animation: ring 1.1s ease-out both; }
 @keyframes ring { 0% { opacity: 0; transform: scale(1.12); } 20%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
-/* The line below the arrow fills while files are on their way. */
+/* Circular progress ring around the download arrow fills while files are on their way. */
 #loads { position: relative; }
-#loads i { position: absolute; left: 11px; top: 20px; height: 2px; background: var(--red); }
+#loads-ring { position: absolute; inset: 3px; width: 26px; height: 26px; transform: rotate(-90deg); pointer-events: none; opacity: 0; }
+#loads-ring.busy { opacity: 1; }
+#loads-ring .track { stroke: var(--press); stroke-width: 2.2; fill: none; }
+#loads-arc { stroke: var(--red); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-dasharray: 65.973; stroke-dashoffset: 65.973; transition: stroke-dashoffset 0.18s linear; }
+#loads-ring.indeterminate { animation: turn 1s linear infinite; }
+#loads-ring.indeterminate #loads-arc { stroke-dashoffset: 48; }
+.side #loads-ring { inset: 1px 3px; }
+/* Proxy status button in the toolbar and sidebar footer. */
+#proxy { width: auto; max-width: 112px; min-width: 0; flex: 0 1 auto; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 5px; overflow: hidden; color: var(--soft); }
+.side #proxy { height: 28px; max-width: 92px; padding: 0 6px; }
+#proxy.on { color: var(--ink); background: var(--pick); }
+#proxy.on:hover { background: var(--hover); }
+#proxy.on:active, #proxy.on[aria-expanded=true] { background: var(--press); }
+#px-dot { margin: 0; width: 8px; height: 8px; }
+#proxy.muted #px-dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+#px-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
 
 /* A line that grows while something loads. */
 #busy { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--red); opacity: 0; transform: scaleX(0); transform-origin: 0 0; }
@@ -290,9 +310,9 @@ html:not(.side) :is(#sheet, #panes, #slot, #faves, #here, #lists, #agents, #foot
 /* These stay when the side goes away. */
 .side #tail { position: fixed; visibility: visible; background: none; }
 .side #others { display: none; }
-/* While the side is away the ground above the page says that an agent is in the tab, and that a page hears or sees the user. When it comes over the page it
-   says so itself. */
+/* While the side is away the ground above the page says that an agent is in the tab, that a page hears or sees the user, and when a proxy is active. */
 .side #agent, .away:not(.out) #capture { position: fixed; left: calc(var(--lights, 0px) + 8px); top: 1px; height: 28px; visibility: visible; }
+.away:not(.out) #proxy.on { position: fixed; left: auto; right: calc(var(--tail, 0px) + 6px); top: 1px; height: 28px; visibility: visible; }
 .out #agent { display: none; }
 .away #bar:has(#capture:not([hidden])) #agent { left: calc(var(--lights, 0px) + 72px); }
 .side #slot { position: relative; flex: none; height: 32px; margin: 6px 0 8px; background: var(--field); }
@@ -358,14 +378,12 @@ html:not(.side) :is(#sheet, #panes, #slot, #faves, #here, #lists, #agents, #foot
 #here:hover { color: var(--ink); background: var(--hover); }
 #here span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: var(--dot); }
-#dots { flex: 1; display: flex; justify-content: center; }
-/* They are in the middle by themselves, without the sign for more. */
-#dots:has([role=tab]) { padding-left: 24px; }
+#dots { flex: 1; min-width: 0; display: flex; justify-content: center; }
 #dots button { width: 24px; height: 28px; display: grid; place-items: center; }
 #dots .dot { opacity: 0.6; }
 #dots [aria-selected=true] .dot { opacity: 1; box-shadow: 0 0 0 2px var(--strip), 0 0 0 3px var(--dot); }
-#more-spaces { color: var(--soft); opacity: 0; }
-#bar:hover #more-spaces, #more-spaces:focus-visible { opacity: 1; }
+#more-spaces { color: var(--soft); }
+#more-spaces:hover { color: var(--ink); }
 /* The other tabs come from where that space is. */
 .from-right #lists { animation: from-right 0.14s ease-out; }
 .from-left #lists { animation: from-left 0.14s ease-out; }
@@ -558,8 +576,8 @@ body:has(#behind:not([hidden])) :is(#plea, #visitor.theirs) { display: none; }
 #sheets { width: 92px; }
 #copies { width: 58px; }
 #count { min-width: 64px; padding: 0 8px; color: var(--soft); text-align: right; }
-#words, #answer, #password, #path, #past, #which, #where, #sheets, #copies, #key-pin, #key-again, #called { height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: var(--field); outline: 0; }
-#words:focus, #answer:focus, #password:focus, #sheets:focus, #copies:focus, #path:focus, #past:focus, #which:focus, #where:focus, #key-pin:focus, #key-again:focus, #called:focus { border-color: var(--ink); }
+#px-name, #px-host, #px-port, #px-user, #px-pass, #px-bypass, #px-patterns, #words, #answer, #password, #path, #past, #which, #where, #sheets, #copies, #key-pin, #key-again, #called { height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: var(--field); outline: 0; }
+#px-name:focus, #px-host:focus, #px-port:focus, #px-user:focus, #px-pass:focus, #px-bypass:focus, #px-patterns:focus, #words:focus, #answer:focus, #password:focus, #sheets:focus, #copies:focus, #path:focus, #past:focus, #which:focus, #where:focus, #key-pin:focus, #key-again:focus, #called:focus { border-color: var(--ink); }
 /* It is only there to be read. */
 #message:focus { outline: 0; }
 /* One question at a time: what somebody does themselves comes before what a website wants, and that before what we offer. */
@@ -607,10 +625,37 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
 #visits time { flex: none; min-width: 58px; color: var(--soft); font-variant-numeric: tabular-nums; }
 
 /* What a button in the toolbar opens. */
-#downloads, #behind, #site { top: calc(var(--top) - 3px); max-width: calc(100% - 16px); outline: 0; }
-#downloads, #behind { right: 8px; width: 360px; max-height: calc(100% - var(--top) - 12px); padding: 5px; overflow: auto; }
+#downloads, #proxies, #behind, #site { top: calc(var(--top) - 3px); max-width: calc(100% - 16px); outline: 0; }
+#downloads, #proxies, #behind { right: 8px; width: 360px; max-height: calc(100% - var(--top) - 12px); padding: 5px; overflow: auto; }
+#proxies { width: 320px; }
+#proxies p { margin: 0; padding: 6px 10px; }
+#downloads hr, #proxies hr { border: 0; border-top: 1px solid var(--line); margin: 5px 10px; }
+#px-menu .row .dot { margin: 0; }
+#px-menu .row[aria-selected=true] { background: var(--pick); }
+#no-loads { margin: 0; padding: 8px 10px; }
+#px-form { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bar); display: grid; gap: 8px; }
+#px-form label.px-f { display: grid; gap: 3px; color: var(--soft); font-size: 12px; }
+#px-form label.px-f input { width: 100%; color: var(--ink); font-size: 13px; }
+.px-grid { display: grid; grid-template-columns: 1fr 96px; gap: 8px; }
+.px-pw { display: flex; gap: 6px; }
+.px-pw input { flex: 1; min-width: 0; }
+#px-colours { display: flex; gap: 4px; }
+#px-colours label { flex: 1; height: 30px; display: grid; place-items: center; border-radius: 7px; }
+#px-colours label:has(:checked) { background: var(--pick); box-shadow: inset 0 0 0 1px var(--ink); }
+#px-colours label:has(:focus-visible) { outline: 2px solid var(--ink); }
+#px-colours input { position: absolute; opacity: 0; }
+#px-colours .dot { width: 13px; height: 13px; margin: 0; }
+#px-form .choices { margin: 0; }
+#px-form .ends { margin-top: 4px; flex-wrap: wrap; }
+#px-test-out { margin: 0; min-height: 18px; font-size: 12px; color: var(--soft); }
+#px-test-out.bad { color: var(--warn); }
+#px-mode label, #px-fb label { padding: 5px 10px; }
+#px-profiles .file { gap: 4px; }
+#px-profiles .dot { margin: 0 4px 0 6px; }
+#px-profiles .choice { flex: none; height: 28px; padding: 0 10px; font-size: 12px; }
+#px-profiles .tool { width: 28px; height: 28px; }
 #behind { width: 440px; }
-#behind p, #no_files { margin: 0; padding: 6px 10px; }
+#behind p { margin: 0; padding: 6px 10px; }
 #behind .choice, #secrets .choice { flex: none; height: 28px; padding: 0 10px; font-size: 12px; }
 #behind .file { gap: 4px; }
 .file { display: flex; align-items: center; padding-right: 5px; border-radius: 7px; }
@@ -619,9 +664,26 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
 .what * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .what .soft { font-size: 12px; line-height: 16px; }
 .failed .soft { white-space: normal; }
-.bar { height: 3px; margin: 4px 0 3px; border-radius: 2px; background: var(--press); }
-.bar i { height: 3px; background: var(--red); }
+.bar { position: relative; height: 4px; margin: 5px 0 3px; border-radius: 2px; background: var(--press); overflow: hidden; }
+.bar i { display: block; height: 4px; border-radius: 2px; background: var(--red); }
+.bar.indeterminate i { width: 38% !important; animation: slide 1.15s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(270%); } }
+.file .soft { font-variant-numeric: tabular-nums; }
 .file:not(.running) .bar { display: none; }
+#downloads-page { position: fixed; inset: var(--top) var(--right) var(--below) var(--left); overflow: auto; outline: 0; background: var(--bar); }
+.side #downloads-page { border-radius: 8px; }
+#downloads-page > div { max-width: 720px; margin: 0 auto; padding: 28px 16px 40px; }
+#dl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 14px 4px; }
+#downloads-page h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; }
+#dl-tools { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; justify-content: flex-end; }
+#dl-search { width: min(280px, 100%); height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: var(--field); outline: 0; user-select: text; }
+#dl-search:focus { border-color: var(--ink); }
+#downloads-page section { margin-bottom: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--raised); }
+#downloads-page h2 { margin: 4px 10px 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--soft); }
+#dl-list .file { gap: 4px; padding: 2px 6px 2px 0; }
+#dl-list .choice { flex: none; height: 28px; padding: 0 10px; font-size: 12px; }
+#dl-list .dl-url { font-size: 12px; color: var(--soft); }
+#dl-empty { margin: 0; padding: 18px; }
 #unlist { color: var(--soft); }
 #unlist:hover { background: var(--pick); }
 #site { left: min(115px, 100% - 336px); width: 320px; max-height: calc(100% - var(--top) - 36px); padding: 15px 16px 14px; overflow: auto; }
@@ -683,12 +745,15 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
     :root, .private { forced-color-adjust: none; --strip: Canvas; --bar: Canvas; --field: Canvas; --raised: Canvas; --ink: CanvasText; --soft: CanvasText; --line: CanvasText; --warn: CanvasText;
         --hover: Highlight; --press: Highlight; --pick: Highlight; --mark: Highlight; --badge: Highlight; --red: Highlight; --shade: transparent; }
     .side[data-colour] { --strip: Canvas; }
-    :is(button:enabled, .tab, .row, .book, .helper, .file):hover, :is(.tab, .row)[aria-selected=true], .tool[aria-expanded=true], #safety[aria-expanded=true], .row.on, :is(.row, .book, .zoom button):focus, :is(.choices, #colours) label:has(:checked), #agent, .you {
+    :is(button:enabled, .tab, .row, .book, .helper, .file):hover, :is(.tab, .row)[aria-selected=true], .tool[aria-expanded=true], #proxy.on, #safety[aria-expanded=true], .row.on, :is(.row, .book, .zoom button):focus, :is(.choices, #colours, #px-colours) label:has(:checked), #agent, .you {
         --raised: Highlight; --ink: HighlightText; --soft: HighlightText; --warn: HighlightText; --red: HighlightText; background: Highlight !important; color: HighlightText !important; }
+    #proxy.on #px-dot { background: HighlightText; }
     ::selection { color: HighlightText; }
     #field, .tab button:hover { outline: 1px solid var(--ink); }
     .spin { border-color: currentColor; border-top-color: transparent; }
     .bar { background: none; outline: 1px solid var(--ink); }
+    #loads-ring .track { stroke: CanvasText; opacity: 0.35; }
+    #loads-arc { stroke: Highlight; }
     button:disabled { --ink: GrayText; --soft: GrayText; color: GrayText !important; opacity: 1 !important; }
     /* The browser draws these in the colours of the theme itself. */
     .tick input { forced-color-adjust: auto; }
@@ -742,6 +807,48 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
         <button class="choice" type="button" id="to-clear">Clear history and data</button>
         <button class="choice" type="button" id="to-passwords">Saved passwords</button>
     </section>
+    <section id="proxy-section" aria-labelledby="of-proxy" tabindex="-1"><h2 id="of-proxy">Proxy</h2>
+        <div class="pair"><span id="px-mode-of">Routing</span><div class="choices" id="px-mode" role="radiogroup" aria-labelledby="px-mode-of">
+            <label><input type="radio" name="px_mode" value="system">System (Default)</label>
+            <label><input type="radio" name="px_mode" value="direct">Direct (Force No Proxy)</label>
+            <label id="px-mode-profile-lbl" hidden><input type="radio" name="px_mode" value="profile">Profile</label>
+            <label id="px-mode-patterns-lbl" hidden><input type="radio" name="px_mode" value="patterns">Patterns</label>
+        </div></div>
+        <div class="pair" id="px-fb-row" hidden><span id="px-fb-of">Unmatched traffic</span><div class="choices" id="px-fb" role="radiogroup" aria-labelledby="px-fb-of">
+            <label><input type="radio" name="px_fb" value="direct">Direct (Force No Proxy)</label>
+            <label><input type="radio" name="px_fb" value="system">System (Default)</label>
+        </div></div>
+        <div class="sites" id="px-profiles"><div role="list" aria-label="Proxy profiles"></div></div>
+        <button class="choice" type="button" id="px-add">Add proxy</button>
+        <form id="px-form" autocomplete="off" hidden>
+            <label class="px-f">Name<input id="px-name" maxlength="60" placeholder="Work, Home, Tor…" spellcheck="false"></label>
+            <div id="px-colours" role="radiogroup" aria-label="Colour"></div>
+            <div class="choices" id="px-kind" role="radiogroup" aria-label="Protocol">
+                <label><input type="radio" name="px_kind" value="http" checked>HTTP</label>
+                <label><input type="radio" name="px_kind" value="https">HTTPS</label>
+                <label><input type="radio" name="px_kind" value="socks5">SOCKS5</label>
+            </div>
+            <div class="px-grid">
+                <label class="px-f">Host (or paste proxy URL)<input id="px-host" placeholder="proxy.example.com" spellcheck="false"></label>
+                <label class="px-f">Port<input id="px-port" type="number" min="1" max="65535" placeholder="8080"></label>
+            </div>
+            <div class="px-grid">
+                <label class="px-f">Username<input id="px-user" placeholder="Optional" spellcheck="false"></label>
+                <label class="px-f">Password<div class="px-pw"><input id="px-pass" type="password" placeholder="Optional"><button class="choice" type="button" id="px-clear-pass" hidden>Clear</button></div></label>
+            </div>
+            <label class="px-f">Bypass list<input id="px-bypass" placeholder="*.local, 10.0.0.0/8, <local>" spellcheck="false"></label>
+            <label class="px-f">URL and host patterns<input id="px-patterns" placeholder="*.corp.example, https://site.com/api/*, !public.corp.example" spellcheck="false"></label>
+            <label class="tick"><input type="checkbox" id="px-local"><span>Proxy localhost<small>Route localhost and 127.0.0.1 through this proxy, except the proxy itself.</small></span></label>
+            <label class="tick"><input type="checkbox" id="px-on" checked><span>Include in pattern routing</span></label>
+            <p id="px-test-out" role="status"></p>
+            <div class="ends">
+                <button class="choice" type="button" id="px-test">Test</button>
+                <button class="choice" type="button" id="px-cancel">Cancel</button>
+                <button class="choice main" type="submit" id="px-save">Save</button>
+            </div>
+        </form>
+        <p class="soft">Hostnames are resolved by the proxy (no DNS leaks), and WebRTC UDP and STUN DNS are disabled while a proxy is active.</p>
+    </section>
     <section aria-labelledby="of-links"><h2 id="of-links">Links and updates</h2>
         <p id="own" hidden>Links in other programs open in another browser. <button class="choice" type="button" id="take">Open them here</button></p>
         <label class="tick"><input type="checkbox" name="small"><span>Open links from other programs in a small window<small>A button in it moves the page to your tabs.</small></span></label>
@@ -756,8 +863,18 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
         <button class="choice" type="button" id="licence">Licence</button>
     </section>
 </div></main>
+<main id="downloads-page" aria-label="Downloads" tabindex="-1" hidden><div>
+    <div id="dl-head">
+        <h1>Downloads</h1>
+        <div id="dl-tools">
+            <input id="dl-search" aria-label="Search downloads" placeholder="Search downloads" spellcheck="false" autocomplete="off">
+            <button class="choice" type="button" id="dl-clear" hidden>Clear finished</button>
+        </div>
+    </div>
+    <div id="dl-list"></div>
+</div></main>
 <div id="bar" hidden>
-    <div id="tabs" role="tablist" aria-label="Tabs" hidden></div>
+    <div id="strip" hidden><div id="tabs" role="tablist" aria-label="Tabs"></div><button class="tool" id="new" aria-label="New tab" title="New tab (Ctrl+T)"><svg width="16" height="16"><path d="M8 3v10M3 8h10"/></svg></button></div>
     <div class="ends-of" id="front"></div>
     <div class="ends-of" id="tail"></div>
     <div id="row">
@@ -779,9 +896,9 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
         <button class="tool" id="capture" aria-haspopup="menu" aria-expanded="false" hidden></button>
         <button class="tool" id="zoom" title="Back to 100% (Ctrl+0)" hidden></button>
         <button class="tool" id="others" aria-label="Agents behind this window" title="Agents behind this window" aria-haspopup="dialog" aria-expanded="false" hidden><svg width="16" height="16"><path d="M5.5 5V2.8h8v6.7h-2M2.5 5.5h9v7.7h-9z"/></svg><i></i><b class="you" id="as-you" hidden>as you</b></button>
-        <button class="tool" id="loads" aria-label="Downloads" title="Downloads (Ctrl+J)" aria-haspopup="dialog" aria-expanded="false" hidden><svg width="16" height="16"><path d="M8 2.5v7M4.8 6.7 8 9.8l3.2-3.1M3 13h10"/></svg><i></i></button>
+        <button class="tool muted" id="proxy" aria-label="Proxy: System (Default)" title="Proxy: System (Default)" aria-haspopup="dialog" aria-expanded="false"><i class="dot" id="px-dot"></i><span id="px-label">System</span></button>
+        <button class="tool" id="loads" aria-label="Downloads" title="Downloads (Ctrl+J)" aria-haspopup="dialog" aria-expanded="false"><svg id="loads-ring" viewBox="0 0 26 26" aria-hidden="true"><circle class="track" cx="13" cy="13" r="10.5"/><circle id="loads-arc" cx="13" cy="13" r="10.5"/></svg><svg width="16" height="16"><path d="M8 2.5v7M4.8 6.7 8 9.8l3.2-3.1M3 13h10"/></svg></button>
         <button class="choice" type="button" id="settle">Move to my tabs</button>
-        <button class="tool" id="new" aria-label="New tab" title="New tab (Ctrl+T)"><svg width="16" height="16"><path d="M8 3v10M3 8h10"/></svg></button>
         <button class="tool" id="more" aria-label="Menu" aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg></button>
     </div>
     <div id="shelf" role="toolbar" aria-label="Bookmark bar" hidden><button type="button" id="beyond" title="More bookmarks" aria-label="More bookmarks" aria-haspopup="menu" tabindex="-1">»</button></div>
@@ -870,10 +987,17 @@ body:has(:is(#passkey, #crash):not([hidden])) #dialog.wish, body:has(#dialog:not
     </div>
 </form>
 <section class="sheet" id="choose" role="dialog" aria-label="Choose a value" hidden></section>
-<section class="sheet" id="downloads" role="dialog" aria-label="Downloads" aria-labelledby="downloads no_files" hidden>
-    <p class="soft" id="no_files">Nothing was downloaded since the browser started</p>
-    <div id="list" role="list" aria-label="Files" tabindex="-1"></div>
-    <button class="row" type="button" id="unlist" data-do="clear">Clear this list</button>
+<section class="sheet" id="downloads" role="dialog" aria-label="Downloads" aria-labelledby="downloads no-loads" hidden>
+    <div id="list" role="list" aria-label="Files" tabindex="-1"><p class="soft" id="no-loads">No downloads yet.</p></div>
+    <button class="row" type="button" id="unlist" data-do="clear" hidden>Clear this list</button>
+    <hr id="dl-hr" hidden>
+    <button class="row" type="button" id="dl-all" hidden>Full Download History</button>
+</section>
+<section class="sheet" id="proxies" role="dialog" aria-label="Proxy" hidden>
+    <p class="soft" id="px-summary"></p>
+    <div id="px-menu" role="listbox" aria-label="Proxy profiles" tabindex="-1"></div>
+    <hr>
+    <button class="row" type="button" id="px-manage">Proxy settings…</button>
 </section>
 <section class="sheet" id="behind" role="dialog" aria-label="Agents behind this window" hidden>
     <p class="soft">Agents work in these tabs. They have cookies of their own there, and yours only where it says “as you”.</p>
@@ -965,6 +1089,7 @@ const SIGNS = {
     about: drawing('M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0zM8 7.4v3.7M8 5v.1'),
     act: drawing('M3 4.5 6.5 8 3 11.5M8.5 11.5H13'),
     again: drawing(AGAIN),
+    downloads: drawing('M8 2.5v7M4.8 6.7 8 9.8l3.2-3.1M3 13h10'),
     settings: drawing('M6.6 3.8 6.7 1.7h2.6l.1 2.1 1.5.9 1.9-1L14.1 6l-1.8 1.2v1.6l1.8 1.2-1.3 2.3-1.9-1-1.5.9-.1 2.1H6.7l-.1-2.1-1.5-.9-1.9 1L1.9 10l1.8-1.2V7.2L1.9 6l1.3-2.3 1.9 1zM10 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'),
 }
 
@@ -973,12 +1098,12 @@ const root = document.documentElement, is_private = root.classList.contains('pri
 const on_mac = 'Ctrl+' !== 'Ctrl' + '+'
 root.classList.toggle('mac', on_mac)
 
-let state = { tabs: [], active: 0 }
+let state = { tabs: [], active: 0 }, last_files = []
 /// Icons by tab, as `data:` addresses. They come on their own, since they are large and change seldom.
 const icons = new Map()
 const tab = () => state.tabs.find(t => t.id === state.active)
-/// Whether we draw what is in it: an empty tab, or the settings.
-const is_drawn = t => !!t && (t.fresh || t.settings)
+/// Whether we draw what is in it: an empty tab, the settings, or the downloads page.
+const is_drawn = t => !!t && (t.fresh || t.settings || t.downloads)
 
 // --- What shows ---
 
@@ -992,18 +1117,29 @@ let shown = ''
 function draw() {
     // The window shows itself together with the bar.
     if (!state.tabs.length) return
-    const t = tab(), fresh = !!t?.fresh, now = `${t?.id} ${fresh} ${!!t?.settings}`
+    const t = tab(), fresh = !!t?.fresh, now = `${t?.id} ${fresh} ${!!t?.settings} ${!!t?.downloads}`
     document.title = t?.title ?? ''
     document.body.classList.toggle('fresh', fresh)
     show('start', fresh)
     show('settings', t?.settings)
+    show('downloads-page', t?.downloads)
     if (t?.settings) $('settings').firstChild.style.zoom = t.zoom
+    if (t?.downloads) $('downloads-page').firstChild.style.zoom = t.zoom
     const was_hidden = $('bar').hidden
     show('bar', !state.full_screen || fresh)
     // Bookmarks that came before had no width in it.
-    if (was_hidden) fit_shelf()
+    if (was_hidden) fit_shelf(), make_room()
     for (const id of ['sheet', 'pull', 'verge']) show(id, !$('bar').hidden)
-    show('tabs', side || state.tabs.length > 1 || frame)
+    const shows_strip = !side && (state.tabs.length > 1 || !!frame)
+    show('strip', shows_strip)
+    if (!side) {
+        const want_parent = shows_strip ? $('strip') : $('row')
+        if ($('new').parentElement !== want_parent) {
+            if (shows_strip) $('strip').append($('new'))
+            else $('row').insertBefore($('new'), $('more'))
+        }
+    }
+    show('tabs', true)
     draw_spaces()
     draw_tabs()
     draw_agents()
@@ -1068,7 +1204,7 @@ function draw() {
     else if (now !== shown) show('aside', false)
     cover()
     if (now === shown) return
-    const is_other = shown.split(' ')[0] !== now.split(' ')[0], had_settings = shown.endsWith('true')
+    const is_other = shown.split(' ')[0] !== now.split(' ')[0], had_settings = shown.split(' ')[2] === 'true' || shown.split(' ')[3] === 'true'
     shown = now
     close_sheet()
     stop_asking()
@@ -1082,9 +1218,10 @@ function draw() {
         if (fresh) look()
     } else {
         close_offers()
-        if (was_typing || had_settings || t?.settings) to_page()
+        if (was_typing || had_settings || t?.settings || t?.downloads) to_page()
     }
     if (t?.settings) draw_settings(), ask_links()
+    if (t?.downloads) draw_downloads_page()
 }
 
 const can_star = t => !!t && !t.fresh && /^(https?|file):/.test(t.url)
@@ -1110,7 +1247,7 @@ function draw_busy(t) {
 const new_row = () => make('div', { className: 'tab', role: 'tab', innerHTML: `<i></i><span></span><b class="sound" role="img"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 6.2v3.6h2.3L8 12.5v-9L4.8 6.2z"/><path d="M10.5 5.7a3.3 3.3 0 0 1 0 4.6M12.4 3.8a6 6 0 0 1 0 8.4"/><path d="M11 6.2l3.6 3.6M14.6 6.2 11 9.8"/></svg></b><b class="uses" role="img"></b><button aria-label="Close tab">${drawing(SMALL_CROSS)}</button>` })
 /// Shows in it how a tab is, or what is known of one that rests. `where`: what screen readers say of its place.
 function dress(e, t, name, where) {
-    const what = is_busy(t) ? 'busy' : t.crashed || t.failed ? 'trouble' : t.fresh ? 'ours' : t.settings ? 'settings' : icons.get(t.id) || t.icon || 'site', is_on = t.id === state.active
+    const what = is_busy(t) ? 'busy' : t.crashed || t.failed ? 'trouble' : t.fresh ? 'ours' : t.settings ? 'settings' : t.downloads ? 'downloads' : icons.get(t.id) || t.icon || 'site', is_on = t.id === state.active
     e.classList.toggle('sounds', !!t.heard || !!t.silent)
     e.classList.toggle('silent', !!t.silent)
     e.classList.toggle('captures', !!t.captures)
@@ -1260,7 +1397,7 @@ function reset_address() {
 }
 
 /// While a sheet or a dialog is open, a click beside it must not reach the page. An empty tab has none, nor do the settings.
-const is_modal = () => open && open !== 'logins' || ['start', 'settings', 'pick', 'ask'].some(id => !$(id).hidden) || !$('dialog').hidden && !waits()
+const is_modal = () => open && open !== 'logins' || ['start', 'settings', 'downloads-page', 'pick', 'ask'].some(id => !$(id).hidden) || !$('dialog').hidden && !waits()
 /// The website wants something, and the page goes on while that waits for an answer.
 const waits = () => $('dialog').matches('.wish') && $('dialog').checkVisibility()
 
@@ -1315,7 +1452,7 @@ const LEAST = 640, MARGIN = 8, LID = 30
 const width = () => Math.round(Math.max(180, Math.min(+wide, 480, innerWidth / 2)))
 /// How much is free above the page. The buttons of the window may be there, and while the side is away the signs that an agent is in the tab, and that some page
 /// hears or sees the user.
-const lid = () => how === 'away' && frame?.room ? 36 : $('tail').childElementCount || how === 'away' && ($('front').childElementCount || has_agent(tab()) || capturing().length) ? LID : how === 'away' ? 0 : MARGIN
+const lid = () => how === 'away' && frame?.room ? 36 : $('tail').childElementCount || how === 'away' && ($('front').childElementCount || has_agent(tab()) || capturing().length || proxy_is_on()) ? LID : how === 'away' ? 0 : MARGIN
 /// What of the window is ours beside a page in this place.
 function around(left, top, edge) {
     const across = innerWidth - left, down = innerHeight - top, is_out = root.classList.contains('out')
@@ -1335,8 +1472,8 @@ function arrange() {
     root.classList.toggle('side', side)
     draw_spaces()
     $('tabs').setAttribute('aria-orientation', side ? 'vertical' : 'horizontal')
-    if (side) put('ways', 'back', 'forward', 'reload', 'more'), put('row', 'front', 'ways'), put('slot', 'field', 'busy'), put('foot', 'private', 'capture', 'loads', 'dots', 'zoom'), put('lists', 'tabs'), put('bar', 'row', 'slot', 'faves', 'here', 'lists', 'new', 'agents', 'foot', 'tail', 'agent')
-    else put('row', 'back', 'forward', 'reload', 'field', 'agent', 'private', 'capture', 'zoom', 'others', 'loads', 'settle', 'new', 'more'), put('bar', 'tabs', 'front', 'tail', 'row', 'shelf', 'busy')
+    if (side) put('ways', 'back', 'forward', 'reload', 'more'), put('row', 'front', 'ways'), put('slot', 'field', 'busy'), put('foot', 'private', 'capture', 'proxy', 'loads', 'dots', 'zoom'), put('lists', 'tabs'), put('bar', 'row', 'slot', 'faves', 'here', 'lists', 'new', 'agents', 'foot', 'tail', 'agent')
+    else put('strip', 'tabs', 'new'), put('row', 'back', 'forward', 'reload', 'field', 'agent', 'private', 'capture', 'zoom', 'others', 'proxy', 'loads', 'settle', 'more'), put('bar', 'strip', 'front', 'tail', 'row', 'shelf', 'busy')
     make_room()
     draw_shelf()
     in_sight = ''
@@ -1378,7 +1515,7 @@ let is_near = false, leaving = 0
 function stir() {
     const was = root.classList.contains('out'), at = document.activeElement
     // What stands above the page while the side is away doesn't bring that along.
-    const is_used = !tab()?.fresh && document.hasFocus() && $('bar').contains(at) && (was || !at.closest('#agent, #capture, #tail'))
+    const is_used = !tab()?.fresh && document.hasFocus() && $('bar').contains(at) && (was || !at.closest('#agent, #capture, #proxy, #tail'))
     const out = side && how === 'away' && (is_near || is_used || was && (!!open || dragged !== null))
     if (out === was) return
     root.classList.toggle('out', out)
@@ -1566,12 +1703,12 @@ addEventListener('pointermove', e => {
 })
 /// A tab from somewhere is over this window, or came in: a line shows where it goes. Below the bar it goes nowhere.
 hemo.on('carried', c => {
-    const strip = $('tabs').hidden || side ? $('bar') : $('tabs'), all = [...$('tabs').children].map(e => e.getBoundingClientRect()), { bottom: low, right: far } = strip.getBoundingClientRect()
-    const is_beside = !c || (side ? c.x > far + 10 : c.y > low + 10), to = is_beside ? -1 : $('tabs').hidden ? all.length : all.filter(r => side ? c.y > r.y + r.height / 2 : c.x > r.x + r.width / 2).length
+    const strip = $('strip').hidden || side ? $('bar') : $('strip'), all = [...$('tabs').children].map(e => e.getBoundingClientRect()), { bottom: low, right: far } = strip.getBoundingClientRect()
+    const is_beside = !c || (side ? c.x > far + 10 : c.y > low + 10), to = is_beside ? -1 : $('strip').hidden && !side ? all.length : all.filter(r => side ? c.y > r.y + r.height / 2 : c.x > r.x + r.width / 2).length
     const shows = to >= 0 && !c.dropped, zone = c && zone_at(c.x, c.y, carried)
     show_zone(!c?.dropped && zone)
-    $('gap').hidden = !shows || $('tabs').hidden
-    $('bar').classList.toggle('takes', shows && $('tabs').hidden)
+    $('gap').hidden = !shows || ($('strip').hidden && !side)
+    $('bar').classList.toggle('takes', shows && $('strip').hidden && !side)
     $('gap').style.cssText = side ? `left:12px;width:${width() - 24}px;height:2px;top:${to < all.length ? all[Math.max(to, 0)]?.y - 2 : all.at(-1)?.bottom}px` : `left:${to < all.length ? all[Math.max(to, 0)]?.x - 2 : all.at(-1)?.right}px;top:${low - 28}px`
     // Agents' tabs, which the list leaves out, keep their places among the others.
     if (c?.dropped && zone) run('ui.take', { to: -1, beside: zone.beside, left: zone.left })
@@ -2166,15 +2303,17 @@ hemo.on('frame', f => {
 /// How much of the strip these buttons need at its ends. At the side only those of a Mac lie over ours.
 const ends = [0, 0]
 function make_room() {
-    ;['paddingLeft', 'paddingRight'].forEach((name, i) => $('tabs').style[name] = ends[i] && !side ? ends[i] + 'px' : '')
+    ;['paddingLeft', 'paddingRight'].forEach((name, i) => $('strip').style[name] = ends[i] && !side ? ends[i] + 'px' : '')
     $('front').style.cssText = side && frame?.room ? `display: block; width: ${frame.room}px` : ''
     root.style.setProperty('--lights', (frame?.room ?? 0) + 'px')
+    const n = $('tail').childElementCount, fallback = n ? (document.body.classList.contains('corner') ? n * 46 : n * 34 + 8) : 0
+    root.style.setProperty('--tail', Math.round($('tail').getBoundingClientRect().width || fallback) + 'px')
 }
 hemo.on('front', on => document.body.classList.toggle('behind', !on))
 /// The empty places of the bar are what the user holds the window by, and at the side what is free around the page, too.
 let grip = null
-const holds = e => frame && e.target === e.currentTarget && (side || e.target.matches('#tabs, #row')) && !(e.target === document.body && is_modal())
-for (const place of [$('tabs'), $('row'), $('bar'), $('foot'), document.body]) {
+const holds = e => frame && e.target === e.currentTarget && (side || e.target.matches('#strip, #tabs, #row')) && !(e.target === document.body && is_modal())
+for (const place of [$('strip'), $('tabs'), $('row'), $('bar'), $('foot'), document.body]) {
     place.addEventListener('pointerdown', e => {
         if (!holds(e)) return
         if (e.button === 2) act_on_frame('menu', e.clientX, e.clientY)
@@ -2212,6 +2351,7 @@ function focus_address() {
 let last_field = null
 $('settings').addEventListener('focusin', e => last_field = e.target)
 function to_page() {
+    if (tab()?.downloads) return run('ui.focus', { to: 'interface' }), $('downloads-page').focus({ preventScroll: true })
     if (!tab()?.settings) return run('ui.focus', { to: 'page' })
     run('ui.focus', { to: 'interface' })
     ;(last_field?.checkVisibility() ? last_field : $('settings')).focus({ preventScroll: true })
@@ -2495,7 +2635,7 @@ function open_sheet(id, from, first) {
     show(id, true)
     return_to = from ?? null
     from?.setAttribute('aria-expanded', true)
-    if (/^(site|downloads)$/.test(id)) $(id).style.cssText = hang(from)
+    if (/^(site|downloads|proxies)$/.test(id)) $(id).style.cssText = hang(from)
     cover()
     run('ui.focus', { to: 'interface' })
     $(id).tabIndex = -1
@@ -2505,8 +2645,9 @@ function open_sheet(id, from, first) {
 /// At the side a sheet hangs from its button, wherever that is, or stands on it.
 function hang(from) {
     if (!side || !from) return ''
-    const r = from.getBoundingClientRect(), left = `left: ${width() < r.right ? r.x : 8}px; right: auto; `
-    return left + (r.y > innerHeight / 2 ? `top: auto; bottom: ${innerHeight - r.y + 4}px` : `top: ${r.bottom + 6}px`)
+    const r = from.getBoundingClientRect(), right_side = r.x > innerWidth / 2
+    const across = right_side ? `left: auto; right: ${Math.max(8, Math.round(innerWidth - r.right))}px; ` : `left: ${width() < r.right ? r.x : 8}px; right: auto; `
+    return across + (r.y > innerHeight / 2 ? `top: auto; bottom: ${innerHeight - r.y + 4}px` : `top: ${r.bottom + 6}px`)
 }
 function close_sheet(cancel = false) {
     if (!open) return
@@ -2648,7 +2789,9 @@ function commands() {
         ['Open something side by side', '', can_stand(t) && row_of(t).length < 4 && (() => ask('beside'))], ['Show this page alone again', '', row_of(t).length > 1 && (() => run('ui.alone', to))],
         ['Move this tab to a new window', '', state.tabs.length > 1 && (() => run('ui.move_out', to))], ['Close this tab', 'Ctrl+W', press('close')], ['Clear the tabs of today', '', $('tidy').onclick],
         ['Dark mode', is_dark() ? 'On' : 'Off', !is_private && (() => set('dark', 'other'))], ['Dark pages', is_dark() && state.night ? 'On' : 'Off', !is_private && darken_pages],
-        ['Clear history and data', 'Ctrl+Shift+Del', open_clear], ['Search engine', '', press('settings search')], ['Tabs on top', '', () => put_side('top')], ['About Hemoglobin', '', press('settings about')],
+        ['Clear history and data', 'Ctrl+Shift+Del', open_clear], ['Search engine', '', press('settings search')], ['Proxy settings', '', press('settings proxy-section')],
+        ...proxy_state.profiles.slice(0, 6).map(p => [`Proxy: ${p.name}`, '', () => run('ui.proxy', { do: 'mode', mode: 'profile', id: p.id })]),
+        ['Tabs on top', '', () => put_side('top')], ['About Hemoglobin', '', press('settings about')],
         ['Block ads and trackers', state.quiet === 'on' ? 'On' : 'Off', state.quiet && (() => set_quiet(state.quiet !== 'on'))],
         ['Full screen', 'F11', press('full screen')],
         ['New space', '', !is_private && (() => change_space(null))], ['Name and colour of this space', '', !is_private && (() => change_space(space()))], ...spaces.filter(s => s !== space()).map(s => [`Space ${s.name}`, '', () => run('ui.space', { to: s.id })])]
@@ -2667,7 +2810,7 @@ function entries(quiet) {
         pin_of(tab()) ? ['Unpin this page', '', () => unpin(pin_of(tab()))] : [star_text(tab()), 'Ctrl+D', can_star(tab()) && press('bookmark')],
         ['Bookmarks', 'Ctrl+Shift+O', open_bookmarks],
         ['History', 'Ctrl+H', !is_private && open_history],
-        ['Downloads', 'Ctrl+J', open_downloads],
+        ['Downloads', 'Ctrl+J', press('downloads')],
         ['Passwords', '', !is_private && open_passwords],
         null,
         ['Find in page', 'Ctrl+F', !is_drawn(tab()) && press('find')],
@@ -3596,14 +3739,17 @@ $('choose').addEventListener('keydown', e => {
 /// What the button at the end of a line does, by how the file is.
 const ACTS = { running: ['Stop', CROSS, 'stop'], done: ['Show in folder', 'M2 4.2h4l1.5 1.7H14v6.4H2z', 'show'], failed: ['Try again', AGAIN, 'again'] }
 
+const RING_LEN = 65.973
 function open_downloads() {
-    const none = $('loads').hidden
     if (open === 'downloads') close_sheet()
-    else open_sheet('downloads', $(none ? 'more' : 'loads'), none ? null : $('list'))
+    else open_sheet('downloads', $('loads'), last_files.length ? $('list') : null)
 }
 hemo.on('files', files => {
-    const list = $('list'), old = new Map([...list.children].map(e => [e.dataset.id, e])), on = files.filter(f => f.state === 'running')
-    files.reverse().forEach((f, i) => {
+    last_files = files
+    const list = $('list'), old = new Map([...list.querySelectorAll('.file')].map(e => [e.dataset.id, e]))
+    const on = files.filter(f => f.state === 'running')
+    const shown_files = [...on.slice().reverse(), ...files.filter(f => f.state !== 'running').reverse()].slice(0, Math.max(20, on.length))
+    shown_files.forEach((f, i) => {
         let e = old.get(String(f.id))
         if (!e) {
             e = make('div', { role: 'listitem' })
@@ -3613,32 +3759,118 @@ hemo.on('files', files => {
         old.delete(String(f.id))
         if (list.children[i] !== e) list.insertBefore(e, list.children[i] ?? null)
         const [what, act] = e.children, [usual, path, name] = ACTS[f.state], label = f.goes_on ? 'Go on' : usual
+        const unknown = f.state === 'running' && (f.size === null || f.size <= 0)
         e.className = `file ${f.state}`
         what.disabled = f.state !== 'done'
         what.children[0].textContent = f.name
-        what.children[1].firstChild.style.width = f.part * 100 + '%'
+        what.children[1].classList.toggle('indeterminate', unknown)
+        what.children[1].firstChild.style.width = unknown ? '' : f.part * 100 + '%'
         what.children[2].textContent = f.text
         act.hidden = f.state === 'failed' && !f.again
         act.setAttribute('aria-label', `${label}: ${f.name}`)
         if (act.title !== label) act.dataset.do = name, act.title = label, act.innerHTML = drawing(path)
     })
     for (const e of old.values()) e.remove()
-    show('loads', files.length)
-    show('no_files', !files.length)
-    $('downloads').setAttribute('aria-labelledby', files.length ? '' : 'downloads no_files')
-    $('loads').lastChild.style.width = on.length && on.reduce((n, f) => n + f.part, 0) / on.length * 10 + 'px'
+    if (!files.length && !$('no-loads')) list.append(make('p', { className: 'soft', id: 'no-loads', textContent: 'No downloads yet.' }))
+    else if (files.length) $('no-loads')?.remove()
+    $('downloads').setAttribute('aria-labelledby', files.length ? '' : 'downloads no-loads')
+    const ring = $('loads-ring'), arc = $('loads-arc')
+    ring.classList.toggle('busy', on.length > 0)
+    const all_known = on.length > 0 && on.every(f => f.size !== null && f.size > 0)
+    const indeterminate = on.length > 0 && !all_known
+    ring.classList.toggle('indeterminate', indeterminate)
+    if (all_known) {
+        const got = on.reduce((n, f) => n + f.got, 0)
+        const total = on.reduce((n, f) => n + Math.max(f.size, f.got), 0)
+        const frac = total > 0 ? Math.min(1, Math.max(0, got / total)) : 0
+        arc.style.strokeDashoffset = (RING_LEN * (1 - frac)).toFixed(2)
+    } else {
+        arc.style.strokeDashoffset = indeterminate ? '' : String(RING_LEN)
+    }
     show('unlist', files.length > on.length)
-    if (!files.length && open === 'downloads') close_sheet()
+    show('dl-hr', files.length > 0)
+    show('dl-all', files.length > 0)
+    if (tab()?.downloads) draw_downloads_page()
     cover()
 })
+function draw_downloads_page() {
+    const box = $('dl-list'), query = $('dl-search').value.trim().toLowerCase()
+    const all = [...last_files].reverse()
+    const filtered = query ? all.filter(f => f.name.toLowerCase().includes(query) || (f.url ?? '').toLowerCase().includes(query)) : all
+    show('dl-clear', last_files.some(f => f.state !== 'running'))
+    if (!filtered.length) {
+        box.replaceChildren(make('section', {}, make('p', { className: 'soft', id: 'dl-empty', textContent: query ? 'Nothing matches.' : 'No downloads yet.' })))
+        return
+    }
+    const groups = new Map()
+    for (const f of filtered) {
+        const label = f.state === 'running' ? 'In progress' : day_of(f.begun || Math.floor(Date.now() / 1000))
+        if (!groups.has(label)) groups.set(label, [])
+        groups.get(label).push(f)
+    }
+    const sections = []
+    for (const [label, items] of groups) {
+        const sec = make('section', {}, make('h2', { textContent: label }))
+        for (const f of items) {
+            const unknown = f.state === 'running' && (f.size === null || f.size <= 0)
+            const row = make('div', { className: `file ${f.state}`, role: 'listitem' })
+            row.dataset.id = f.id
+            const what = make('button', { className: 'what', type: 'button', disabled: f.state !== 'done' })
+            what.dataset.do = 'open'
+            what.append(make('span', { textContent: f.name }))
+            const bar = make('i', { className: unknown ? 'bar indeterminate' : 'bar' }, make('i'))
+            if (!unknown) bar.firstChild.style.width = f.part * 100 + '%'
+            what.append(bar, make('span', { className: 'soft', textContent: f.text }))
+            if (f.url) what.append(make('span', { className: 'dl-url', textContent: f.url }))
+            row.append(what)
+            if (f.state === 'running') {
+                const stop = make('button', { className: 'choice', type: 'button', textContent: 'Stop' })
+                stop.dataset.do = 'stop'
+                row.append(stop)
+            } else {
+                if (f.state === 'done') {
+                    const open_btn = make('button', { className: 'choice', type: 'button', textContent: 'Open' })
+                    open_btn.dataset.do = 'open'
+                    const show_btn = make('button', { className: 'choice', type: 'button', textContent: 'Show in folder' })
+                    show_btn.dataset.do = 'show'
+                    row.append(open_btn, show_btn)
+                } else if (f.again) {
+                    const retry = make('button', { className: 'choice', type: 'button', textContent: f.goes_on ? 'Go on' : 'Try again' })
+                    retry.dataset.do = 'again'
+                    row.append(retry)
+                }
+                const rem = make('button', { className: 'choice', type: 'button', textContent: 'Remove' })
+                rem.dataset.do = 'remove'
+                row.append(rem)
+            }
+            sec.append(row)
+        }
+        sections.push(sec)
+    }
+    box.replaceChildren(...sections)
+}
 $('loads').onclick = open_downloads
+$('dl-all').onclick = () => { close_sheet(); press('downloads')() }
+$('dl-search').oninput = draw_downloads_page
+$('dl-clear').onclick = () => run('ui.file', { id: 0, do: 'clear' })
 $('downloads').addEventListener('click', e => {
     const what = e.target.closest('button')
-    if (!what) return
+    if (!what || !what.dataset.do) return
     run('ui.file', { id: +(what.closest('.file')?.dataset.id ?? 0), do: what.dataset.do })
     if (what.dataset.do === 'open') close_sheet()
 })
+$('downloads-page').addEventListener('click', e => {
+    const what = e.target.closest('button[data-do]')
+    if (!what) return
+    run('ui.file', { id: +(what.closest('.file')?.dataset.id ?? 0), do: what.dataset.do })
+})
 hemo.on('downloads', open_downloads)
+hemo.on('downloads page', () => {
+    close_sheet()
+    stop_asking()
+    draw_downloads_page()
+    $('dl-search').focus({ preventScroll: true })
+})
 /// One that is here can go from the list into other programs, with the mouse.
 let taken = null
 $('list').addEventListener('pointerdown', e => {
@@ -3653,6 +3885,244 @@ addEventListener('pointermove', e => {
     // It can go into the page here, too.
     close_sheet()
 })
+
+// --- Proxy ---
+
+let proxy_state = { mode: 'system', active: 0, last: 0, fallback: 'direct', has_proxy: false, can_edit: !is_private, profiles: [] }
+let px_editing = null, px_pass_action = 'keep', px_port_auto = true
+const proxy_has_rules = () => proxy_state.profiles.some(p => p.on && p.patterns.trim())
+const proxy_is_on = () => proxy_state.mode === 'profile' || proxy_state.mode === 'patterns' || (proxy_state.mode === 'system' && proxy_state.has_proxy)
+const px_active_prof = () => proxy_state.mode === 'profile' ? proxy_state.profiles.find(p => p.id === proxy_state.active) : null
+const px_default_port = kind => kind === 'socks5' ? 1080 : kind === 'https' ? 443 : 8080
+
+function draw_proxy() {
+    const btn = $('proxy'), prof = px_active_prof(), on = proxy_is_on()
+    let label = 'System', tip = 'Proxy: System (Default)', colour = ''
+    if (prof) {
+        label = prof.name
+        colour = prof.colour
+        tip = `Proxy: ${prof.name} (${prof.kind}://${prof.host}:${prof.port})`
+    } else if (proxy_state.mode === 'patterns') {
+        label = 'Patterns'
+        colour = 'sea'
+        tip = `Proxy: By patterns (${proxy_state.fallback} fallback)`
+    } else if (proxy_state.mode === 'direct') {
+        label = 'Direct'
+        tip = 'Proxy: Direct (Force No Proxy)'
+    } else if (proxy_state.has_proxy) {
+        colour = 'sand'
+        tip = 'Proxy: System proxy active'
+    }
+    btn.classList.toggle('on', on)
+    btn.classList.toggle('muted', !on)
+    if (colour) btn.dataset.colour = colour
+    else delete btn.dataset.colour
+    $('px-label').textContent = label
+    btn.title = tip
+    btn.setAttribute('aria-label', tip)
+    $('px-summary').textContent = tip.replace(/^Proxy: /, '')
+    const menu = $('px-menu'), items = []
+    if (!proxy_state.profiles.length) items.push(make('p', { className: 'soft', textContent: 'No proxy profiles yet.' }))
+    for (const p of proxy_state.profiles) {
+        const selected = proxy_state.mode === 'profile' && proxy_state.active === p.id
+        const e = line(p.name, `${p.kind} ${p.host}:${p.port}`, selected ? '✓' : '')
+        e.dataset.colour = p.colour
+        e.setAttribute('role', 'option')
+        e.setAttribute('aria-selected', selected)
+        e.tabIndex = 0
+        e.prepend(make('i', { className: 'dot' }))
+        e.onclick = () => { close_sheet(); run('ui.proxy', { do: 'mode', mode: 'profile', id: p.id }) }
+        items.push(e)
+    }
+    if (proxy_has_rules()) {
+        const selected = proxy_state.mode === 'patterns'
+        const e = line('By patterns', proxy_state.fallback === 'system' ? 'then system' : 'then direct', selected ? '✓' : '')
+        e.setAttribute('role', 'option')
+        e.setAttribute('aria-selected', selected)
+        e.tabIndex = 0
+        e.onclick = () => { close_sheet(); run('ui.proxy', { do: 'mode', mode: 'patterns' }) }
+        items.push(e)
+    }
+    items.push(document.createElement('hr'))
+    for (const [m, name] of [['system', 'System (Default)'], ['direct', 'Direct (Force No Proxy)']]) {
+        const selected = proxy_state.mode === m
+        const e = line(name, '', selected ? '✓' : '')
+        e.setAttribute('role', 'option')
+        e.setAttribute('aria-selected', selected)
+        e.tabIndex = 0
+        e.onclick = () => { close_sheet(); run('ui.proxy', { do: 'mode', mode: m }) }
+        items.push(e)
+    }
+    menu.replaceChildren(...items)
+    draw_proxy_settings()
+    cover()
+}
+function open_proxies() {
+    if (open === 'proxies') close_sheet()
+    else open_sheet('proxies', $('proxy'), $('px-menu').querySelector('.row') ?? $('px-manage'))
+}
+$('proxy').onclick = open_proxies
+$('px-manage').onclick = () => { close_sheet(); press('settings proxy-section')() }
+$('proxies').addEventListener('keydown', e => {
+    const all = [...$('proxies').querySelectorAll('button.row')], at = all.indexOf(document.activeElement)
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (step) all[(at + step + all.length) % all.length]?.focus()
+    else if (e.key === 'Home') all[0]?.focus()
+    else if (e.key === 'End') all.at(-1)?.focus()
+    else return
+    e.preventDefault()
+})
+hemo.on('proxy', p => { proxy_state = p; draw_proxy() })
+
+function draw_proxy_settings() {
+    const rules = proxy_has_rules(), can_prof = proxy_state.profiles.length > 0
+    show('px-mode-profile-lbl', can_prof)
+    show('px-mode-patterns-lbl', rules)
+    show('px-fb-row', proxy_state.mode === 'patterns')
+    for (const r of $('px-mode').querySelectorAll('input')) r.checked = r.value === proxy_state.mode
+    for (const r of $('px-fb').querySelectorAll('input')) r.checked = r.value === proxy_state.fallback
+    show('px-add', proxy_state.can_edit)
+    if (!proxy_state.can_edit) show('px-form', false)
+    const list = $('px-profiles').lastChild
+    list.replaceChildren(...proxy_state.profiles.map((p, idx) => {
+        const badges = [p.kind.toUpperCase(), `${p.host}:${p.port}`, ...p.username || p.has_password ? ['auth'] : [], ...p.on && p.patterns.trim() ? ['patterns'] : [], ...p.proxy_local ? ['localhost'] : []].join(' · ')
+        const selected = proxy_state.mode === 'profile' && proxy_state.active === p.id
+        const toggle = make('button', { className: selected ? 'choice main' : 'choice', type: 'button', textContent: selected ? 'Active' : 'Use', ariaLabel: selected ? `Deactivate ${p.name}` : `Use ${p.name}`, onclick: () => run('ui.proxy', selected ? { do: 'mode', mode: 'system' } : { do: 'mode', mode: 'profile', id: p.id }) })
+        toggle.setAttribute('aria-pressed', selected)
+        const row = make('div', { className: 'file' },
+            make('i', { className: 'dot' }),
+            make('div', { className: 'what' }, make('span', { textContent: p.name }), make('span', { className: 'soft', textContent: badges })),
+            toggle,
+        )
+        row.dataset.colour = p.colour
+        row.setAttribute('role', 'listitem')
+        if (proxy_state.can_edit) {
+            if (proxy_state.profiles.length > 1) {
+                row.append(
+                    make('button', { className: 'tool', type: 'button', title: 'Move up', ariaLabel: `Move ${p.name} up`, disabled: idx === 0, innerHTML: drawing('M4 10l4-4 4 4'), onclick: () => run('ui.proxy', { do: 'move', id: p.id, up: true }) }),
+                    make('button', { className: 'tool', type: 'button', title: 'Move down', ariaLabel: `Move ${p.name} down`, disabled: idx + 1 >= proxy_state.profiles.length, innerHTML: drawing('M4 6l4 4 4-4'), onclick: () => run('ui.proxy', { do: 'move', id: p.id, up: false }) }),
+                )
+            }
+            row.append(
+                make('button', { className: 'choice', type: 'button', textContent: 'Edit', ariaLabel: `Edit ${p.name}`, onclick: () => edit_proxy(p) }),
+                make('button', { className: 'tool', type: 'button', title: 'Delete', ariaLabel: `Delete ${p.name}`, innerHTML: drawing(SMALL_CROSS), onclick: () => { if (px_editing === p.id) close_proxy_form(); run('ui.proxy', { do: 'delete', id: p.id }) } }),
+            )
+        }
+        return row
+    }))
+    show('px-profiles', can_prof)
+}
+function px_selected_kind() { return $('px-kind').querySelector(':checked')?.value ?? 'http' }
+function px_selected_colour() { return $('px-colours').querySelector(':checked')?.value ?? 'sea' }
+function px_payload() {
+    const pw = $('px-pass').value
+    const pass_action = px_pass_action === 'clear' ? 'clear' : pw !== '' ? 'set' : px_pass_action
+    return {
+        id: px_editing ?? 0,
+        name: $('px-name').value.trim(),
+        colour: px_selected_colour(),
+        kind: px_selected_kind(),
+        host: $('px-host').value.trim(),
+        port: +$('px-port').value || px_default_port(px_selected_kind()),
+        username: $('px-user').value.trim(),
+        password: pw,
+        pass_action,
+        bypass: $('px-bypass').value.trim(),
+        patterns: $('px-patterns').value.trim(),
+        proxy_local: $('px-local').checked,
+        on: $('px-on').checked,
+    }
+}
+function close_proxy_form() {
+    px_editing = null
+    show('px-form', false)
+    $('px-test-out').textContent = ''
+    $('px-test-out').className = ''
+}
+function edit_proxy(p) {
+    px_editing = p ? p.id : 0
+    px_pass_action = 'keep'
+    px_port_auto = !p
+    const colour = p?.colour ?? COLOURS.find(c => !proxy_state.profiles.some(x => x.colour === c)) ?? 'sea'
+    $('px-colours').replaceChildren(...COLOURS.map(c => {
+        const l = make('label', { title: c }, make('input', { type: 'radio', name: 'px_colour', value: c, checked: c === colour, ariaLabel: c }), make('i', { className: 'dot' }))
+        l.dataset.colour = c
+        return l
+    }))
+    $('px-name').value = p?.name ?? ''
+    const kind = p?.kind ?? 'http'
+    for (const r of $('px-kind').querySelectorAll('input')) r.checked = r.value === kind
+    $('px-host').value = p?.host ?? ''
+    $('px-port').value = String(p?.port ?? px_default_port(kind))
+    $('px-user').value = p?.username ?? ''
+    $('px-pass').value = ''
+    $('px-pass').placeholder = p?.has_password ? 'Saved (leave blank to keep)' : 'Optional'
+    show('px-clear-pass', !!p?.has_password)
+    $('px-bypass').value = p?.bypass ?? ''
+    $('px-patterns').value = p?.patterns ?? ''
+    $('px-local').checked = !!p?.proxy_local
+    $('px-on').checked = p ? !!p.on : true
+    $('px-test-out').textContent = ''
+    $('px-test-out').className = ''
+    show('px-form', true)
+    $('px-name').focus()
+}
+$('px-mode').onchange = e => {
+    const mode = e.target.value
+    run('ui.proxy', { do: 'mode', mode, id: mode === 'profile' ? (proxy_state.last || proxy_state.profiles[0]?.id || 0) : 0 })
+}
+$('px-fb').onchange = e => run('ui.proxy', { do: 'mode', mode: 'patterns', fallback: e.target.value })
+$('px-add').onclick = () => edit_proxy(null)
+$('px-cancel').onclick = close_proxy_form
+$('px-kind').onchange = () => { if (px_port_auto) $('px-port').value = String(px_default_port(px_selected_kind())) }
+$('px-port').oninput = () => { px_port_auto = false }
+$('px-clear-pass').onclick = () => {
+    px_pass_action = 'clear'
+    $('px-pass').value = ''
+    $('px-pass').placeholder = 'Password will be cleared on Save'
+    show('px-clear-pass', false)
+}
+$('px-host').addEventListener('paste', e => {
+    const text = (e.clipboardData?.getData('text') ?? '').trim()
+    const m = /^(https?|socks5h?|socks):\/\/(?:([^:@/?#]*)(?::([^@/?#]*))?@)?(\[[^\]]+\]|[^:/?#]+)(?::(\d+))?/i.exec(text)
+    if (!m) return
+    e.preventDefault()
+    const raw_kind = m[1].toLowerCase(), kind = raw_kind.startsWith('socks') ? 'socks5' : raw_kind
+    for (const r of $('px-kind').querySelectorAll('input')) r.checked = r.value === kind
+    $('px-host').value = m[4].replace(/^\[|\]$/g, '')
+    $('px-port').value = m[5] || String(px_default_port(kind))
+    px_port_auto = !m[5]
+    const safe_dec = s => { try { return decodeURIComponent(s) } catch { return s } }
+    if (m[2]) $('px-user').value = safe_dec(m[2])
+    if (m[3]) $('px-pass').value = safe_dec(m[3]), px_pass_action = 'set'
+})
+$('px-test').onclick = async () => {
+    const out = $('px-test-out')
+    out.className = ''
+    out.textContent = 'Testing…'
+    $('px-test').disabled = true
+    try {
+        const r = await run('ui.proxy', { do: 'test', ...px_payload() })
+        if (r.ok) { out.textContent = `OK · ${r.ms} ms`; out.className = '' }
+        else { out.textContent = r.error || 'Connection failed'; out.className = 'bad' }
+    } catch (err) {
+        out.textContent = err?.message || 'Test failed'
+        out.className = 'bad'
+    } finally {
+        $('px-test').disabled = false
+    }
+}
+$('px-form').onsubmit = async e => {
+    e.preventDefault()
+    try {
+        await run('ui.proxy', { do: 'save', ...px_payload() })
+        close_proxy_form()
+    } catch (err) {
+        $('px-test-out').textContent = err?.message || 'Could not save proxy'
+        $('px-test-out').className = 'bad'
+    }
+}
+draw_proxy()
 
 // --- The history, and the bookmarks ---
 
@@ -3826,7 +4296,7 @@ async function draw_settings() {
     // Where the tabs are each window knows itself.
     if (KEPT) is.side = how === 'top' ? how : 'side'
     if (KEPT && !is_private) is.bar = !!bar
-    for (const e of settings.querySelectorAll('[name]')) {
+    for (const e of settings.querySelectorAll('[name]:not(#proxy-section [name])')) {
         e.checked = e.type === 'radio' ? e.value === is[e.name] : is[e.name]
         e.closest('.tick, .pair').hidden = is[e.name] === undefined
     }
@@ -3839,7 +4309,8 @@ async function draw_settings() {
     const by = Object.groupBy(is.grants, g => g[0])
     list_sites('granted', Object.values(by).sort((a, b) => a[0][1] < b[0][1] ? -1 : 1).map(all => [all[0][1], sayings(all.map(g => ['', g[2], g[3]])), make('button', { className: 'choice', textContent: 'Ask me again', ariaLabel: `Ask me again about ${all[0][1]}`, onclick: () => set('grants', all[0][0]) })]))
     show('to-passwords', !is_private)
-    for (const e of settings.querySelectorAll('section')) e.hidden = ![...e.children].some(x => !x.hidden && x.tagName !== 'H2')
+    draw_proxy_settings()
+    for (const e of settings.querySelectorAll('section')) e.hidden = e.id !== 'proxy-section' && ![...e.children].some(x => !x.hidden && x.tagName !== 'H2')
     settings.firstChild.hidden = false
 }
 hemo.on('set', () => { if (tab()?.settings) draw_settings() })
@@ -3855,6 +4326,7 @@ function list_sites(id, rows) {
     if (at >= 0) (list.children[Math.min(at, rows.length - 1)]?.lastChild ?? $(id).closest('section')).focus({ preventScroll: true })
 }
 settings.onchange = ({ target: e }) => {
+    if (e.closest('#proxy-section')) return
     const to = e.type === 'checkbox' ? e.checked : e.value.trim()
     if (e.name === 'side') put_side(to)
     else if (e.name === 'bar') put_bar(to)
@@ -4052,8 +4524,8 @@ hemo.on('onward', () => {
         const question = waits() ? $('message') : $('keeps')
         if (question.checkVisibility()) return run('ui.focus', { to: 'interface' }), question.focus()
     }
-    if ((at?.matches('#bar .tab') || at === $('address') && $('tabs').hidden) && !tab()?.fresh) return at.blur(), to_page()
-    if (at !== $('address') || !side && $('tabs').hidden) return focus_address()
+    if ((at?.matches('#bar .tab') || at === $('address') && !side && $('strip').hidden) && !tab()?.fresh) return at.blur(), to_page()
+    if (at !== $('address') || !side && $('strip').hidden) return focus_address()
     stop_asking()
     run('ui.focus', { to: 'interface' })
     ;($('bar').querySelector('.tab[aria-selected=true]') ?? $('new')).focus()

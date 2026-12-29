@@ -71,6 +71,8 @@ pub struct Tab {
     pub is_asleep: bool = false
     /// Where it would be empty it has the settings: `settings.blood`.
     has_settings: bool = false
+    /// Where it would be empty it has the downloads: `downloads.blood`.
+    has_downloads: bool = false
     /// The page only says why there is none, which is this.
     origin_failed: bool = false
     trouble: str = ""
@@ -329,9 +331,11 @@ pub fn Tab.is_drawn(t: Tab) -> bool {
     t.visits[0].url == "about:blank" && t.visits[0].document == t.page
 }
 
-pub fn Tab.is_fresh(t: Tab) -> bool { !t.has_settings && t.is_drawn() }
+pub fn Tab.is_fresh(t: Tab) -> bool { !t.has_settings && !t.has_downloads && t.is_drawn() }
 
 pub fn Tab.is_settings(t: Tab) -> bool { t.has_settings && t.is_drawn() }
+
+pub fn Tab.is_downloads(t: Tab) -> bool { t.has_downloads && t.is_drawn() }
 
 /// The page only says why there is none.
 pub fn Tab.is_failed(t: Tab) -> bool { t.origin_failed }
@@ -372,6 +376,7 @@ pub fn Tab.is_own(t: Tab) -> bool { is_ours(t.user) && t.agent == 0 }
 /// What to call the tab: its title, or else the name of a file, or the address.
 pub fn Tab.name(t: Tab) -> str {
     if t.is_settings() { return "Settings" }
+    if t.is_downloads() { return "Downloads" }
     if t.title != "" { return t.title.clone() }
     let file = if t.url.starts_with("file:") { name_of("", t.url) } else { "" }
     if file != "" { file } else { t.url.clone() }

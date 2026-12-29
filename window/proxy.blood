@@ -66,7 +66,7 @@ priv fn proxy_answer(x: Letter) -> Option<str> {
         let name = g.text()
         if g.at > end || name == "" { return .None }
         if name == "direct://" { return .Some(first ?? "") }
-        if name.starts_with("http://") || name.starts_with("socks://") || name.starts_with("socks5://") || name.starts_with("socks5h://") { return .Some(name) }
+        if name.starts_with("http://") || name.starts_with("https://") || name.starts_with("socks://") || name.starts_with("socks5://") || name.starts_with("socks5h://") { return .Some(name) }
         if first.is_none() { first = .Some(name) }
     }
     first

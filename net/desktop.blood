@@ -34,7 +34,10 @@ fn Net.ask_linux(n: Net, mut a: Asked) needs { Outside } {
     for x in Proxies.of("", "", "", d.near).near { p.near.push(x.clone()) }
     d.changed = changed
     p.desktop = .Some(move d)
-    std.sync.Shared.with_mutex(n.state, { mut s => if s.proxies.desktop.is_some() { s.proxies = p.clone() } })
+    std.sync.Shared.with_mutex(n.state, { mut s => if !s.proxies.manual && s.proxies.desktop.is_some() {
+        p.rules = std.mem.take(mut s.proxies.rules)
+        s.proxies = p.clone()
+    } })
 }
 
 /// A KDE proxy is a URL followed by a space and its port.

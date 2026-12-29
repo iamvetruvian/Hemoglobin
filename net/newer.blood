@@ -5,7 +5,12 @@ namespace hemo.net
 
 /// A connection that is open.
 struct Newer {
-    wire: tls.io.Wire
+    tube: Tube
+    tls: Tls13
+}
+
+/// Wire-independent TLS 1.3 record and key state so it can ride on a raw socket or inside an HTTPS proxy tunnel.
+struct Tls13 {
     suite: tls.CipherSuite
     read: Way
     write: Way
@@ -529,36 +534,67 @@ fn NewerShake.wipe(move s: NewerShake) {
 // --- On the wire --------------------------------------------------------------------------------
 
 /// The handshake with a server, and the line in the version that it takes.
-fn Net.encrypt_whole(n: Net, mut h: Hand, move fd: std.os.Fd, host: str, until: u64, shared: bool, trust: Trust, rusty: bool, group: u16) -> Line from {} needs { Outside } fails { Error } {
-    let wire = tls.io.Wire.new(move fd)
-    let r = try n.shake(mut h, mut wire, host, until, shared, trust, rusty, group)
+fn Net.encrypt_whole(n: Net, mut h: Hand, move tube: Tube, host: str, until: u64, shared: bool, trust: Trust, rusty: bool, group: u16) -> Line from {} needs { Outside } fails { Error } {
+    let r = try n.shake(mut h, mut tube, host, until, shared, trust, rusty, group)
     match move r {
         .Ok(s) => {
             if s.is_older {
-                let o = Older { wire, keys: s.older.used_keys(), rx: s.older.rx.clone(), many: s.older.many, sealed: s.older.suite.sealed }
+                let tls = Tls12 { keys: s.older.used_keys(), rx: s.older.rx.clone(), many: s.older.many, sealed: s.older.suite.sealed }
                 s.wipe()
-                return .Older(move o)
+                return .Older(Older { tube: move tube, tls })
             }
             let NewerShake { read, write, suite, rx, random, older, many, half, .. } = move s
             random.zeroize()
             older.random.zeroize()
-            .Newer(Newer { wire, suite, read, write, rx, inbox: std.bytes.Bytes.new(), many, whole_group: if half is HYBRID | P384 { .Some(half) } else { .None } })
+            let tls = Tls13 { suite, read, write, rx, inbox: std.bytes.Bytes.new(), many, whole_group: if half is HYBRID | P384 { .Some(half) } else { .None } }
+            .Newer(Newer { tube: move tube, tls })
         }
         .Err(e) => {
-            wire.close()
+            tube.close()
             fail e
         }
     }
 }
 
-priv fn Net.shake(n: Net, mut h: Hand, mut wire: tls.io.Wire, host: str, until: u64, shared: bool, trust: Trust, rusty: bool, group: u16) -> NewerShake needs { Outside } fails { Error } {
+/// Wraps a raw TCP socket to an HTTPS proxy in an outer TLS 1.3 or 1.2 tunnel.
+fn Net.encrypt_outer(n: Net, mut h: Hand, move fd: std.os.Fd, host: str, until: u64, trust: Trust, rusty: bool) -> Tube from {} needs { Outside } fails { Error } {
+    let tube = Tube.Raw(tls.io.Wire.new(move fd))
+    let r = try n.shake(mut h, mut tube, host, until, false, trust, rusty, X25519)
+    match move r {
+        .Ok(s) => {
+            let wire = match move tube {
+                .Raw(w) => w
+                other => {
+                    other.close()
+                    s.wipe()
+                    fail .Failed("Could not connect to $host: unexpected nested proxy tunnel")
+                }
+            }
+            if s.is_older {
+                let tls = Tls12 { keys: s.older.used_keys(), rx: s.older.rx.clone(), many: false, sealed: s.older.suite.sealed }
+                s.wipe()
+                return .Proxy12 { wire, tls }
+            }
+            let NewerShake { read, write, suite, rx, random, older, .. } = move s
+            random.zeroize()
+            older.random.zeroize()
+            .Proxy13 { wire, tls: Tls13 { suite, read, write, rx, inbox: std.bytes.Bytes.new(), many: false } }
+        }
+        .Err(e) => {
+            tube.close()
+            fail e
+        }
+    }
+}
+
+priv fn Net.shake(n: Net, mut h: Hand, mut tube: Tube, host: str, until: u64, shared: bool, trust: Trust, rusty: bool, group: u16) -> NewerShake needs { Outside } fails { Error } {
     let s = shake_with(host, shared, trust)?
     s.older.rusty = rusty
     s.half = group
     let r = try {
         let tx = std.bytes.Bytes.new()
         s.begin(mut tx)?
-        n.greet(mut h, mut wire, host, until, mut tx, { roots, bytes, mut out => try s.hear(roots, bytes, mut out) })?
+        n.greet_tube(mut h, mut tube, host, until, mut tx, { roots, bytes, mut out => try s.hear(roots, bytes, mut out) })?
     }
     if r is .Err(e) {
         s.wipe()
@@ -567,90 +603,87 @@ priv fn Net.shake(n: Net, mut h: Hand, mut wire: tls.io.Wire, host: str, until: 
     s
 }
 
-fn Newer.borrow(o: Newer) -> std.os.BorrowedFd from { o } { o.wire.borrow() }
-
-/// Sends some of `bytes`, and answers how many it took.
-fn Newer.write(mut o: Newer, bytes: [u8]) -> u64 {
-    if o.over || o.wire.wants_write() { return 0 }
-    o.answered = false
-    let tx = std.bytes.Bytes.new()
+fn Tls13.seal_into(mut t: Tls13, bytes: [u8], mut tx: std.bytes.Bytes) -> u64 {
+    t.answered = false
     let at: u64 = 0
     while at < bytes.len {
         let end = std.num.min(bytes.len, at + MAX_TEXT)
-        if o.write.keys.is_spent() { o.renew(false, mut tx) }
-        o.write.keys.seal(.ApplicationData, bytes[at..end], mut tx)
+        if t.write.keys.is_spent() { t.renew(false, mut tx) }
+        t.write.keys.seal(.ApplicationData, bytes[at..end], mut tx)
         at = end
     }
-    o.wire.queue_write(tx.view_of())
     at
 }
 
-/// Sends a fatal alert (or a warning close_notify) with the current write keys and stops writing.
-fn Newer.alarm(mut o: Newer, level: u8, desc: u8) needs { std.sys.Net } {
-    if o.over { return }
-    let tx = std.bytes.Bytes.new()
-    o.write.keys.seal(.Alert, [level, desc], mut tx)
-    o.wire.queue_write(tx.view_of())
-    let _ = o.wire.drain()
-    o.over = true
+/// Sends a fatal alert (or a warning close_notify) into `tx` with the current write keys and stops writing.
+fn Tls13.alarm(mut t: Tls13, level: u8, desc: u8, mut tx: std.bytes.Bytes) {
+    if t.over { return }
+    t.write.keys.seal(.Alert, [level, desc], mut tx)
+    t.over = true
 }
 
-/// Adds what the server sent to `out`.
-fn Newer.read(mut o: Newer, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
-    let before = out.len()
+priv fn Tls13.drain_records(mut t: Tls13, wants_write: bool, mut out: std.bytes.Bytes, mut tx: std.bytes.Bytes) fails { Error } {
     let idle: u32 = 0
-    while !o.over {
-        loop {
-            let head: Result<Option<(u8, u64)>, Fault> = try record_in(o.rx, true, tls.RECORD_MAX_CIPHER)
-            let item = match head {
-                .Ok(x) => x,
-                .Err(f) => {
-                    if f.desc != NO_ALERT { o.alarm(2, f.desc) }
-                    fail f.why
-                }
-            }
-            let .Some((_, end)) = item else { break }
-            let at = out.len()
-            let step: Result<(), Fault> = try {
-                let kind = o.read.open(o.rx.view_range(0, end), mut out)?
-                o.rx.consume(end)
-                idle = if kind is .ApplicationData && out.len() > at { 0 } else { idle + 1 }
-                if idle > MAX_IDLE { fail fault(A_UNEXPECTED, "too many records") }
-                let text = std.bytes.Bytes.new()
-                if !(kind is .ApplicationData) {
-                    text.push_bytes(out.view_range(at, out.len()))
-                    out.truncate(at)
-                }
-                match kind {
-                    .ApplicationData => {}
-                    .Handshake => o.hear(text.view_of())?
-                    // `close_notify`: that was all. Say the same before going. `user_canceled` comes before it.
-                    .Alert if text.len() == 2 && text.view_of()[1] == 0 => o.alarm(1, 0)
-                    .Alert if text.len() == 2 && text.view_of()[1] == 90 => {}
-                    _ => check_alert(text.view_of(), true)?
-                }
-            }
-            match step {
-                .Ok(_) => {}
-                .Err(f) => {
-                    if f.desc != NO_ALERT { o.alarm(2, f.desc) } else { o.over = true }
-                    fail f.why
-                }
-            }
-            if o.over { break }
-            // After twice as many records the package reads no more.
-            if o.read.keys.is_spent() && !o.has_asked {
-                o.has_asked = true
-                let tx = std.bytes.Bytes.new()
-                o.renew(true, mut tx)
-                o.wire.queue_write(tx.view_of())
-                let _ = o.wire.drain()
+    while !t.over {
+        let head: Result<Option<(u8, u64)>, Fault> = try record_in(t.rx, true, tls.RECORD_MAX_CIPHER)
+        let item = match head {
+            .Ok(x) => x,
+            .Err(f) => {
+                if f.desc != NO_ALERT { t.alarm(2, f.desc, mut tx) }
+                fail f.why
             }
         }
+        let .Some((_, end)) = item else { break }
+        let at = out.len()
+        let step: Result<(), Fault> = try {
+            let kind = t.read.open(t.rx.view_range(0, end), mut out)?
+            t.rx.consume(end)
+            idle = if kind is .ApplicationData && out.len() > at { 0 } else { idle + 1 }
+            if idle > MAX_IDLE { fail fault(A_UNEXPECTED, "too many records") }
+            let text = std.bytes.Bytes.new()
+            if !(kind is .ApplicationData) {
+                text.push_bytes(out.view_range(at, out.len()))
+                out.truncate(at)
+            }
+            match kind {
+                .ApplicationData => {}
+                .Handshake => t.hear(text.view_of(), wants_write, mut tx)?
+                // `close_notify`: that was all. Say the same before going. `user_canceled` comes before it.
+                .Alert if text.len() == 2 && text.view_of()[1] == 0 => t.alarm(1, 0, mut tx)
+                .Alert if text.len() == 2 && text.view_of()[1] == 90 => {}
+                _ => check_alert(text.view_of(), true)?
+            }
+        }
+        match step {
+            .Ok(_) => {}
+            .Err(f) => {
+                if f.desc != NO_ALERT { t.alarm(2, f.desc, mut tx) } else { t.over = true }
+                fail f.why
+            }
+        }
+        if t.over { break }
+        // After twice as many records the package reads no more.
+        if t.read.keys.is_spent() && !t.has_asked {
+            t.has_asked = true
+            t.renew(true, mut tx)
+        }
+    }
+}
+
+fn Tls13.read_from_wire(mut t: Tls13, mut wire: tls.io.Wire, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
+    let before = out.len()
+    while !t.over {
+        let tx = std.bytes.Bytes.new()
+        let r = try t.drain_records(wire.wants_write(), mut out, mut tx)
+        if !tx.is_empty() {
+            wire.queue_write(tx.view_of())
+            let _ = wire.drain()
+        }
+        r?
         if out.len() > before { return .Moved { n: out.len() - before } }
-        if o.over { break }
-        match o.wire.receive() {
-            .Moved { .. } => o.wire.take_read(mut o.rx)
+        if t.over { break }
+        match wire.receive() {
+            .Moved { .. } => wire.take_read(mut t.rx)
             // Without a last word something may be missing.
             .Ended => return .Failed { error: tls.Error.Truncated { at: .Connected } }
             other => return other
@@ -659,44 +692,81 @@ fn Newer.read(mut o: Newer, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Out
     .Ended
 }
 
+fn Tls13.read_from_tube(mut t: Tls13, mut tube: Tube, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
+    let before = out.len()
+    while !t.over {
+        let tx = std.bytes.Bytes.new()
+        let r = try t.drain_records(tube.wants_write(), mut out, mut tx)
+        if !tx.is_empty() {
+            tube.queue_write(tx.view_of())
+            let _ = tube.drain()
+        }
+        r?
+        if out.len() > before { return .Moved { n: out.len() - before } }
+        if t.over { break }
+        match tube.read_into(mut t.rx)? {
+            .Moved { .. } => {}
+            // Without a last word something may be missing.
+            .Ended => return .Failed { error: tls.Error.Truncated { at: .Connected } }
+            other => return other
+        }
+    }
+    .Ended
+}
+
+fn Tls13.wipe(move t: Tls13) {
+    let Tls13 { read, write, .. } = move t
+    read.wipe()
+    write.wipe()
+}
+
+/// Adds what the server sent to `out`.
+fn Newer.read(mut o: Newer, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
+    o.tls.read_from_tube(mut o.tube, mut out)?
+}
+
+fn Newer.write(mut o: Newer, bytes: [u8]) -> u64 {
+    if o.tls.over || o.tube.wants_write() { return 0 }
+    let tx = std.bytes.Bytes.new()
+    let at = o.tls.seal_into(bytes, mut tx)
+    o.tube.queue_write(tx.view_of())
+    at
+}
+
 /// A server can send new keys or a ticket that lets it recognize us next time. We discard tickets.
 /// Without early data this costs no round trip on TLS 1.3 and one on 1.2. At 80 ms, six parallel requests
 /// on fresh connections took 249 vs 251 ms on 1.3 and 335 vs 256 ms on 1.2 (ours vs Chrome 159).
-priv fn Newer.hear(mut o: Newer, text: [u8]) needs { std.sys.Net } fails { Fault } {
-    o.inbox.push_bytes(text)
-    while next_message(mut o.inbox, 0)? is .Some(message) {
+priv fn Tls13.hear(mut t: Tls13, text: [u8], wants_write: bool, mut tx: std.bytes.Bytes) fails { Fault } {
+    t.inbox.push_bytes(text)
+    while next_message(mut t.inbox, 0)? is .Some(message) {
         if message[0] == TICKET { continue }
         if message[0] != KEY_UPDATE { fail fault(A_UNEXPECTED, "message ${message[0]} after the handshake") }
         if message.len() != 5 { fail fault(A_DECODE, "a KeyUpdate of ${message.len()} bytes") }
         if message[4] > 1 { fail fault(A_ILLEGAL, "a KeyUpdate request mode that does not exist") }
-        if !o.inbox.is_empty() { fail fault(A_UNEXPECTED, "message ${message[0]} after the handshake") }
-        o.read.turn(o.suite, derived(o.suite.hash(), o.read.secret, "traffic upd", []))
-        o.has_asked = false
-        if message[4] == 1 && !(o.answered && o.wire.wants_write()) {
-            let tx = std.bytes.Bytes.new()
-            o.renew(false, mut tx)
-            o.wire.queue_write(tx.view_of())
-            let _ = o.wire.drain()
+        if !t.inbox.is_empty() { fail fault(A_UNEXPECTED, "message ${message[0]} after the handshake") }
+        t.read.turn(t.suite, derived(t.suite.hash(), t.read.secret, "traffic upd", []))
+        t.has_asked = false
+        if message[4] == 1 && !(t.answered && wants_write) {
+            t.renew(false, mut tx)
         }
     }
 }
 
 /// Says that we have new keys from here on, and with `ask` that the server shall take new ones, too.
-fn Newer.renew(mut o: Newer, ask: bool, mut tx: std.bytes.Bytes) {
-    o.write.keys.seal(.Handshake, [KEY_UPDATE, 0, 0, 1, if ask { 1 } else { 0 }], mut tx)
-    o.write.turn(o.suite, derived(o.suite.hash(), o.write.secret, "traffic upd", []))
-    o.answered = true
+fn Tls13.renew(mut t: Tls13, ask: bool, mut tx: std.bytes.Bytes) {
+    t.write.keys.seal(.Handshake, [KEY_UPDATE, 0, 0, 1, if ask { 1 } else { 0 }], mut tx)
+    t.write.turn(t.suite, derived(t.suite.hash(), t.write.secret, "traffic upd", []))
+    t.answered = true
 }
 
 fn Newer.close(move o: Newer) needs { Outside } {
-    let Newer { wire, read, write, over, .. } = move o
-    if !over {
+    let Newer { tube, tls } = move o
+    if !tls.over {
         let tx = std.bytes.Bytes.new()
-        write.keys.seal(.Alert, [1, 0], mut tx)
-        wire.queue_write(tx.view_of())
-        let _ = wire.drain()
+        tls.write.keys.seal(.Alert, [1, 0], mut tx)
+        tube.queue_write(tx.view_of())
+        let _ = tube.drain()
     }
-    read.wipe()
-    write.wipe()
-    wire.close()
+    tls.wipe()
+    tube.close()
 }

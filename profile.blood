@@ -47,6 +47,8 @@ pub struct Profile {
     caret: Option<bool> = .None
     /// `settings.blood`
     lists_places: bool = true
+    /// `proxies.blood`
+    proxies: ProxyConfig = ProxyConfig {}
 }
 
 /// An address in the history.
@@ -111,6 +113,7 @@ fn Profile.open(name: str, private_of: str) -> Profile needs { std.sys.Fs, std.s
     p.nights = nights_in(p.own)
     p.small_links = small_links_in(p.own)
     p.lists_places = lists_places_in(p.own)
+    p.proxies = proxies_in(p.own)
     p.quiet = quiet_in(p.own)
     if p.own != "" { p.caret = match (std.sys.Fs.read_text("${p.own}/caret") ?? "").trim() { "on" => .Some(true), "off" => .Some(false), _ => .None } }
     if name == "" { return p }

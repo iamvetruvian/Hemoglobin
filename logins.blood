@@ -267,15 +267,15 @@ fn Browser.open_vault(mut b: Browser) -> bool needs { Machine } {
 }
 
 /// The first byte says where the key is.
-priv const BESIDE: u8 = 0
-priv const IN_KEYRING: u8 = 1
+const BESIDE: u8 = 0
+const IN_KEYRING: u8 = 1
 
 priv fn Browser.want_key(mut b: Browser) {
     b.vault.is_waiting = true
     b.ask_keyring()
 }
 
-priv fn vault_key(bytes: [u8]) -> Option<[u8; 32]> {
+fn vault_key(bytes: [u8]) -> Option<[u8; 32]> {
     if bytes.len() != 32 { return .None }
     let key: [u8; 32] = [0; 32]
     for i in 0..32 { key[i] = bytes[i] }
@@ -311,8 +311,9 @@ priv fn Browser.unseal(mut b: Browser, file: [u8]) {
 /// The window has the key from the keyring, a new one if there was none, or nothing: there is no keyring, or the user keeps it closed.
 pub fn Browser.give_key(mut b: Browser, bytes: [u8]) needs { Machine } {
     let key = vault_key(bytes)
-    // It may be for the passkeys alone.
+    // It may be for the passkeys or proxy secrets alone.
     if std.mem.replace(mut b.vault.is_waiting, false) { b.give_vault(key) }
+    b.give_proxy_key(key)
     b.hear_of_keyring(key)
     b.offer_logins()
 }
@@ -341,7 +342,7 @@ fn Browser.hand_key(mut b: Browser, program: str) needs { Machine } {
 }
 
 /// A key for a desktop without a keyring. It keeps others from what they find in a copy of the file alone.
-priv fn Browser.key_beside(b: Browser) -> Option<[u8; 32]> needs { Machine } {
+fn Browser.key_beside(b: Browser) -> Option<[u8; 32]> needs { Machine } {
     let path = "${b.profile.own}/logins.key"
     let old = vault_key(std.sys.Fs.read(path) ?? [])
     if old.is_some() { return old }

@@ -8,7 +8,12 @@ namespace hemo.net
 
 /// A connection that is open.
 struct Older {
-    wire: tls.io.Wire
+    tube: Tube
+    tls: Tls12
+}
+
+/// Wire-independent TLS 1.2 record and key state so it can ride on a raw socket or inside an HTTPS proxy tunnel.
+struct Tls12 {
     keys: Keys
     /// What arrived and isn't a whole record yet.
     rx: std.bytes.Bytes
@@ -673,23 +678,28 @@ fn Half.open(mut h: Half, kind: u8, body: [u8], mut out: std.bytes.Bytes) fails 
 // --- On the wire --------------------------------------------------------------------------------
 
 /// Sends what is in `tx`, and hands over what the server says until `hear` answers that this was all of the handshake.
-fn Net.greet(n: Net, mut h: Hand, mut wire: tls.io.Wire, host: str, until: u64, mut tx: std.bytes.Bytes, hear: |tls.TrustStore, [u8], mut std.bytes.Bytes| -> Result<bool, Error>)
+fn Net.greet_tube(n: Net, mut h: Hand, mut tube: Tube, host: str, until: u64, mut tx: std.bytes.Bytes, hear: |tls.TrustStore, [u8], mut std.bytes.Bytes| -> Result<bool, Error>)
     needs { Outside } fails { Error } {
     let rx = std.bytes.Bytes.new()
     let roots = n.roots_for(host)?
     let r: Result<(), Error> = try {
         let done = false
         loop {
-            wire.queue_write(tx.view_of())
+            h.check(n)?
+            tube.queue_write(tx.view_of())
             tx.clear()
-            let sent = wire.drain() catch { e => fail Error.Failed("Could not connect to $host: ${tls_error(e)}") }
+            let sent = tube.drain() catch { e => fail Error.Failed("Could not connect to $host: ${tls_error(e)}") }
             if sent && done { break }
-            let want: std.sys.InterestFlag = if sent { .Readable } else { .Writable }
-            if !h.wait_ready(n, wire.borrow(), want, until)? { fail Error.Failed("Could not connect to $host: it doesn't finish the handshake") }
-            if !sent { continue }
-            match wire.receive() {
-                .Moved { .. } => wire.take_read(mut rx)
-                .Blocked => continue
+            if !sent {
+                if !tube.wait_ready(n, mut h, .Writable, until)? { fail Error.Failed("Could not connect to $host: it doesn't finish the handshake") }
+                continue
+            }
+            match tube.read_into(mut rx)? {
+                .Moved { .. } => {}
+                .Blocked => {
+                    if !tube.wait_ready(n, mut h, .Readable, until)? { fail Error.Failed("Could not connect to $host: it doesn't finish the handshake") }
+                    continue
+                }
                 .Ended => fail Error.Failed("Could not connect to $host: it closed the connection")
                 .Failed { error } => fail Error.Failed("Could not connect to $host: ${tls_error(error)}")
             }
@@ -699,9 +709,9 @@ fn Net.greet(n: Net, mut h: Hand, mut wire: tls.io.Wire, host: str, until: u64, 
                 .Ok(over) => done = over
                 .Err(.Failed(why)) => {
                     if !tx.is_empty() {
-                        wire.queue_write(tx.view_of())
+                        tube.queue_write(tx.view_of())
                         tx.clear()
-                        let _ = wire.drain()
+                        let _ = tube.drain()
                     }
                     fail Error.Failed("Could not connect to $host: $why")
                 }
@@ -713,84 +723,81 @@ fn Net.greet(n: Net, mut h: Hand, mut wire: tls.io.Wire, host: str, until: u64, 
     r?
 }
 
-fn Older.borrow(o: Older) -> std.os.BorrowedFd from { o } { o.wire.borrow() }
-
-/// Sends some of `bytes`, and answers how many it took.
-fn Older.write(mut o: Older, bytes: [u8]) -> u64 {
-    if o.over || o.wire.wants_write() { return 0 }
-    let tx = std.bytes.Bytes.new()
+fn Tls12.seal_into(mut t: Tls12, bytes: [u8], mut tx: std.bytes.Bytes) -> u64 {
     let at: u64 = 0
     while at < bytes.len {
         let end = std.num.min(bytes.len, at + MAX_TEXT)
-        o.keys.write.seal(DATA, bytes[at..end], mut tx)
+        t.keys.write.seal(DATA, bytes[at..end], mut tx)
         at = end
     }
-    o.wire.queue_write(tx.view_of())
     at
 }
 
-/// Sends a fatal alert (or a warning close_notify) with the current write keys and stops writing.
-fn Older.alarm(mut o: Older, level: u8, desc: u8) needs { std.sys.Net } {
-    if o.over { return }
-    let tx = std.bytes.Bytes.new()
-    o.keys.write.seal(ALERT, [level, desc], mut tx)
-    o.wire.queue_write(tx.view_of())
-    let _ = o.wire.drain()
-    o.over = true
+/// Sends a fatal alert (or a warning close_notify) into `tx` with the current write keys and stops writing.
+fn Tls12.alarm(mut t: Tls12, level: u8, desc: u8, mut tx: std.bytes.Bytes) {
+    if t.over { return }
+    t.keys.write.seal(ALERT, [level, desc], mut tx)
+    t.over = true
 }
 
-/// Adds what the server sent to `out`.
-fn Older.read(mut o: Older, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
-    let before = out.len()
-    while !o.over {
-        loop {
-            let head: Result<Option<(u8, u64)>, Fault> = try record_in(o.rx, true, MAX_CIPHER)
-            let item = match head {
-                .Ok(x) => x,
-                .Err(f) => {
-                    if f.desc != NO_ALERT { o.alarm(2, f.desc) }
-                    fail f.why
-                }
+priv fn Tls12.drain_records(mut t: Tls12, wants_write: bool, mut out: std.bytes.Bytes, mut tx: std.bytes.Bytes) fails { Error } {
+    while !t.over {
+        let head: Result<Option<(u8, u64)>, Fault> = try record_in(t.rx, true, MAX_CIPHER)
+        let item = match head {
+            .Ok(x) => x,
+            .Err(f) => {
+                if f.desc != NO_ALERT { t.alarm(2, f.desc, mut tx) }
+                fail f.why
             }
-            let .Some((kind, end)) = item else { break }
-            let body = o.rx.view_range(5, end).to_vec()
-            o.rx.consume(end)
-            let step: Result<(), Fault> = try {
-                if kind == DATA {
-                    o.keys.read.open(kind, body, mut out)?
-                } else {
-                    let text = std.bytes.Bytes.new()
-                    o.keys.read.open(kind, body, mut text)?
-                    match kind {
-                        // `close_notify`: that was all. Say the same before going.
-                        ALERT if text.len() == 2 && text.view_of()[1] == 0 => o.alarm(1, 0)
-                        ALERT => check_alert(text.view_of(), false)?
-                        // It wants to start over. We never do, and most servers go on without.
-                        HANDSHAKE if std.bytes.eq(text.view_of(), [0, 0, 0, 0]) => {
-                            // One that asks again before it heard that could fill our memory.
-                            if !o.wire.wants_write() {
-                                let tx = std.bytes.Bytes.new()
-                                o.keys.write.seal(ALERT, [1, 100], mut tx)
-                                o.wire.queue_write(tx.view_of())
-                            }
-                        }
-                        _ => fail fault(A_UNEXPECTED, "a record of kind $kind")
-                    }
-                }
-            }
-            match step {
-                .Ok(_) => {}
-                .Err(f) => {
-                    if f.desc != NO_ALERT { o.alarm(2, f.desc) } else { o.over = true }
-                    fail f.why
-                }
-            }
-            if o.over { break }
         }
+        let .Some((kind, end)) = item else { break }
+        let body = t.rx.view_range(5, end).to_vec()
+        t.rx.consume(end)
+        let step: Result<(), Fault> = try {
+            if kind == DATA {
+                t.keys.read.open(kind, body, mut out)?
+            } else {
+                let text = std.bytes.Bytes.new()
+                t.keys.read.open(kind, body, mut text)?
+                match kind {
+                    // `close_notify`: that was all. Say the same before going.
+                    ALERT if text.len() == 2 && text.view_of()[1] == 0 => t.alarm(1, 0, mut tx)
+                    ALERT => check_alert(text.view_of(), false)?
+                    // It wants to start over. We never do, and most servers go on without.
+                    HANDSHAKE if std.bytes.eq(text.view_of(), [0, 0, 0, 0]) => {
+                        // One that asks again before it heard that could fill our memory.
+                        if !wants_write && tx.is_empty() {
+                            t.keys.write.seal(ALERT, [1, 100], mut tx)
+                        }
+                    }
+                    _ => fail fault(A_UNEXPECTED, "a record of kind $kind")
+                }
+            }
+        }
+        match step {
+            .Ok(_) => {}
+            .Err(f) => {
+                if f.desc != NO_ALERT { t.alarm(2, f.desc, mut tx) } else { t.over = true }
+                fail f.why
+            }
+        }
+    }
+}
+
+fn Tls12.read_from_wire(mut t: Tls12, mut wire: tls.io.Wire, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
+    let before = out.len()
+    while !t.over {
+        let tx = std.bytes.Bytes.new()
+        let r = try t.drain_records(wire.wants_write(), mut out, mut tx)
+        if !tx.is_empty() {
+            wire.queue_write(tx.view_of())
+            if t.over { let _ = wire.drain() }
+        }
+        r?
         if out.len() > before { return .Moved { n: out.len() - before } }
-        if o.over { break }
-        match o.wire.receive() {
-            .Moved { .. } => o.wire.take_read(mut o.rx)
+        if t.over { break }
+        match wire.receive() {
+            .Moved { .. } => wire.take_read(mut t.rx)
             // Without a last word something may be missing.
             .Ended => return .Failed { error: tls.Error.Truncated { at: .Connected } }
             other => return other
@@ -799,14 +806,55 @@ fn Older.read(mut o: Older, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Out
     .Ended
 }
 
-fn Older.close(move o: Older) needs { Outside } {
-    let Older { wire, keys, over, .. } = move o
-    if !over {
+fn Tls12.read_from_tube(mut t: Tls12, mut tube: Tube, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
+    let before = out.len()
+    while !t.over {
         let tx = std.bytes.Bytes.new()
-        keys.write.seal(ALERT, [1, 0], mut tx)
-        wire.queue_write(tx.view_of())
-        let _ = wire.drain()
+        let r = try t.drain_records(tube.wants_write(), mut out, mut tx)
+        if !tx.is_empty() {
+            tube.queue_write(tx.view_of())
+            if t.over { let _ = tube.drain() }
+        }
+        r?
+        if out.len() > before { return .Moved { n: out.len() - before } }
+        if t.over { break }
+        match tube.read_into(mut t.rx)? {
+            .Moved { .. } => {}
+            // Without a last word something may be missing.
+            .Ended => return .Failed { error: tls.Error.Truncated { at: .Connected } }
+            other => return other
+        }
     }
+    .Ended
+}
+
+fn Tls12.wipe(move t: Tls12) {
+    let Tls12 { keys, .. } = move t
     keys.wipe()
-    wire.close()
+}
+
+/// Sends some of `bytes`, and answers how many it took.
+fn Older.write(mut o: Older, bytes: [u8]) -> u64 {
+    if o.tls.over || o.tube.wants_write() { return 0 }
+    let tx = std.bytes.Bytes.new()
+    let at = o.tls.seal_into(bytes, mut tx)
+    o.tube.queue_write(tx.view_of())
+    at
+}
+
+/// Adds what the server sent to `out`.
+fn Older.read(mut o: Older, mut out: std.bytes.Bytes) -> tls.io.Flow needs { Outside } fails { Error } {
+    o.tls.read_from_tube(mut o.tube, mut out)?
+}
+
+fn Older.close(move o: Older) needs { Outside } {
+    let Older { tube, tls } = move o
+    if !tls.over {
+        let tx = std.bytes.Bytes.new()
+        tls.keys.write.seal(ALERT, [1, 0], mut tx)
+        tube.queue_write(tx.view_of())
+        let _ = tube.drain()
+    }
+    tls.wipe()
+    tube.close()
 }

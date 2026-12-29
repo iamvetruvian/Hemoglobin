@@ -5,7 +5,7 @@ priv fn lay(net: Net, site: str) needs { Outside, std.tasks.Tasks } {
     let u = at("$site/")
     let begun = std.sys.Net.connect_start(std.sys.SocketAddr.localhost(u.port ?? 0)) ?? return
     let fd = match move begun { .Connected { fd } => fd, .InProgress { fd } => fd }
-    net.lay_trunk(Conn { line: .Plain(tls.io.Wire.new(move fd)), to: net.destination(u), space: .Local }, u.authority(), 0)
+    net.lay_trunk(Conn { line: .Plain(.Raw(tls.io.Wire.new(move fd))), to: net.destination(u), space: .Local }, u.authority(), 0)
     while !std.sync.Shared.with_mutex(net.state, { mut s => s.trunks.view_linear().all({ t => t.is_carried() }) }) { std.tasks.sleep(std.time.millis(1)) ?? () }
 }
 

@@ -35,6 +35,11 @@ pub struct Download {
     pub had: u64 = 0
     /// How much of `got` isn't on the disk yet.
     waits: u64 = 0
+    /// Monotonic timestamps (ns), byte count at last EWMA sample, and smoothed bytes/sec.
+    started_ns: u64 = 0
+    last_ns: u64 = 0
+    last_got: u64 = 0
+    speed: f64 = 0.0
 }
 
 /// How many bytes of those that are on their way to the user are there, and of how many, or of 0 where a server doesn't say how many it has.
@@ -50,6 +55,7 @@ pub fn how_far(all: [Download]) -> (u64, u64) {
 }
 
 const MAX_DOWNLOADS: u64 = 1000
+const DOWNLOADS_FILE: str = "downloads"
 
 /// What the error of a download says that the user stopped.
 priv const STOPPED: str = "it was stopped"
@@ -69,6 +75,44 @@ pub fn Download.seconds(d: Download) -> u64 needs { std.sys.Clock } { std.num.ma
 
 /// Where it grows until it is complete.
 pub fn Download.part(d: Download) -> str { part_of(d.path) }
+
+/// Updates the EWMA transfer rate (alpha = 0.3) once at least 250 ms have elapsed.
+fn Download.note_bytes(mut d: Download, now: u64) {
+    if d.started_ns == 0 {
+        d.started_ns = now
+        d.last_ns = now
+        d.last_got = d.got
+        return
+    }
+    let dt = now.saturating_sub(d.last_ns)
+    if dt < 250_000_000 { return }
+    let inst = d.got.saturating_sub(d.last_got).to_f64() * 1_000_000_000.0 / dt.to_f64()
+    d.speed = if d.speed <= 0.0 { inst } else { 0.3 * inst + 0.7 * d.speed }
+    d.last_ns = now
+    d.last_got = d.got
+}
+
+/// Smoothed transfer rate in bytes/sec, decaying to 0 after 2-5 s without new bytes.
+pub fn Download.speed_bps(d: Download, now: u64) -> u64 {
+    if !d.is_running() || d.started_ns == 0 { return 0 }
+    let idle = now.saturating_sub(d.last_ns)
+    if idle >= 5_000_000_000 { return 0 }
+    let base = if d.speed > 0.0 { d.speed } else {
+        let elapsed = now.saturating_sub(d.started_ns)
+        if elapsed == 0 { 0.0 } else { d.got.saturating_sub(d.had).to_f64() * 1_000_000_000.0 / elapsed.to_f64() }
+    }
+    let scaled = if idle > 2_000_000_000 { base * (5_000_000_000 - idle).to_f64() / 3_000_000_000.0 } else { base }
+    if scaled <= 0.0 { 0 } else { std.num.min(scaled, 1.0e15).to_u64() }
+}
+
+/// Estimated seconds remaining at the current smoothed speed.
+pub fn Download.eta_seconds(d: Download, now: u64) -> Option<u64> {
+    let total = d.size?
+    let rate = d.speed_bps(now)
+    if !d.is_running() || rate == 0 { return .None }
+    let left = total.saturating_sub(d.got)
+    if left == 0 { .Some(0) } else { .Some(left / rate + (if left % rate != 0 { 1 } else { 0 })) }
+}
 
 /// What the file is called, or will be.
 pub fn Download.title(d: Download) -> str {
@@ -96,7 +140,8 @@ fn Browser.fetch_file(mut b: Browser, tab: u32, from: Option<u32>, name: str, mo
         n.body = move data
         n.lent = move lent
     }
-    b.add_download(Download { url: n.url.clone(), path: "", name: name.clone(), number, tab, agent: b.gets_files(tab), id: number, by: from ?? 0, is_inside, again, begun: wall_seconds() })
+    let now = std.sys.Clock.now()
+    b.add_download(Download { url: n.url.clone(), path: "", name: name.clone(), number, tab, agent: b.gets_files(tab), id: number, by: from ?? 0, is_inside, again, begun: wall_seconds(), started_ns: now, last_ns: now, last_got: 0 })
     b.net.navigate(number, from, move n, b.who_at(from ?? 0), is_inside)
     b.tell_downloads()
 }
@@ -176,7 +221,26 @@ priv fn Browser.fetch_rest(mut b: Browser, k: u64) needs { Machine } {
     let number = b.take_number()
     let extras: Vec<(str, str)> = if d.mark == "" { [] } else { [("range", "bytes=${d.got}-"), ("if-range", d.mark.clone())] }
     b.net.navigate(number, .None, n.clone(), net.Who { extras, fresh: true, ..b.who_at(0) }, d.is_inside)
-    b.downloads.push(Download { number, error: "", begun: wall_seconds(), had: d.got, ..d.clone() })
+    let now = std.sys.Clock.now()
+    b.downloads.push(Download { number, error: "", begun: wall_seconds(), had: d.got, started_ns: now, last_ns: now, last_got: d.got, speed: 0.0, ..d.clone() })
+    b.tell_downloads()
+}
+
+/// Shows the downloads page in the tab of this window that has it, in place of an empty one, or in a new one.
+pub fn Browser.show_downloads(mut b: Browser, window: u32) needs { Machine } {
+    let i = b.tabs.find_index({ t => t.window == window && t.is_downloads() }) ?? b.tabs.find_index({ t => t.id == b.active_in(window) && t.is_fresh() }) ?? b.tabs.len()
+    let id = if i < b.tabs.len() { b.tabs[i].id } else { b.open_tab("about:blank", true, 0, 0, window) }
+    b.select(id)
+    if b.tab(id) is .Some(t) { b.tabs[t].has_downloads = true }
+    b.news.push(.Tabs)
+}
+
+/// Removes one finished or failed user download from the list, keeping its finished file.
+pub fn Browser.remove_download(mut b: Browser, id: u32) needs { std.sys.Fs } {
+    let k = b.downloads.find_index({ d => d.id == id && d.is_users() && !d.is_running() }) ?? return
+    if b.downloads[k].can_go_on() { b.remove_files(b.downloads[k]) }
+    let _ = b.downloads.try_remove(k)
+    b.save_downloads()
     b.tell_downloads()
 }
 
@@ -184,7 +248,74 @@ priv fn Browser.fetch_rest(mut b: Browser, k: u64) needs { Machine } {
 pub fn Browser.forget_downloads(mut b: Browser, since: i64 = 0) needs { std.sys.Fs } {
     for d in b.downloads { if d.agent == 0 && d.begun >= since && d.can_go_on() { b.remove_files(d) } }
     b.downloads.retain({ d => d.agent != 0 || d.is_running() || d.begun < since })
+    b.save_downloads()
     b.tell_downloads()
+}
+
+/// Reads persisted completed/failed user downloads from `${folder}/downloads`.
+fn downloads_in(folder: str) -> Vec<Download> needs { std.sys.Fs } {
+    if folder == "" { return [] }
+    let text = std.sys.Fs.read_text("$folder/$DOWNLOADS_FILE") ?? return []
+    parse_downloads(text)
+}
+
+fn parse_downloads(text: str) -> Vec<Download> {
+    let out: Vec<Download> = []
+    let root = std.json.Value.parse(text) ?? return out
+    let .Some(list) = root.get_view("downloads") else { return out }
+    let count = std.num.min(list.len(), MAX_DOWNLOADS)
+    for i in 0..count {
+        let .Some(item) = list.at_view(i) else { continue }
+        let id_u64 = ju64(item, "id", 0)
+        if id_u64 == 0 || id_u64 > std.u32.MAX.to_u64() { continue }
+        let id = id_u64.to_u32()
+        if out.any({ d => d.id == id }) { continue }
+        let url = cut(jstr(item, "url"), 4096)
+        let path = cut(jstr(item, "path"), 4096)
+        if path == "" && url == "" { continue }
+        let done = jbool(item, "done", false)
+        let error = cut(jstr(item, "error"), 512)
+        if !done && error == "" { continue }
+        let size: Option<u64> = if item.get_view("size") is .Some(sv) { sv.as_u64() } else { .None }
+        let begun: i64 = if item.get_view("begun") is .Some(bv) { bv.as_i64() ?? 0 } else { 0 }
+        let again: Option<page.Navigation> = if error != "" && (url.starts_with("http://") || url.starts_with("https://")) { .Some(typed(url)) } else { .None }
+        out.push(Download {
+            url,
+            path,
+            got: ju64(item, "got", 0),
+            size,
+            done,
+            error,
+            id,
+            number: 0,
+            tab: 0,
+            agent: 0,
+            name: cut(jstr(item, "name"), 512),
+            again,
+            begun,
+            mark: cut(jstr(item, "mark"), 512),
+            had: ju64(item, "had", 0),
+        })
+    }
+    out
+}
+
+/// Serializes completed and failed user downloads as versioned JSON.
+fn downloads_json(all: [Download]) -> str {
+    let rows: Vec<str> = []
+    for d in all {
+        if !d.is_users() || d.is_running() { continue }
+        let size = if d.size is .Some(n) { "$n" } else { "null" }
+        rows.push("{\"id\":${d.id},\"url\":${jquote(d.url)},\"path\":${jquote(d.path)},\"name\":${jquote(d.name)},\"got\":${d.got},\"size\":$size,\"done\":${d.done},\"error\":${jquote(d.error)},\"begun\":${d.begun},\"mark\":${jquote(d.mark)},\"had\":${d.had}}")
+    }
+    "{\"version\":1,\"downloads\":[${std.text.join(rows, ",")}]}\n"
+}
+
+priv fn Browser.save_downloads(mut b: Browser) needs { std.sys.Fs } {
+    if b.profile.folder == "" || !b.options.window || b.is_driven { return }
+    if (try std.sys.Fs.write_atomic("${b.profile.folder}/$DOWNLOADS_FILE", std.bytes.of_str(downloads_json(b.downloads)))) is .Err(e) {
+        b.news.push(.Notice("Download history could not be saved: ${e.kind.message()}"))
+    }
 }
 
 /// An agent is gone. What was on its way for it stops, and the files that it got stay.
@@ -288,8 +419,12 @@ fn Browser.begin_download(mut b: Browser, tab: u32, number: u32, h: page.Head, s
     let mark = if size.is_none() || header(h, "accept-ranges") != "bytes" { "" } else if tag.starts_with("\"") { tag } else { header(h, "last-modified") }
     let agent = b.gets_files(tab)
     let is_inside = b.net.is_among_others(number) || b.downloads.any({ d => d.number == number && d.is_inside })
+    let now = std.sys.Clock.now()
+    let (started_ns, last_ns, last_got, speed): (u64, u64, u64, f64) = if b.downloads.find_index({ d => d.number == number }) is .Some(p) {
+        (b.downloads[p].started_ns, b.downloads[p].last_ns, b.downloads[p].last_got, b.downloads[p].speed)
+    } else { (now, now, 0u64, 0.0f64) }
     b.downloads.retain({ d => d.number != number })
-    b.add_download(Download { url: h.url.clone(), path: path.clone(), name: name.clone(), size, number, tab, agent, id: number, by, way, is_inside, again: again.clone(), begun: wall_seconds(), mark })
+    b.add_download(Download { url: h.url.clone(), path: path.clone(), name: name.clone(), size, number, tab, agent, id: number, by, way, is_inside, again: again.clone(), begun: wall_seconds(), mark, started_ns, last_ns, last_got, speed })
     b.tell_of_file(agent, "Downloading ${b.downloads[b.downloads.len() - 1].title()}")
     b.tell_downloads()
     // The page is still there, and its scripts count on it.
@@ -312,6 +447,8 @@ fn Browser.hear_download(mut b: Browser, number: u32, move m: page.In) needs { M
                 if b.downloads[k].mark != "" && h.status == 206 && header(h, "content-range").starts_with("bytes $got-") { return }
                 b.downloads[k].got = 0
                 b.downloads[k].had = 0
+                b.downloads[k].last_got = 0
+                b.downloads[k].speed = 0.0
                 b.downloads[k].size = try std.num.parse_u64(header(h, "content-length"))
                 b.downloads[k].mark = ""
                 return
@@ -322,6 +459,7 @@ fn Browser.hear_download(mut b: Browser, number: u32, move m: page.In) needs { M
             let (id, path, at) = (b.downloads[k].id, b.downloads[k].path.clone(), b.downloads[k].got)
             b.downloads[k].got += data.len()
             b.downloads[k].waits += data.len()
+            b.downloads[k].note_bytes(std.sys.Clock.now())
             if b.downloads[k].waits > MOST_IN_LINE { b.net.hold(number, true) }
             let _ = b.writer.jobs.send(.More { id, path, at, data: move data, done, from: if done { source_of(b, b.downloads[k].url) } else { "" } })
             b.tell_downloads()
@@ -350,6 +488,7 @@ priv fn Browser.end_download(mut b: Browser, k: u64, error: str) needs { Machine
     let (title, agent) = (b.downloads[k].title(), b.downloads[k].agent)
     if error == "" && agent == 0 { b.news.push(.Saved(path)) }
     if error == "" { b.tell_of_file(agent, "Saved $title") } else if error != STOPPED { b.tell_of_file(agent, "$title didn't come: $error") }
+    if agent == 0 { b.save_downloads() }
     b.tell_downloads()
     let tab = b.downloads[k].tab
     if b.runs_wait(tab) { b.stay(tab, text, error != "") } else if b.tab(tab) is .Some(t) { b.tabs[t].note(text) }
@@ -379,9 +518,11 @@ pub fn Browser.keep_file(mut b: Browser, tab: u32, name: str, data: Vec<u8>, by:
     match r {
         .Ok(path) => {
             let d = Download { url: "", path, got: data.len(), size: .Some(data.len()), done: true, id, number: 0, tab, agent: b.gets_files(tab), begun: wall_seconds() }
-            if d.is_users() { b.news.push(.Saved(d.path.clone())) }
+            let is_users = d.is_users()
+            if is_users { b.news.push(.Saved(d.path.clone())) }
             let text = d.line()
             b.add_download(move d)
+            if is_users { b.save_downloads() }
             b.tell_downloads()
             text
         }
