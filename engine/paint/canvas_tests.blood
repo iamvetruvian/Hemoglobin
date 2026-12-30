@@ -434,6 +434,37 @@ test "a round light has the colours that its distance says, and only what it rea
     }
 }
 
+test "radial gradients dither smoothly without leaking alpha or breaking premultiplication" {
+    let c = Canvas.new(200, 200)
+    let ramp = Ramp { stops: [(0.0, [40.0, 30.0, 20.0, 255.0]), (1.0, [26.0, 23.0, 22.0, 0.0])], spread: .Pad }
+    c.fill_rect(box(0.0, 0.0, 200.0, 200.0), .Radial { x0: 100.0, y0: 100.0, r0: 0.0, x1: 100.0, y1: 100.0, r1: 160.0, squash: 1.0, ramp })
+    let saw_127 = false
+    let saw_128 = false
+    for y in 0..200u64 {
+        for x in 0..200u64 {
+            let p = c.bitmap.pixels[y * 200 + x]
+            let (a, r, g, b) = (p >> 24, p >> 16 & 255, p >> 8 & 255, p & 255)
+            // Monotonic dither + clamp preserves premultiplied invariants.
+            assert r <= a && g <= a && b <= a
+            let dist = hypot(x.to_f32() + 0.5 - 100.0, y.to_f32() + 0.5 - 100.0)
+            if dist > 160.0 { assert p == 0 } else {
+                let want = 255.0 * (1.0 - dist / 160.0)
+                assert (a.to_f32() - want).abs() < 1.05
+                if dist >= 79.5 && dist <= 80.5 {
+                    if a == 127 { saw_127 = true }
+                    if a == 128 { saw_128 = true }
+                }
+            }
+        }
+    }
+    assert saw_127 && saw_128
+    // Solid flat plateau stays bit-exact 255 (|dither| < 0.5).
+    let flat = Canvas.new(32, 32)
+    let solid = Ramp { stops: [(0.0, [217.0, 155.0, 38.0, 255.0]), (1.0, [217.0, 155.0, 38.0, 255.0])], spread: .Pad }
+    flat.fill_rect(box(0.0, 0.0, 32.0, 32.0), .Radial { x0: 16.0, y0: 16.0, r0: 0.0, x1: 16.0, y1: 16.0, r1: 20.0, squash: 1.0, ramp: solid })
+    for p in flat.bitmap.pixels { assert p == 0xFFD9_9B26 }
+}
+
 test "a gradient from left to right has the same colours in every row, also between round corners" {
     let ramp = Ramp { stops: [(0.0, [255.0, 0.0, 0.0, 255.0]), (0.4, [0.0, 255.0, 0.0, 255.0]), (1.0, [0.0, 0.0, 255.0, 128.0])], spread: .Pad }
     let c = Canvas.new(70, 40)

@@ -99,17 +99,34 @@ priv fn take_apart(ramp: Ramp, mut out: Vec<Slope>, early: f32 = 0.0) -> bool {
     true
 }
 
+/// 8x8 ordered Bayer thresholds in [-31.5/64, +31.5/64]. Because |d| < 0.5, exact integers
+/// 0..255 (transparent 0, solid 255, flat plateaus) stay bit-exact while fractional steps dither smoothly.
+priv const BAYER8: [[f32; 8]; 8] = [
+    [-0.4921875,  0.0078125, -0.3671875,  0.1328125, -0.4609375,  0.0390625, -0.3359375,  0.1640625],
+    [ 0.2578125, -0.2421875,  0.3828125, -0.1171875,  0.2890625, -0.2109375,  0.4140625, -0.0859375],
+    [-0.3046875,  0.1953125, -0.4296875,  0.0703125, -0.2734375,  0.2265625, -0.3984375,  0.1015625],
+    [ 0.4453125, -0.0546875,  0.3203125, -0.1796875,  0.4765625, -0.0234375,  0.3515625, -0.1484375],
+    [-0.4453125,  0.0546875, -0.3203125,  0.1796875, -0.4765625,  0.0234375, -0.3515625,  0.1484375],
+    [ 0.3046875, -0.1953125,  0.4296875, -0.0703125,  0.2734375, -0.2265625,  0.3984375, -0.1015625],
+    [-0.2578125,  0.2421875, -0.3828125,  0.1171875, -0.2890625,  0.2109375, -0.4140625,  0.0859375],
+    [ 0.4921875, -0.0078125,  0.3671875, -0.1328125,  0.4609375, -0.0390625,  0.3359375, -0.1640625],
+]
+
 /// The colours at these places.
 @inline(always)
-priv fn Slope.at(p: Slope, t: simd<f32, 8>) -> simd<u32, 8> {
+priv fn Slope.at(p: Slope, t: simd<f32, 8>, dither: simd<f32, 8>) -> simd<u32, 8> {
     let along = t - std.simd.f32x8.splat(p.from)
-    p.channel(0, along) | (p.channel(1, along) << 8) | (p.channel(2, along) << 16) | (p.channel(3, along) << 24)
+    p.channel(0, along, dither) | (p.channel(1, along, dither) << 8) | (p.channel(2, along, dither) << 16) | (p.channel(3, along, dither) << 24)
 }
 
-/// `rounded8` takes the even one of two that are as near. A little more, and it is the upper one.
+/// `rounded8` takes the even one of two that are as near. Adding the same `dither` lane to every
+/// channel and clamping monotonically to [0, 255] keeps premultiplied B, G, R <= A.
 @inline(always)
-priv fn Slope.channel(p: Slope, k: u64, along: simd<f32, 8>) -> simd<u32, 8> {
-    std.simd.u32x8.from_array(rounded8(along * std.simd.f32x8.splat(p.rise.lane(k)) + std.simd.f32x8.splat(p.color.lane(k) + 1.0e-5)))
+priv fn Slope.channel(p: Slope, k: u64, along: simd<f32, 8>, dither: simd<f32, 8>) -> simd<u32, 8> {
+    let v = (along * std.simd.f32x8.splat(p.rise.lane(k)) + std.simd.f32x8.splat(p.color.lane(k)) + dither)
+        .max(std.simd.f32x8.splat(0.0))
+        .min(std.simd.f32x8.splat(255.0))
+    std.simd.u32x8.from_array(rounded8(v))
 }
 
 /// Blue, green, red and alpha, premultiplied, up to 255.
@@ -144,6 +161,19 @@ priv fn shade(g: Gradient, slopes: [Slope], mut out: [u32], x: i32, y: i32) {
     let (u, v, far) = (m.a * from_x + m.c * from_y + m.e, m.b * from_x + m.d * from_y + m.f, m.g * from_x + m.h * from_y + m.i)
     let (zero, one) = (std.simd.f32x8.splat(0.0), std.simd.f32x8.splat(1.0))
     let steps = std.simd.f32x8.from_array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0])
+    // Linear gradients keep exact nearest-colour rounding (and single-row caching).
+    // Round, Radial, and Conic gradients preload one 8x8 Bayer row per scanline (period 8 matches `i += 8`).
+    let dither = match g.kind {
+        .Linear => std.simd.f32x8.splat(1.0e-5)
+        _ => {
+            let row = BAYER8[(y & 7).to_u64()]
+            let s = x & 7
+            std.simd.f32x8.from_array([
+                row[((s + 0) & 7).to_u64()], row[((s + 1) & 7).to_u64()], row[((s + 2) & 7).to_u64()], row[((s + 3) & 7).to_u64()],
+                row[((s + 4) & 7).to_u64()], row[((s + 5) & 7).to_u64()], row[((s + 6) & 7).to_u64()], row[((s + 7) & 7).to_u64()],
+            ])
+        }
+    }
     // The slope that the last pixels are in.
     let j: u64 = 0
     let i: u64 = 0
@@ -213,10 +243,10 @@ priv fn shade(g: Gradient, slopes: [Slope], mut out: [u32], x: i32, y: i32) {
             while slopes[j].from > least { j -= 1 }
             while slopes[j].to <= least { j += 1 }
         }
-        let color = slopes[j].at(t)
+        let color = slopes[j].at(t, dither)
         while slopes[j].to <= most {
             j += 1
-            color = std.simd.u32x8.select(t >= std.simd.f32x8.splat(slopes[j].from), slopes[j].at(t), color)
+            color = std.simd.u32x8.select(t >= std.simd.f32x8.splat(slopes[j].from), slopes[j].at(t, dither), color)
         }
         std.simd.u32x8.select(shown, color, std.simd.u32x8.splat(0)).store_slice(mut out, i)
         i += 8
