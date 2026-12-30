@@ -27,6 +27,8 @@ pub enum Brush {
     Radial { x0: f32, y0: f32, r0: f32, x1: f32, y1: f32, r1: f32, squash: f32, ramp: Ramp }
     /// Clockwise around a point from `angle`, in radians, where 0 points up.
     Conic { x: f32, y: f32, angle: f32, ramp: Ramp }
+    /// Bottom-emerging vertical-column height-field glow inside `(x, y, w, h)`.
+    Curtain { x: f32, y: f32, w: f32, h: f32, mid: f32, edge: f32, curve: f32, ramp: Ramp }
     /// Takes away what is there. Not for paper.
     Nothing
 }
@@ -40,14 +42,25 @@ pub struct Ramp {
 @derive(Copy, Eq)
 pub enum Spread { Pad, Repeat, Reflect }
 
-/// Where it has any colour, if that ends somewhere: a round light around a point.
+/// Where it has any colour, if that ends somewhere: a round light around a point, or a bottom-emerging curtain.
 pub fn Brush.reach(b: Brush) -> Option<Rect> {
-    let .Radial { x0, y0, r0, x1, y1, r1, squash, ramp } = b else { return .None }
-    let last = ramp.stops.len()
-    while last > 0 && ramp.stops[last - 1].1[3] == 0.0 { last -= 1 }
-    if last == ramp.stops.len() || ramp.spread != .Pad || (x0, y0) != (x1, y1) || !(r1 > r0) { return .None }
-    let r = r0 + (r1 - r0) * ramp.stops[last].0
-    .Some(Rect { x: x1 - r, y: y1 - r * squash, w: 2.0 * r, h: 2.0 * r * squash })
+    match b {
+        .Radial { x0, y0, r0, x1, y1, r1, squash, ramp } => {
+            let last = ramp.stops.len()
+            while last > 0 && ramp.stops[last - 1].1[3] == 0.0 { last -= 1 }
+            if last == ramp.stops.len() || ramp.spread != .Pad || (x0, y0) != (x1, y1) || !(r1 > r0) { return .None }
+            let r = r0 + (r1 - r0) * ramp.stops[last].0
+            .Some(Rect { x: x1 - r, y: y1 - r * squash, w: 2.0 * r, h: 2.0 * r * squash })
+        }
+        .Curtain { x, y, w, h, mid, edge, ramp, .. } => {
+            let last = ramp.stops.len()
+            while last > 0 && ramp.stops[last - 1].1[3] == 0.0 { last -= 1 }
+            if last == ramp.stops.len() || ramp.spread != .Pad || !(w > 0.0 && h > 0.0) { return .None }
+            let reach_h = h * mid.max(edge).max(0.0).min(1.0) * ramp.stops[last].0.clamp(0.0, 1.0)
+            .Some(Rect { x, y: y + h - reach_h, w, h: reach_h })
+        }
+        _ => .None
+    }
 }
 
 /// Pixels: red, green, blue and alpha, premultiplied, as `0xAARRGGBB`.

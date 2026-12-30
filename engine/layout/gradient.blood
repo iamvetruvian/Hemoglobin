@@ -54,6 +54,14 @@ priv fn gradient_brush(c: css.Css, g: css.Gradient, r: Area) -> paint.Brush {
                 ramp: paint.Ramp { stops: cut_stops(stops, 0.0, 1.0), spread: .Pad },
             }
         }
+        .Curtain { mid, edge, curve } => {
+            let stops = gradient_stops(c, g, (h * mid.max(edge)).max(1.0))
+            if stops.is_empty() { return .Color(css.TRANSPARENT) }
+            .Curtain {
+                x: r.left, y: r.top, w, h, mid, edge, curve,
+                ramp: paint.Ramp { stops: cut_stops(stops, 0.0, 1.0), spread: .Pad },
+            }
+        }
     }
 }
 

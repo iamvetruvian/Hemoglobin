@@ -25,29 +25,18 @@ pub const INTERFACE: str = r##"<!DOCTYPE html>
     --red: #7d5100;
     --warn: #864f00;
     --shade: rgba(60, 40, 30, 0.16);
-    --glow-edge-0: rgba(255, 202, 92, 0.96);
-    --glow-edge-1: rgba(255, 212, 120, 0.76);
-    --glow-edge-2: rgba(255, 222, 148, 0.44);
-    --glow-edge-3: rgba(252, 232, 186, 0.16);
-    --glow-edge-4: rgba(250, 234, 198, 0.04);
-    --glow-shldr-0: rgba(255, 214, 124, 0.72);
-    --glow-shldr-1: rgba(255, 222, 148, 0.50);
-    --glow-shldr-2: rgba(253, 228, 170, 0.26);
-    --glow-shldr-3: rgba(250, 234, 196, 0.08);
-    --glow-horiz-0: rgba(255, 210, 114, 0.86);
-    --glow-horiz-1: rgba(255, 220, 144, 0.62);
-    --glow-horiz-2: rgba(253, 228, 172, 0.32);
-    --glow-horiz-3: rgba(250, 234, 198, 0.10);
-    --glow-rim-0: rgba(255, 194, 72, 0.56);
+    --glow-core-0: rgba(255, 204, 96, 0.94);
+    --glow-core-1: rgba(255, 214, 124, 0.74);
+    --glow-core-2: rgba(255, 224, 152, 0.42);
+    --glow-core-3: rgba(252, 232, 188, 0.14);
+    --glow-core-4: rgba(250, 236, 202, 0.03);
+    --glow-rim-0: rgba(255, 192, 68, 0.56);
     --glow-rim-1: rgba(255, 214, 122, 0.34);
-    --glow-rim-2: rgba(255, 226, 160, 0.14);
-    --glow-halo-0: rgba(255, 214, 118, 0.48);
-    --glow-halo-1: rgba(255, 224, 148, 0.30);
-    --glow-halo-2: rgba(253, 232, 180, 0.14);
-    --glow-halo-3: rgba(250, 236, 202, 0.04);
-    --glow-haze-0: rgba(255, 222, 140, 0.34);
-    --glow-haze-1: rgba(254, 230, 172, 0.18);
-    --glow-haze-2: rgba(251, 236, 198, 0.06);
+    --glow-rim-2: rgba(255, 226, 160, 0.12);
+    --glow-halo-0: rgba(255, 216, 120, 0.44);
+    --glow-halo-1: rgba(255, 224, 150, 0.28);
+    --glow-halo-2: rgba(253, 232, 182, 0.12);
+    --glow-halo-3: rgba(250, 236, 204, 0.03);
     --glow-pill: rgba(244, 241, 238, 0.84);
     --face: system-ui, sans-serif;
     /* Where the page is: it begins at `--left` and `--top`, and `--end` is free at the right of it and `--edge` below. The developer tools have a part of its view,
@@ -76,29 +65,18 @@ pub const INTERFACE: str = r##"<!DOCTYPE html>
         --red: #eab338;
         --warn: #e8b45a;
         --shade: rgba(0, 0, 0, 0.55);
-        --glow-edge-0: rgba(255, 238, 184, 0.94);
-        --glow-edge-1: rgba(242, 190, 82, 0.72);
-        --glow-edge-2: rgba(206, 144, 38, 0.40);
-        --glow-edge-3: rgba(154, 96, 20, 0.15);
-        --glow-edge-4: rgba(144, 88, 18, 0.04);
-        --glow-shldr-0: rgba(246, 202, 102, 0.66);
-        --glow-shldr-1: rgba(218, 160, 50, 0.46);
-        --glow-shldr-2: rgba(178, 120, 28, 0.24);
-        --glow-shldr-3: rgba(144, 88, 18, 0.08);
-        --glow-horiz-0: rgba(236, 194, 108, 0.76);
-        --glow-horiz-1: rgba(202, 152, 62, 0.54);
-        --glow-horiz-2: rgba(162, 112, 34, 0.28);
-        --glow-horiz-3: rgba(128, 82, 18, 0.09);
-        --glow-rim-0: rgba(255, 248, 220, 0.52);
-        --glow-rim-1: rgba(255, 226, 146, 0.34);
-        --glow-rim-2: rgba(228, 172, 62, 0.14);
-        --glow-halo-0: rgba(255, 224, 132, 0.44);
-        --glow-halo-1: rgba(234, 170, 46, 0.28);
-        --glow-halo-2: rgba(192, 126, 26, 0.12);
-        --glow-halo-3: rgba(144, 88, 18, 0.03);
-        --glow-haze-0: rgba(244, 196, 92, 0.26);
-        --glow-haze-1: rgba(214, 154, 44, 0.14);
-        --glow-haze-2: rgba(168, 108, 22, 0.04);
+        --glow-core-0: rgba(255, 232, 164, 0.92);
+        --glow-core-1: rgba(236, 180, 72, 0.72);
+        --glow-core-2: rgba(198, 136, 34, 0.40);
+        --glow-core-3: rgba(150, 94, 20, 0.14);
+        --glow-core-4: rgba(132, 80, 16, 0.03);
+        --glow-rim-0: rgba(255, 248, 220, 0.56);
+        --glow-rim-1: rgba(255, 228, 148, 0.34);
+        --glow-rim-2: rgba(226, 170, 60, 0.12);
+        --glow-halo-0: rgba(255, 222, 128, 0.42);
+        --glow-halo-1: rgba(232, 168, 44, 0.26);
+        --glow-halo-2: rgba(188, 122, 24, 0.11);
+        --glow-halo-3: rgba(142, 86, 16, 0.03);
         --glow-pill: rgba(26, 23, 22, 0.84);
     }
 }
@@ -119,29 +97,18 @@ pub const INTERFACE: str = r##"<!DOCTYPE html>
     --red: #f2be4a;
     --warn: #f0c069;
     --shade: rgba(0, 0, 0, 0.55);
-    --glow-edge-0: rgba(248, 224, 160, 0.86);
-    --glow-edge-1: rgba(226, 172, 66, 0.64);
-    --glow-edge-2: rgba(186, 126, 30, 0.34);
-    --glow-edge-3: rgba(134, 82, 16, 0.12);
-    --glow-edge-4: rgba(122, 74, 14, 0.03);
-    --glow-shldr-0: rgba(232, 184, 86, 0.58);
-    --glow-shldr-1: rgba(198, 142, 42, 0.38);
-    --glow-shldr-2: rgba(158, 104, 22, 0.20);
-    --glow-shldr-3: rgba(124, 76, 14, 0.06);
-    --glow-horiz-0: rgba(222, 176, 92, 0.68);
-    --glow-horiz-1: rgba(186, 136, 52, 0.46);
-    --glow-horiz-2: rgba(144, 98, 28, 0.22);
-    --glow-horiz-3: rgba(112, 70, 14, 0.07);
-    --glow-rim-0: rgba(255, 240, 200, 0.44);
-    --glow-rim-1: rgba(244, 206, 124, 0.28);
-    --glow-rim-2: rgba(208, 152, 50, 0.11);
-    --glow-halo-0: rgba(242, 204, 112, 0.38);
-    --glow-halo-1: rgba(214, 152, 38, 0.24);
-    --glow-halo-2: rgba(172, 110, 20, 0.10);
-    --glow-halo-3: rgba(124, 76, 14, 0.03);
-    --glow-haze-0: rgba(228, 178, 78, 0.22);
-    --glow-haze-1: rgba(192, 134, 36, 0.11);
-    --glow-haze-2: rgba(148, 94, 18, 0.03);
+    --glow-core-0: rgba(248, 218, 144, 0.84);
+    --glow-core-1: rgba(220, 164, 60, 0.64);
+    --glow-core-2: rgba(178, 120, 26, 0.34);
+    --glow-core-3: rgba(130, 80, 16, 0.11);
+    --glow-core-4: rgba(114, 70, 12, 0.03);
+    --glow-rim-0: rgba(255, 240, 200, 0.46);
+    --glow-rim-1: rgba(242, 204, 122, 0.28);
+    --glow-rim-2: rgba(206, 150, 48, 0.10);
+    --glow-halo-0: rgba(242, 202, 110, 0.36);
+    --glow-halo-1: rgba(212, 150, 36, 0.22);
+    --glow-halo-2: rgba(168, 108, 20, 0.09);
+    --glow-halo-3: rgba(122, 74, 14, 0.02);
     --glow-pill: rgba(38, 30, 15, 0.86);
 }
 @media (prefers-contrast: more) { :root { --line: var(--ink); --soft: var(--ink); } #start::before, #start::after { display: none; } }
@@ -524,28 +491,19 @@ html:not(.away) #verge, .away #pull { display: none; }
 #start { position: fixed; inset: 0 var(--right) var(--below) 0; overflow: hidden; background: var(--bar); }
 #start > * { z-index: 1; }
 #start::before, #start::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: 0; z-index: 0;
+    content: ''; position: absolute; inset: 0; z-index: 0;
     pointer-events: none; transform-origin: 50% 100%;
 }
-/* Core bottom-emerging glow: tall tapered edge plumes, gradual shoulders, and a shallow flat middle horizon. */
+/* Core bottom-emerging vertical-column curtain glow: shallow middle, smooth rise toward edges. */
 #start::before {
-    height: 74%;
-    background-image:
-        radial-gradient(ellipse 22% 96% at 0% 100% in oklab, var(--glow-edge-0) 0%, var(--glow-edge-1) 18%, var(--glow-edge-2) 38%, var(--glow-edge-3) 60%, var(--glow-edge-4) 80%, transparent 100%),
-        radial-gradient(ellipse 22% 96% at 100% 100% in oklab, var(--glow-edge-0) 0%, var(--glow-edge-1) 18%, var(--glow-edge-2) 38%, var(--glow-edge-3) 60%, var(--glow-edge-4) 80%, transparent 100%),
-        radial-gradient(ellipse 46% 56% at 4% 102% in oklab, var(--glow-shldr-0) 0%, var(--glow-shldr-1) 24%, var(--glow-shldr-2) 52%, var(--glow-shldr-3) 76%, transparent 100%),
-        radial-gradient(ellipse 46% 56% at 96% 102% in oklab, var(--glow-shldr-0) 0%, var(--glow-shldr-1) 24%, var(--glow-shldr-2) 52%, var(--glow-shldr-3) 76%, transparent 100%),
-        radial-gradient(ellipse 500% 28% at 50% 100% in oklab, var(--glow-horiz-0) 0%, var(--glow-horiz-1) 22%, var(--glow-horiz-2) 48%, var(--glow-horiz-3) 74%, transparent 100%);
+    background-image: -odin-curtain(16% 62% 3.8 in oklab, var(--glow-core-0) 0%, var(--glow-core-1) 18%, var(--glow-core-2) 40%, var(--glow-core-3) 66%, var(--glow-core-4) 86%, transparent 100%);
     animation: glow-core 9s ease-in-out infinite alternate;
 }
-/* Optical bloom halo: hot luminous bottom rim, diffuse edge plumes, and subtle atmospheric haze. */
+/* Optical bloom halo: hot luminous bottom rim and wide atmospheric upward curtain haze. */
 #start::after {
-    height: 82%;
     background-image:
-        radial-gradient(ellipse 500% 13% at 50% 100% in oklab, var(--glow-rim-0) 0%, var(--glow-rim-1) 30%, var(--glow-rim-2) 64%, transparent 100%),
-        radial-gradient(ellipse 36% 98% at 0% 100% in oklab, var(--glow-halo-0) 0%, var(--glow-halo-1) 24%, var(--glow-halo-2) 52%, var(--glow-halo-3) 78%, transparent 100%),
-        radial-gradient(ellipse 36% 98% at 100% 100% in oklab, var(--glow-halo-0) 0%, var(--glow-halo-1) 24%, var(--glow-halo-2) 52%, var(--glow-halo-3) 78%, transparent 100%),
-        radial-gradient(ellipse 500% 38% at 50% 100% in oklab, var(--glow-haze-0) 0%, var(--glow-haze-1) 32%, var(--glow-haze-2) 68%, transparent 100%);
+        -odin-curtain(6% 18% 3.4 in oklab, var(--glow-rim-0) 0%, var(--glow-rim-1) 35%, var(--glow-rim-2) 70%, transparent 100%),
+        -odin-curtain(28% 78% 2.8 in oklab, var(--glow-halo-0) 0%, var(--glow-halo-1) 25%, var(--glow-halo-2) 54%, var(--glow-halo-3) 80%, transparent 100%);
     animation: glow-bloom 11s ease-in-out -3.5s infinite alternate;
 }
 @keyframes glow-core {

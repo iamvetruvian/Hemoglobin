@@ -709,6 +709,10 @@ priv fn Css.gradient_text(c: Css, g: Gradient) -> str {
             if angle != 0.0 { v.push("from ${degrees_text(angle)}") }
             "conic"
         }
+        .Curtain { mid, edge, curve } => {
+            v.push("${number_text(mid * 100.0)}% ${number_text(edge * 100.0)}% ${number_text(curve)}")
+            "-odin-curtain"
+        }
     }
     let at = "at ${c.length_text(place.0)} ${c.length_text(place.1)}"
     if at != "at 50% 50%" { v.push(at) }
@@ -719,7 +723,7 @@ priv fn Css.gradient_text(c: Css, g: Gradient) -> str {
         if stop.at is .Some(l) { words.push(if name == "conic" && !l.is_share() { "${number_text(l.px)}deg" } else { c.length_text(l) }) }
         parts.push(std.text.join(words, " "))
     }
-    "${if g.repeating { "repeating-" } else { "" }}$name-gradient(${std.text.join(parts, ", ")})"
+    if name == "-odin-curtain" { "-odin-curtain(${std.text.join(parts, ", ")})" } else { "${if g.repeating { "repeating-" } else { "" }}$name-gradient(${std.text.join(parts, ", ")})" }
 }
 
 priv fn Css.paint_text(c: Css, x: Paint) -> str {

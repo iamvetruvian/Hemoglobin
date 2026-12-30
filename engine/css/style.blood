@@ -640,6 +640,8 @@ pub enum GradientShape {
     LinearTo { x: i8, y: i8 }
     Radial { circle: bool, extent: RadialExtent, x: Length, y: Length }
     Conic { angle: f32, x: Length, y: Length }
+    /// Bottom-emerging vertical-column height-field glow: height rises from `mid` at center to `edge` at left/right as `|2x - 1|^curve`.
+    Curtain { mid: f32, edge: f32, curve: f32 }
 }
 
 @derive(Copy, Eq, Hash)

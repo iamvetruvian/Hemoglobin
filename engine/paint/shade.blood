@@ -33,6 +33,8 @@ priv enum GradientKind {
     Radial { dx: f32, dy: f32, r: f32, dr: f32 }
     /// Around the origin, clockwise from `start`, in turns.
     Conic { start: f32 }
+    /// Bottom-emerging vertical-column height-field in normalized box coordinates `[0, 1] x [0, 1]`.
+    Curtain { mid: f32, edge: f32, curve: f32 }
 }
 
 /// Sends every point past the last colour, for gradients without a size.
@@ -73,6 +75,12 @@ priv fn prepare(brush: Brush, m: Matrix, mut slopes: Vec<Slope>) -> Option<Gradi
             let to = Matrix { e: -x, f: -y, ..IDENTITY }
             if !take_apart(ramp, mut slopes) { return .None }
             .Some(Gradient { kind: .Conic { start: angle / std.f32.TAU }, m: to.after(back), spread: ramp.spread })
+        }
+        .Curtain { x, y, w, h, mid, edge, curve, ramp } => {
+            if !take_apart(ramp, mut slopes) { return .None }
+            if !(w > 0.0 && h > 0.0) { return .Some(Gradient { kind: .Linear, m: PAST_THE_END, spread: ramp.spread }) }
+            let to = Matrix { a: 1.0 / w, b: 0.0, c: 0.0, d: 1.0 / h, e: -x / w, f: -y / h }
+            .Some(Gradient { kind: .Curtain { mid, edge, curve }, m: to.after(back), spread: ramp.spread })
         }
         .Color(_) | .Nothing => .None
     }
@@ -224,6 +232,23 @@ priv fn shade(g: Gradient, slopes: [Slope], mut out: [u32], x: i32, y: i32) {
                 p = std.simd.f32x8.select(py > zero, std.simd.f32x8.splat(0.5) - p, p)
                 p = std.simd.f32x8.select(px < zero, one - p, p)
                 fraction8(p - std.simd.f32x8.splat(start))
+            }
+            .Curtain { mid, edge, curve } => {
+                let u = (px + px - one).abs().min(one)
+                let u2 = u * u
+                let u3 = u2 * u
+                let u4 = u3 * u
+                let u5 = u4 * u
+                let c = curve.max(2.0).min(5.0)
+                let shape = if c <= 3.0 {
+                    u2 + (u3 - u2) * std.simd.f32x8.splat(c - 2.0)
+                } else if c <= 4.0 {
+                    u3 + (u4 - u3) * std.simd.f32x8.splat(c - 3.0)
+                } else {
+                    u4 + (u5 - u4) * std.simd.f32x8.splat(c - 4.0)
+                }
+                let col_h = (std.simd.f32x8.splat(mid) + std.simd.f32x8.splat(edge - mid) * shape).max(std.simd.f32x8.splat(1.0e-5))
+                (one - py) / col_h
             }
         }
         t = match g.spread {

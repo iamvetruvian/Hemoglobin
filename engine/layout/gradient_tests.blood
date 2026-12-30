@@ -26,6 +26,10 @@ priv fn shown_gradient(shape: css.GradientShape, stops: [css.Stop], repeating: b
             out = shown(angle)
             (ramp.stops.clone(), ramp.spread)
         }
+        .Curtain { mid, edge, curve, ramp, .. } => {
+            out = "${shown(mid)} ${shown(edge)} ${shown(curve)}"
+            (ramp.stops.clone(), ramp.spread)
+        }
     }
     for s in list { out.push(" ${shown(s.0 * 100.0)}%") }
     if spread == .Repeat { out.push(" again") }
