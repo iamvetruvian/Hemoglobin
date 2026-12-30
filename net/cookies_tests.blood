@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 priv const NOW: i64 = 1_800_000_000
 

@@ -1,7 +1,7 @@
 /// The key for saved passwords, in the keyring of the desktop, which opens with the user's own password: GNOME, KDE and KeePassXC have one.
 /// For the Keychain of macOS there is `Display.ask_secret`.
 /// https://specifications.freedesktop.org/secret-service/latest/
-namespace hemo.window
+namespace odin.window
 
 /// A talk with it, one call after the other, that ends with the key.
 pub struct Keyring {
@@ -34,7 +34,7 @@ priv fn bytes_in(hex: str) -> Vec<u8> { std.enc.hex_decode_vec(hex) catch { _ =>
 
 /// Begins to ask. `read` has the key later, or this one if the keyring gets it now.
 pub fn Keyring.ask(mut k: Keyring, fresh: [u8]) needs { std.sys.Env, std.sys.Fs, std.os.Libc } {
-    k = Keyring { bus: Bus.open(std.sys.Env.var("DBUS_SESSION_BUS_ADDRESS") ?? "unix:path=${std.sys.Env.var("XDG_RUNTIME_DIR") ?? ""}/bus"), fresh: hemo.hex(fresh) }
+    k = Keyring { bus: Bus.open(std.sys.Env.var("DBUS_SESSION_BUS_ADDRESS") ?? "unix:path=${std.sys.Env.var("XDG_RUNTIME_DIR") ?? ""}/bus"), fresh: odin.hex(fresh) }
     let v = Values.new()
     v.text("type='signal',sender='$SECRETS',interface='$SECRET.Prompt'")
     let _ = k.bus.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "AddMatch", "s", v.bytes)
@@ -199,7 +199,7 @@ priv fn Keyring.go_on(mut k: Keyring) -> Option<Vec<u8>> {
     v.group()
     v.text("$SECRET.Item.Label")
     v.of("s")
-    v.text("Hemoglobin: the key for saved passwords")
+    v.text("Odin: the key for saved passwords")
     v.group()
     v.text("$SECRET.Item.Attributes")
     v.of("a{ss}")
@@ -234,7 +234,7 @@ priv fn put_name(mut v: Values) {
     let all = v.begin(8)
     v.group()
     v.text("application")
-    v.text("hemoglobin")
+    v.text("odin")
     v.end(all, 8)
 }
 

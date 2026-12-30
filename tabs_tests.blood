@@ -1,5 +1,5 @@
 /// What a person in front of a window expects of tabs, and of what a page wants from them.
-namespace hemo
+namespace odin
 
 /// The addresses of the tabs from left to right, also of those that are on their way, with a star at the one that shows.
 priv fn strip(b: Browser) -> str {

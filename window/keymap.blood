@@ -1,6 +1,6 @@
 /// Keymaps as Wayland hands them over: text in the format of the X Keyboard Extension. It is read into the same `Keymap` that an X
 /// server answers with. The compositor writes that text, whatever the user chose, so nothing in it may stop us.
-namespace hemo.window
+namespace odin.window
 
 /// What was read so far, all of it by names. Modifiers are bits: the first eight are real, and the others have names in `virtuals`.
 priv struct Reading {

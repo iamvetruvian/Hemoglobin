@@ -1,5 +1,5 @@
 /// How a page process locks itself in on macOS: `lock_in`.
-namespace hemo
+namespace odin
 
 @target(os: "macos")
 extern service Seatbelt {
@@ -18,11 +18,11 @@ extern service Seatbelt {
     fn write(fd: i32, text: [u8]) -> i64 = "write"
     fn close(fd: i32) -> i32 = "close"
     fn _exit(status: i32) = "_exit"
-    @c_symbol("hemo_follow")
+    @c_symbol("odin_follow")
     fn follower() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_weigh")
+    @c_symbol("odin_weigh")
     fn weigher() -> std.ffi.CFn<i32>
-    @c_symbol("hemo_quiet")
+    @c_symbol("odin_quiet")
     fn quieter() -> std.ffi.CFn<i32>
 }
 
@@ -94,7 +94,7 @@ fn fasten(most: u64, films: bool = false) needs { Seatbelt, Jail } fails { std.o
     if done != 0 { fail std.os.Errno { code: std.os.EPERM } }
 }
 
-/// Once a signal has ended a process, macOS says over the window that Hemoglobin quit unexpectedly. When a page crashes that is wrong: the browser goes on, and says so
+/// Once a signal has ended a process, macOS says over the window that Odin quit unexpectedly. When a page crashes that is wrong: the browser goes on, and says so
 /// itself. Blood's handler writes where it was and sends itself the signal again, and if it still has that one by then, it just leaves.
 fn crash_quietly() needs { Seatbelt } {
     // `SA_RESETHAND`
@@ -112,7 +112,7 @@ fn crash_quietly_from_alarm() needs { Seatbelt } {
     let _ = try Seatbelt.sigaction(alarm, std.os.DarwinSigaction { handler: Seatbelt.quieter().raw(), mask: 0, flags: go_on }, 0)
 }
 
-@c_fn("hemo_quiet", signal_safe: true)
+@c_fn("odin_quiet", signal_safe: true)
 priv fn hear_alarm(_signal: i32) needs { Seatbelt } { if std.os.target() is .MacOs { crash_quietly() } }
 
 /// The limit for memory that never leaves for the disk, of which a page has none. `weigh` finds there how much a page may have in all.
@@ -135,7 +135,7 @@ priv fn end_with_browser() needs { Seatbelt } fails { std.os.Errno } {
 priv const SIGN: i16 = -10
 
 /// Runs in that thread, and ends this process, whatever a script is at.
-@c_fn("hemo_follow")
+@c_fn("odin_follow")
 priv fn follow(queues: u64) -> u64 needs { Seatbelt } {
     if !(std.os.target() is .MacOs) { return 0 }
     let (none, trigger) = (std.os.Kevent64 { ident: 0, filter: 0, flags: 0, udata: 0 }, 0x0100_0000u32)
@@ -147,7 +147,7 @@ priv fn follow(queues: u64) -> u64 needs { Seatbelt } {
 }
 
 /// Ends this process once it has taken more memory than a page may.
-@c_fn("hemo_weigh", signal_safe: true)
+@c_fn("odin_weigh", signal_safe: true)
 priv fn weigh(_signal: i32) needs { Seatbelt } {
     if !(std.os.target() is .MacOs) { return }
     let (now, most) = (Weight { space: 0, resident: 0, more: [0; 10] }, Limit { soft: 0, hard: 0 })

@@ -1,10 +1,10 @@
 /// Pipes on Windows, where `std.sys.Poll` can wait for nothing but sockets.
-namespace hemo
+namespace odin
 
 /// A pipe to a process that we start: our end, and the one for it, which it can only read from or write to. We are the one that serves it, or else
 /// the process could act in our name.
 fn new_pipe(gives: bool) -> (u64, u64) needs { Win32 } fails { std.sys.IoError } {
-    let name = std.sys.utf8_to_utf16_nul("\\\\.\\pipe\\hemo-${random_name()?}")
+    let name = std.sys.utf8_to_utf16_nul("\\\\.\\pipe\\odin-${random_name()?}")
     let (comes, goes, first, not_remote) = (1u32, 2u32, 0x8_0000u32, 8u32)
     let ours = Win32.CreateNamedPipeW(at_text(mut name), first | if gives { goes } else { comes }, not_remote, 1, 65536, 65536, 0, .None)
     if ours == std.u64.MAX { fail last_failure("a pipe") }
@@ -104,7 +104,7 @@ priv fn carry(pipe: u64, writes: bool, mut what: [u8], bytes: u64, mut about: [u
 }
 
 /// Runs in a thread of its own: what goes into the socket goes into the pipe. Cleans up behind both threads.
-@c_fn("hemo_carry_in")
+@c_fn("odin_carry_in")
 priv fn carry_in(with: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { Win32, std.os.Libc } {
@@ -133,7 +133,7 @@ priv fn carry_in(with: u64) -> u32 {
 }
 
 /// The same for what comes out of the pipe.
-@c_fn("hemo_carry_out")
+@c_fn("odin_carry_out")
 priv fn carry_out(with: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { Win32, std.os.Libc } {
@@ -188,7 +188,7 @@ priv fn asked_of_us(what: i32) -> Vec<u64> needs { Win32 } fails { std.sys.IoErr
 /// What the pipe of a session is called. Everybody on the computer can see that, but only this user can open it.
 fn pipe_of_session(session: str) -> Option<str> needs { Win32 } {
     let (user, level) = who_we_are() catch { std.sys.IoError { .. } => return .None }
-    .Some("\\\\.\\pipe\\hemo-$user-$level-${file_name(session)}")
+    .Some("\\\\.\\pipe\\odin-$user-$level-${file_name(session)}")
 }
 
 /// One more place for somebody to come in by that name. `first`: nobody has the name yet.
@@ -228,7 +228,7 @@ fn claim_pipe(path: str) -> Option<i32> needs { Win32, std.os.Libc } {
 }
 
 /// Runs in a thread of its own, as long as the browser: lets in whoever comes, one after the other, and gives each a socket.
-@c_fn("hemo_keep_door")
+@c_fn("odin_keep_door")
 priv fn keep_door(with: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { Win32, std.os.Libc } {

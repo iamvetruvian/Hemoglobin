@@ -1,7 +1,7 @@
 /// WebDriver BiDi, https://w3c.github.io/webdriver-bidi/: what a session makes of the messages from its WebSockets. Commands
 /// run side by side, each as a `Task`. `contexts.blood` and `scripts.blood` have most of them, `events.blood` what a suite
 /// hears without asking.
-namespace hemo.driver
+namespace odin.driver
 
 /// A command as it came. `id` is the number that the suite has for it.
 struct Message { id: str, name: str, params: std.json.Value }
@@ -94,7 +94,7 @@ struct Watched { id: str, events: Vec<str>, tabs: Vec<u32>, users: Vec<u32> }
 fn success(id: str, result: str) -> str { "{\"type\":\"success\",\"id\":$id,\"result\":$result}" }
 
 /// `id` is `null` when nobody knows which command it is about.
-fn refusal(id: str, code: str, message: str) -> str { "{\"type\":\"error\",\"id\":$id,\"error\":${hemo.quoted(code)},\"message\":${hemo.quoted(message)},\"stacktrace\":\"\"}" }
+fn refusal(id: str, code: str, message: str) -> str { "{\"type\":\"error\",\"id\":$id,\"error\":${odin.quoted(code)},\"message\":${odin.quoted(message)},\"stacktrace\":\"\"}" }
 
 /// Reads a command. A failure has the number of it as `data`.
 fn read_message(text: str) -> Message fails { Failure } {
@@ -116,7 +116,7 @@ fn say(socket: u32, text: str) needs { std.os.Libc } { answer(socket, 0, text, f
 // --- Tasks --------------------------------------------------------------------------------------
 
 /// Goes on with everything that can. Answers whether anything did.
-fn Driver.talk_on(mut d: Driver, mut b: hemo.Browser) -> bool needs { hemo.Machine } {
+fn Driver.talk_on(mut d: Driver, mut b: odin.Browser) -> bool needs { odin.Machine } {
     if !d.talk.is_on { return false }
     d.tell_events(mut b)
     let moved = d.answer_dialogs(mut b)
@@ -177,7 +177,7 @@ fn Driver.talk_on(mut d: Driver, mut b: hemo.Browser) -> bool needs { hemo.Machi
 }
 
 /// Answers the dialogs that the suite doesn't want to see to.
-priv fn Driver.answer_dialogs(mut d: Driver, mut b: hemo.Browser) -> bool needs { hemo.Machine } {
+priv fn Driver.answer_dialogs(mut d: Driver, mut b: odin.Browser) -> bool needs { odin.Machine } {
     let moved = false
     for id in [t.id for t in b.tabs if t.dialog.is_some()] {
         let i = b.tab(id) ?? continue
@@ -210,7 +210,7 @@ priv fn bidi_code(code: str) -> str {
 }
 
 /// Goes on with a task, if it can.
-priv fn Driver.step_task(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> Step needs { hemo.Machine } fails { Failure } {
+priv fn Driver.step_task(mut d: Driver, mut b: odin.Browser, mut t: Task) -> Step needs { odin.Machine } fails { Failure } {
     match t.phase {
         .Begins => d.begin_task(mut b, mut t)?
         .Asked => {
@@ -239,7 +239,7 @@ priv fn Driver.step_task(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> Ste
             let i = b.news.find_index({ n => n is .Answer(a) && a.id == t.asked }) ?? return .Wait
             let .Some(.Answer(a)) = b.news.try_remove(i) else { return .Wait }
             if a.failed || a.data.is_empty() { fail Failure { code: if b.tab(t.place.tab).is_none() { "unknown error" } else if t.name == "browsingContext.print" { "invalid argument" } else { "unable to capture screen" }, message: a.text.clone() } }
-            .Done("{\"data\":${hemo.quoted(std.enc.base64_str(a.data, .Standard))}}")
+            .Done("{\"data\":${odin.quoted(std.enc.base64_str(a.data, .Standard))}}")
         }
         .Arriving => d.arrive_task(b, mut t)?
         .Settling => if std.sys.Clock.now() < t.due { .Wait } else { .Done(d.window_text(b)) }
@@ -247,7 +247,7 @@ priv fn Driver.step_task(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> Ste
 }
 
 /// Does the first part of a command.
-priv fn Driver.begin_task(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> Step needs { hemo.Machine } fails { Failure } {
+priv fn Driver.begin_task(mut d: Driver, mut b: odin.Browser, mut t: Task) -> Step needs { odin.Machine } fails { Failure } {
     if t.name.starts_with("session.") { return .Done(d.session_command(mut b, t)?) }
     if t.name.starts_with("browser.") { return d.browser_command(mut b, mut t)? }
     if t.name.starts_with("network.") { return d.network_command(mut b, mut t)? }
@@ -259,7 +259,7 @@ priv fn Driver.begin_task(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> St
 }
 
 /// What a page says to a task goes to it.
-priv fn Driver.go_on_with(mut d: Driver, mut b: hemo.Browser, mut t: Task, move value: str) -> Step needs { hemo.Machine } fails { Failure } {
+priv fn Driver.go_on_with(mut d: Driver, mut b: odin.Browser, mut t: Task, move value: str) -> Step needs { odin.Machine } fails { Failure } {
     match t.name {
         "input.performActions" | "input.releaseActions" => {
             let v = said(value) ?? std.json.Value.Null
@@ -267,7 +267,7 @@ priv fn Driver.go_on_with(mut d: Driver, mut b: hemo.Browser, mut t: Task, move 
             if v.get_view("ticks") is .Some(x) { t.ticks = [(x.at_view(i) ?? std.json.Value.Null).encode() for i in 0..x.len()] }
             d.next_tick_of(mut b, mut t)?
         }
-        "browsingContext.navigate" => .Done("{\"navigation\":\"n${t.page}.${d.talk.last}\",\"url\":${hemo.quoted(b.url_of_page(t.page))}}")
+        "browsingContext.navigate" => .Done("{\"navigation\":\"n${t.page}.${d.talk.last}\",\"url\":${odin.quoted(b.url_of_page(t.page))}}")
         "browsingContext.captureScreenshot" => .Make("screenshot", shot_text(b, t, (std.json.Value.parse(value) ?? std.json.Value.Null).as_str() ?? "")?)
         "input.setFiles" if value == "\"files\"" => .Ask(t.page, "setFiles", ",\"params\":${t.params.encode()},\"files\":${files_text(texts(t.params, "files"))?}")
         _ => .Done(value)
@@ -296,7 +296,7 @@ priv fn events_in(names: Vec<str>) -> Vec<str> fails { Failure } {
     out
 }
 
-priv fn Driver.session_command(mut d: Driver, mut b: hemo.Browser, t: Task) -> str needs { hemo.Machine } fails { Failure } {
+priv fn Driver.session_command(mut d: Driver, mut b: odin.Browser, t: Task) -> str needs { odin.Machine } fails { Failure } {
     match t.name {
         "session.status" => "{\"ready\":false,\"message\":\"This connection has a session\"}"
         "session.new" => fail Failure { code: "session not created", message: "This connection has a session" }

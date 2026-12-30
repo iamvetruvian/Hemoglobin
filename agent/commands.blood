@@ -1,6 +1,6 @@
 /// The command table: what the command line, MCP, plugins and the toolbar can do, with the same names
 /// and parameters. Commands about a page go to its process as `page.Command`; the browser does the rest.
-namespace hemo
+namespace odin
 
 pub struct Spec {
     pub name: str
@@ -992,7 +992,7 @@ priv fn Browser.ask(mut b: Browser, id: u32, number: u32, move command: page.Com
     b.pages[i].send(.Do { id, command })
 }
 
-/// Gives a page a command of `hemo driver`, which finds the answer in `replies` under the number that this gives.
+/// Gives a page a command of `odin driver`, which finds the answer in `replies` under the number that this gives.
 fn Browser.drive(mut b: Browser, number: u32, name: str, params: str) -> u32 needs { std.sys.Clock } {
     let id = b.take_number()
     let i = b.page(number) ?? return id

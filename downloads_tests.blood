@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 priv fn head(status: u16, headers: Vec<(str, str)>) -> page.In {
     .Head(page.Head { id: 0, url: "https://a.example/files/sea.zip", redirected: false, status, status_text: "", headers: headers.clone(), visibility: .Basic })
@@ -8,7 +8,7 @@ priv fn is_there(path: str) -> bool needs { std.sys.Fs } { std.sys.Fs.exists(pat
 
 /// Waits until all is on the disk that came so far. The thread does one thing after the other, and this is the last.
 priv fn Browser.let_write(mut b: Browser) needs { Machine } {
-    let mark = "${std.sys.temp_dir()}/hemo-mark-${hex(std.sys.Random.bytes(6) ?? [])}"
+    let mark = "${std.sys.temp_dir()}/odin-mark-${hex(std.sys.Random.bytes(6) ?? [])}"
     let _ = b.writer.jobs.send(.More { id: 0, path: mark.clone(), at: 0, data: [], done: true, from: "" })
     while !is_there(mark) { std.sys.Clock.sleep(std.time.millis(1)) }
     std.sys.Fs.remove(mark) ?? ()
@@ -329,7 +329,7 @@ test "remove_download deletes finished or resumable entries and show_downloads r
 
 test "download history loads on startup and saves new items without leaking private writes" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        let home = "${std.sys.temp_dir()}/hemo-dl-persist-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let home = "${std.sys.temp_dir()}/odin-dl-persist-${hex(std.sys.Random.bytes(6) ?? [])}"
         for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }
         let folder = profile_folder("dltest")
         make_private(folder)
@@ -352,7 +352,7 @@ test "download history loads on startup and saves new items without leaking priv
 
 test "private window does not load persisted download history" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        let home = "${std.sys.temp_dir()}/hemo-dl-priv-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let home = "${std.sys.temp_dir()}/odin-dl-priv-${hex(std.sys.Random.bytes(6) ?? [])}"
         for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }
         let folder = profile_folder("dltest")
         make_private(folder)
@@ -369,7 +369,7 @@ test "private window does not load persisted download history" {
 
 test "custom download_dir persists, routes new files, and falls back when unavailable" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        let home = "${std.sys.temp_dir()}/hemo-dl-dir-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let home = "${std.sys.temp_dir()}/odin-dl-dir-${hex(std.sys.Random.bytes(6) ?? [])}"
         let custom = "$home/custom-dl"
         std.sys.Fs.make_dir_all(custom) ?? ()
         for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }
@@ -399,7 +399,7 @@ test "custom download_dir persists, routes new files, and falls back when unavai
 
 test "ask_download streams hidden temp files, relocates on Save, cleans up on Cancel, and defers keep_file" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        let home = "${std.sys.temp_dir()}/hemo-dl-ask-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let home = "${std.sys.temp_dir()}/odin-dl-ask-${hex(std.sys.Random.bytes(6) ?? [])}"
         let dest_dir = "$home/chosen"
         std.sys.Fs.make_dir_all(dest_dir) ?? ()
         for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }

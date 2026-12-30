@@ -20,7 +20,7 @@ priv fn Stage.new(document: str) -> Stage {
     p.view.mac = false
     p.opening.url = "https://a.example/dir/page?q#top"
     p.opening.languages = ["en-US", "de"]
-    p.opening.user_agent = "Hemoglobin"
+    p.opening.user_agent = "Odin"
     p.started = 1.0e12
     p.now = p.started
     p.vm.now = p.started
@@ -1431,7 +1431,7 @@ test "what nobody can reach of WebAssembly goes, and all else stays" {
         try { new Module(new Uint8Array) } catch (e) { console.log(e.name) }
         console.log(sub(7, 2), table.get(2)(5), String.fromCharCode(...new Uint8Array(buffer, 8, 4)), held.value(5n), other.get(0).mark, other.get(0)(4), other.get(1)(6))
         """)
-    assert s.said == ["CompileError", "5 15 hemo 120n marked 10 7"]
+    assert s.said == ["CompileError", "5 15 odin 120n marked 10 7"]
     js.collect(mut s.p)
     let store: view wasm.Store = s.p.web.api.wasm.store
     // Five instances with a page and four places each, the bytes of another one, and `other`.
@@ -1743,7 +1743,7 @@ test "WebAssembly" {
         })
     "##.replace("SMALL", SMALL_WASM)) == std.text.join([
         "bytes count table pick fac sum twice parts grow never [{\"module\":\"page\",\"name\":\"ask\",\"kind\":\"function\"}] false",
-        "2432902008176640000n -2 42 1 -2 -0.5", "240 3", "hemo 425", "1 1 0 131072 1", "4 5 true 4",
+        "2432902008176640000n -2 42 1 -2 -0.5", "240 3", "odin 425", "1 1 0 131072 1", "4 5 true 4",
         "Error: mine", "RuntimeError: memory access out of bounds", "RangeError: Maximum call stack size exceeded", "TypeError: Cannot convert 1 to a BigInt",
         "CompileError: WebAssembly.Module(): expected magic word 00 61 73 6d @+0", "LinkError: WebAssembly.Instance(): Import #0 \"page\" \"ask\": function import requires a callable",
         "TypeError: ArrayBuffer.prototype.transfer: this ArrayBuffer belongs to a WebAssembly.Memory",

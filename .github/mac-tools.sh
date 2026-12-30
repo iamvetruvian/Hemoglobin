@@ -31,15 +31,15 @@ class Here(http.server.ThreadingHTTPServer):
 Here(("127.0.0.1", 8765), functools.partial(http.server.SimpleHTTPRequestHandler, directory="site")).serve_forever()' > /dev/null 2>&1 &
 server=$!
 # The next script wants the same port.
-trap 'kill $server; wait $server; pkill hemo; cp ~/Library/Logs/DiagnosticReports/*hemo* out/ 2>/dev/null' EXIT
+trap 'kill $server; wait $server; pkill odin; cp ~/Library/Logs/DiagnosticReports/*odin* out/ 2>/dev/null' EXIT
 for i in $(seq 90); do curl -s -m 2 -o /dev/null http://127.0.0.1:8765/ && break; sleep 0.5; done; [ $i -lt 9 ] || echo "the website answered after $i tries"
 n=0
 shot() { n=$((n + 1)); screencapture -C -x ${2:-} "out/$(printf %02d $n)-$1.png" || echo "no picture of $1"; }
 hands() { osascript -l JavaScript .github/mac-hands.js "$@"; }
 events() { osascript -e "tell application \"System Events\" to $1" 2>&1; }
-US='(first process whose name is "hemo" and background only is false)'
+US='(first process whose name is "odin" and background only is false)'
 # What the window in front is called: the page writes there what it heard.
-title() { sleep 0.4; echo "$1: $(events "get name of window 1 of $US" | sed 's/ — Hemoglobin//')"; }
+title() { sleep 0.4; echo "$1: $(events "get name of window 1 of $US" | sed 's/ — Odin//')"; }
 place() { events "get {position, size} of window 1 of $US" | tr -d ,; }
 # A place in the window in front, wherever that is now.
 at() { read -r x y w h <<< "$(place)"; echo $((x + $1)) $((y + $2)); }
@@ -52,10 +52,10 @@ allow() {
   done
   echo "nobody asked. Windows are of: $(events 'get name of every process whose (count of windows) > 0')"
 }
-# out/Hemoglobin.app, much as tools/pack.py makes it.
+# out/Odin.app, much as tools/pack.py makes it.
 make_app() {
-  local app=out/Hemoglobin.app/Contents; mkdir -p $app/MacOS; cp hemo $app/MacOS/hemo
-  printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>io.hemoglobin.hemo</string><key>CFBundleName</key><string>Hemoglobin</string><key>CFBundleExecutable</key><string>hemo</string><key>CFBundlePackageType</key><string>APPL</string><key>NSHighResolutionCapable</key><true/><key>NSCameraUsageDescription</key><string>For websites that you let use it.</string><key>NSMicrophoneUsageDescription</key><string>For websites that you let use it.</string><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Website</string><key>CFBundleURLSchemes</key><array><string>http</string><string>https</string></array></dict></array></dict></plist>' > $app/Info.plist
+  local app=out/Odin.app/Contents; mkdir -p $app/MacOS; cp odin $app/MacOS/odin
+  printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>io.github.iamvetruvian.odin</string><key>CFBundleName</key><string>Odin</string><key>CFBundleExecutable</key><string>odin</string><key>CFBundlePackageType</key><string>APPL</string><key>NSHighResolutionCapable</key><true/><key>NSCameraUsageDescription</key><string>For websites that you let use it.</string><key>NSMicrophoneUsageDescription</key><string>For websites that you let use it.</string><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Website</string><key>CFBundleURLSchemes</key><array><string>http</string><string>https</string></array></dict></array></dict></plist>' > $app/Info.plist
   printf '<?xml version="1.0"?><plist version="1.0"><dict><key>com.apple.security.device.camera</key><true/><key>com.apple.security.device.audio-input</key><true/></dict></plist>' > /tmp/rights.plist
-  codesign --force --sign - --options runtime --entitlements /tmp/rights.plist out/Hemoglobin.app
+  codesign --force --sign - --options runtime --entitlements /tmp/rights.plist out/Odin.app
 }

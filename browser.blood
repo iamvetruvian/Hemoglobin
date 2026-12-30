@@ -7,7 +7,7 @@
 ///     }?
 ///
 /// It trusts no page. What a page is, it knows from the document it sent there.
-namespace hemo
+namespace odin
 
 /// What the browser needs from the system.
 pub bundle Machine = { net.Outside, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.sys.Env }
@@ -53,7 +53,7 @@ pub struct Options {
     again: bool = false
     calm: bool = false
     restart: Restart = Restart {}
-    /// Who gives the commands, if this browser is a session of `hemo driver`.
+    /// Who gives the commands, if this browser is a session of `odin driver`.
     driver: Option<driver.Driver> = .None
 }
 
@@ -108,7 +108,7 @@ pub struct Browser {
     has_opened: bool = false
     /// A page process ended while it waited for something to do. Another one would, too.
     spares_fail: bool = false
-    /// Runs that a page asked for with `hemo.run`: the run, the page, and its number for it.
+    /// Runs that a page asked for with `odin.run`: the run, the page, and its number for it.
     asks: Vec<(u32, u32, u32)> = []
     tools_asked: Vec<ToolsQuestion> = []
     traced: Vec<TracedRequest> = []
@@ -320,7 +320,7 @@ pub enum News {
     Place { pose: Pose, view: page.View }
     /// What became of `run`.
     Answer(Answer)
-    /// What `send` with `Access` led to: for `hemo.access`.
+    /// What `send` with `Access` led to: for `odin.access`.
     Access { page: u32, news: page.AccessNews }
 }
 
@@ -635,7 +635,7 @@ pub const VERSION: str = "0.7.1"
 
 /// Many sites serve only names they know: fonts.googleapis.com its good fonts, others anything at all. So this is the string of the
 /// browser that most know, as in all others, with our own name in the first brackets: at the end WhatsApp takes none that it doesn't know.
-pub const USER_AGENT: str = "Mozilla/5.0 (${if std.os.windows() { "Windows NT 10.0; Win64; x64" } else if std.os.macos() { "Macintosh; Intel Mac OS X 10_15_7" } else { "X11; Linux x86_64" }}; Hemoglobin/$VERSION) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+pub const USER_AGENT: str = "Mozilla/5.0 (${if std.os.windows() { "Windows NT 10.0; Win64; x64" } else if std.os.macos() { "Macintosh; Intel Mac OS X 10_15_7" } else { "X11; Linux x86_64" }}; Odin/$VERSION) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
 
 /// Makes a browser, runs its network, and cleans up when `body` is done.
 // Inline, so that `body` may use the system: otherwise it would count as work for another thread.
@@ -783,7 +783,7 @@ pub fn Browser.open_private(b: Browser, addresses: [str]) needs { std.os.Libc, s
     // On Linux everybody can read a program's arguments. Give the new window the link in memory instead.
     if std.os.target() is .Linux {
         if addresses.len() == 1 {
-            let fd = Paper.memfd_create(c"hemo", 1) ?? return
+            let fd = Paper.memfd_create(c"odin", 1) ?? return
             if (try std.os.write_raw_all(fd, addresses[0])).is_ok() { let _ = start_alone(first_program(), b.private_words(["--private-link"]), "", [(fd, SHEET)]) }
             return std.sys.close_raw(fd)
         }
@@ -793,7 +793,7 @@ pub fn Browser.open_private(b: Browser, addresses: [str]) needs { std.os.Libc, s
 
 /// How it is started.
 pub fn Browser.private_words(b: Browser, addresses: [str]) -> Vec<str> {
-    let out: Vec<str> = ["hemo", "--session", "", "--private", "--profile", if b.is_private() { b.options.private_of.clone() } else { b.options.profile.clone() }]
+    let out: Vec<str> = ["odin", "--session", "", "--private", "--profile", if b.is_private() { b.options.private_of.clone() } else { b.options.profile.clone() }]
     for a in addresses { out.push(a.clone()) }
     out
 }
@@ -801,7 +801,7 @@ pub fn Browser.private_words(b: Browser, addresses: [str]) -> Vec<str> {
 /// Opens addresses in the browser that is the user's, whether that is there already or not.
 pub fn Browser.open_for_user(b: Browser, addresses: Vec<str>) needs { std.os.Libc, std.sys.ProcSys, std.sys.Env, Sockets } { let _ = start_alone(first_program(), b.words_for_user(addresses)) }
 pub fn Browser.words_for_user(b: Browser, addresses: [str]) -> Vec<str> {
-    let out: Vec<str> = ["hemo", "--session", "", "--profile", b.options.private_of.clone()]
+    let out: Vec<str> = ["odin", "--session", "", "--profile", b.options.private_of.clone()]
     for a in addresses { out.push(a.clone()) }
     out
 }
@@ -1137,7 +1137,7 @@ pub fn Browser.open_interface(mut b: Browser, window: u32, html: str, view: page
     number
 }
 
-/// Starts a page of ours, whose scripts get `hemo`. Its document is still to come, as the body of request 0.
+/// Starts a page of ours, whose scripts get `odin`. Its document is still to come, as the body of request 0.
 /// Answers 0 when it can't start.
 fn Browser.open_trusted(mut b: Browser, role: Role, view: page.View, address: str, scripts: Vec<str>) -> u32 needs { Machine } {
     let number = b.start_page(role, view, if role is .Interface(_) { .Clear } else { .None }) ?? return 0
@@ -1155,7 +1155,7 @@ fn Browser.open_trusted(mut b: Browser, role: Role, view: page.View, address: st
 /// Changes the size of the interface of a window, or how it looks.
 pub fn Browser.resize_interface(mut b: Browser, window: u32, view: page.View) { for p in mut b.pages { if p.role == .Interface(window) { p.fit(view) } } }
 
-/// Sends it news: `{"name": .., "data": ..}`, for `hemo.on(name, f)`.
+/// Sends it news: `{"name": .., "data": ..}`, for `odin.on(name, f)`.
 pub fn Browser.tell(mut b: Browser, window: u32, text: str) { for p in mut b.pages { if p.role == .Interface(window) { p.send(.Told { id: 0, text: text.clone() }) } } }
 
 /// Answers `Asked` with JSON: `{"result": ..}`, `{"error": why}`, or `{}` for nothing.
@@ -2245,7 +2245,7 @@ priv fn error_page(url: str, message: str, again: bool, print: Option<str> = .No
     } else { ("This page can't be opened", message.clone(), advice(message)) }
     let link = if again && url.starts_with("http") { "<p><a href=\"$u\">Try again</a>" } else { "" }
     if print is .Some(x) {
-        hint = "Routers and printers often make their own certificates. Compare this code with the one on your device. Choose “Open it anyway” only if they match. Hemoglobin will remember your choice until you quit."
+        hint = "Routers and printers often make their own certificates. Compare this code with the one on your device. Choose “Open it anyway” only if they match. Odin will remember your choice until you quit."
         link = "<p class=soft>${page.escaped(x)}$link <a class=second href=\"$LET_IN\">Open it anyway</a>"
     }
     """
@@ -2268,7 +2268,7 @@ priv fn error_page(url: str, message: str, again: bool, print: Option<str> = .No
 }
 
 /// Where the link of an error page leads that lets a device in. Nobody else gets there.
-const LET_IN: str = "hemo:let-in"
+const LET_IN: str = "odin:let-in"
 
 // shortcut: give the actual name or date once tls.io returns it with the error
 priv fn certificate_advice(host: str, reason: str) -> (str, str) {
@@ -2277,13 +2277,13 @@ priv fn certificate_advice(host: str, reason: str) -> (str, str) {
         "expired" => ("The certificate that identifies $host has expired", "The website may need to renew it. Try again later. If several websites say this, check your computer's date and time.")
         "future" => ("The certificate that identifies $host isn't valid yet", "Check your computer's date and time. If they're right, try again later.")
         "name" => ("The server's certificate is for a different address, not $host", "Check the spelling of the address. If it's right, don't sign in or pay here.")
-        "unknown" => ("Nobody Hemoglobin knows can vouch for $host, so this could be someone else's website", "Don't sign in or pay here. At work or school, ask whoever looks after your network.")
+        "unknown" => ("Nobody Odin knows can vouch for $host, so this could be someone else's website", "Don't sign in or pay here. At work or school, ask whoever looks after your network.")
         "changed" => ("The device at $host has a different certificate from the one you let in", "Check with whoever looks after the device.")
         "usage" => ("The certificate that $host sent isn't meant to identify a website", tell)
         "signature" => ("A signature on the certificate for $host is wrong", tell)
         "restricted" => ("Whoever signed the certificate for $host isn't allowed to vouch for it", tell)
-        "unreadable" => ("Hemoglobin can't read the certificate that $host sent", tell)
-        _ => ("Hemoglobin can't finish checking the certificate that $host sent", tell)
+        "unreadable" => ("Odin can't read the certificate that $host sent", tell)
+        _ => ("Odin can't finish checking the certificate that $host sent", tell)
     }
 }
 

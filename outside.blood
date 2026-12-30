@@ -1,5 +1,5 @@
 /// Addresses that other programs open, such as `mailto:`. It takes a click, and the user has to agree each time.
-namespace hemo
+namespace odin
 
 /// Whether a program on this computer says that it opens addresses with this scheme.
 priv fn opens(scheme: str) -> bool needs { std.sys.Fs, std.sys.Env } {

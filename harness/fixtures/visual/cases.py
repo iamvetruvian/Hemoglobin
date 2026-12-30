@@ -1,7 +1,7 @@
 """Deterministic 320x240 visual reftests and golden render scenes for `s10_visual_reftest`.
 
 All cases use either pure CSS geometry, inline SVG, Canvas 2D, or our
-spec-built `HemoTestFont` (`ahem_minimal.ttf`) served via `@font-face` so
+spec-built `OdinTestFont` (`ahem_minimal.ttf`) served via `@font-face` so
 results never depend on installed host fonts.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 FONT_FACE = """
 @font-face {
-  font-family: 'HemoTestFont';
+  font-family: 'OdinTestFont';
   src: url('/fonts/ahem_minimal.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
@@ -150,7 +150,7 @@ def build_reftests() -> list[ReftestCase]:
             name="ahem_font_metrics",
             test_html=_doc(
                 "<div class='t'>XXXX</div>",
-                ".t{font-family:'HemoTestFont';font-size:20px;line-height:20px;color:#000;background:#fff}",
+                ".t{font-family:'OdinTestFont';font-size:20px;line-height:20px;color:#000;background:#fff}",
             ),
             ref_html=_doc(
                 "<div class='r'></div>",
@@ -283,7 +283,7 @@ def build_goldens() -> list[GoldenCase]:
             name="golden_ahem_typography",
             html=_doc(
                 "<div class='g'><div class='r1'>XXXX</div><div class='r2'>pppp</div><div class='r3'>aa-oo</div></div>",
-                ".g{padding:24px;font-family:'HemoTestFont';font-size:32px;line-height:40px;background:#fef3c7}"
+                ".g{padding:24px;font-family:'OdinTestFont';font-size:32px;line-height:40px;background:#fef3c7}"
                 ".r1{color:#1e293b}.r2{color:#b91c1c}.r3{color:#047857}",
             ),
         ),

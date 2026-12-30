@@ -231,7 +231,7 @@ priv const PARTS: [Part; 95] = [
     Part { name: "taps", source: SOURCE_TAPS, document: true, globals: "MediaStreamTrackProcessor MediaStreamTrackGenerator" },
     Part { name: "recorder", source: SOURCE_RECORDER, document: true, globals: "MediaRecorder BlobEvent" },
     Part { name: "devices", source: SOURCE_DEVICES, document: true, globals: "MediaDevices MediaDeviceInfo InputDeviceInfo OverconstrainedError" },
-    Part { name: "hemo", source: SOURCE_HEMO, globals: "hemo", trusted: true },
+    Part { name: "odin", source: SOURCE_ODIN, globals: "odin", trusted: true },
 ]
 
 /// Stands for the classes of SVG elements in `Api.lazy`, where others have the number of their part.

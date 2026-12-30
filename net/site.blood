@@ -1,5 +1,5 @@
 /// Who is who on the network: sites, what counts as this computer, and how far away an address is.
-namespace hemo.net
+namespace odin.net
 
 /// How far away a server is. A page may only reach what is as far away as itself, or farther:
 /// else any website could use the browser to talk to `localhost` or the router.

@@ -1,6 +1,6 @@
 /// The sockets with which pages talk to other browsers: WebRTC. The page does all the thinking (`engine/rtc`). This sees to it that a page bothers
 /// nobody who doesn't want to hear from it, and that it doesn't learn where in which network it is.
-namespace hemo
+namespace odin
 
 /// A socket of a connection that the page `page` calls `id`.
 struct PeerSocket {

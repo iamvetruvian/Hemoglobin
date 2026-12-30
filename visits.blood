@@ -1,6 +1,6 @@
 /// Small windows for links from other programs. Whoever reads their mail looks at a page and closes it, and their tabs stay as they are; a button takes the page
 /// among those. Only for whoever wants that: then `small` stands in the file `links` of the profile.
-namespace hemo
+namespace odin
 
 /// So large the page is there, in CSS pixels, if the screen has room for it.
 priv const VISIT_SIZE: (f32, f32) = (920.0, 720.0)

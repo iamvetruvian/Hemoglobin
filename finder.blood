@@ -1,6 +1,6 @@
 /// Multicast DNS (RFC 6762): others in the same network ask where a name of `peers.blood` is, and pages here want to know where those of others are.
 /// As long as no page wants to talk with another browser, nobody listens here.
-namespace hemo
+namespace odin
 
 struct Finder {
     /// The socket, or -1.

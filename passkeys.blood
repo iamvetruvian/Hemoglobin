@@ -1,6 +1,6 @@
 /// What signs people in without a password: https://w3c.github.io/webauthn/. A passkey is a pair of keys for one account at one website, which has
 /// only the public one. Here is how they sign, for those of this computer as well as for those of test suites.
-namespace hemo
+namespace odin
 
 /// The kinds of keys, as COSE numbers them.
 const ES256: i32 = -7

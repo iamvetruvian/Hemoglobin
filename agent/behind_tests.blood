@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// The browser of a user with one tab, which has a page of theirs.
 priv fn Browser.with_user(mut b: Browser) -> (u32, u32) needs { Machine } {

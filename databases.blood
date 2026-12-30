@@ -1,7 +1,7 @@
 /// IndexedDB. A database belongs to an origin, and one page at a time has it to itself, with a copy of all that is in it:
 /// transactions run there, and nobody has to ask for each of them. The browser keeps what they changed, tells the next
 /// page what that hasn't seen yet, and writes it down when the profile has a name. What the records mean only pages know.
-namespace hemo
+namespace odin
 
 struct Databases {
     all: Vec<Database> = []

@@ -19,7 +19,7 @@ import time
 
 from harness.ratchet import compare_metric, load_baseline, promote_metric_baseline
 from harness.registry import BugRecord, RunContext, SuiteResult, SuiteSpec, allow_heavy, find_blood_bin, run_blood_cmd
-from harness.suites.s06_perf_memory import _hemo_env, _pids_matching, measure_tree_mem_mb
+from harness.suites.s06_perf_memory import _odin_env, _pids_matching, measure_tree_mem_mb
 
 BASELINE_NAME = "replay_corpus"
 
@@ -92,9 +92,9 @@ def _tree_cpu_s(root_pid: int) -> float:
 
 def run(ctx: RunContext) -> SuiteResult:
     t0 = time.monotonic()
-    hemo = ctx.hemo_bin
-    if not hemo.exists():
-        return SuiteResult("s12_replay_corpus", "FAIL", 0.0, f"Binary not found: {hemo}")
+    odin = ctx.odin_bin
+    if not odin.exists():
+        return SuiteResult("s12_replay_corpus", "FAIL", 0.0, f"Binary not found: {odin}")
 
     # 1. Verify ad-blocker behavior via `quiet_tests.blood` when heavy RAM is available (it pulls page.Page).
     bugs: list[BugRecord] = []
@@ -130,7 +130,7 @@ def run(ctx: RunContext) -> SuiteResult:
         details.append(f"WARN missing quiet_names markers: {missing_markers}")
 
     # 3. Serve 12 sites locally & measure load/FCP + 12-tab memory/CPU
-    with tempfile.TemporaryDirectory(prefix="hemo-replay-") as td:
+    with tempfile.TemporaryDirectory(prefix="odin-replay-") as td:
         tmp = pathlib.Path(td)
         site = tmp / "site"
         site.mkdir()
@@ -147,7 +147,7 @@ def run(ctx: RunContext) -> SuiteResult:
         port = int(srv.server_address[1])
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         urls = _build_replay_sites(site, f"http://127.0.0.1:{port}")
-        env = _hemo_env(tmp)
+        env = _odin_env(tmp)
         sess = f"s12-{os.getpid()}"
         mem_metric_kind = "pss"
         load_ms: list[float] = []
@@ -155,12 +155,12 @@ def run(ctx: RunContext) -> SuiteResult:
         twelve_cpu_s = 0.0
         try:
             # Spawn --serve daemon before timing so load_p95 reflects steady-state page loads.
-            warm = subprocess.run([str(hemo), "--session", sess, "open", urls[0]], capture_output=True, text=True, env=env, timeout=30)
+            warm = subprocess.run([str(odin), "--session", sess, "open", urls[0]], capture_output=True, text=True, env=env, timeout=30)
             if warm.returncode != 0:
                 return SuiteResult("s12_replay_corpus", "FAIL", time.monotonic() - t0, f"failed warming session: {warm.stderr[:200]}")
             for idx, url in enumerate(urls):
                 lt0 = time.monotonic()
-                cmd = [str(hemo), "--session", sess, "open" if idx == 0 else "new", url]
+                cmd = [str(odin), "--session", sess, "open" if idx == 0 else "new", url]
                 p = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)
                 dt = (time.monotonic() - lt0) * 1000.0
                 if p.returncode != 0:
@@ -172,7 +172,7 @@ def run(ctx: RunContext) -> SuiteResult:
                 twelve_mem_mb, mem_metric_kind = measure_tree_mem_mb(serve_pids[0])
                 twelve_cpu_s = _tree_cpu_s(serve_pids[0])
         finally:
-            subprocess.run([str(hemo), "--session", sess, "quit"], capture_output=True, env=env, timeout=15)
+            subprocess.run([str(odin), "--session", sess, "quit"], capture_output=True, env=env, timeout=15)
             srv.shutdown()
 
     sorted_loads = sorted(load_ms)

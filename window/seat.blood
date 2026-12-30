@@ -1,5 +1,5 @@
 /// Mouse, keyboard, fingers and input methods as Wayland has them: all of them belong to a seat.
-namespace hemo.window
+namespace odin.window
 
 struct Seat {
     priv pointer: u32 = 0
@@ -486,7 +486,7 @@ priv fn put_mouse(mut d: Display, x: f32, y: f32) {
 const SHAPES: [u8; 36] = [1, 1, 0, 4, 9, 10, 6, 5, 3, 8, 13, 16, 17, 15, 30, 31, 26, 27, 28, 29, 19, 18, 22, 25, 20, 23, 24, 21, 33, 34, 12, 2, 7, 11, 32, 14]
 
 /// Shows the pointer that belongs where the mouse is.
-priv fn show_pointer(mut d: Display) needs { std.sys.Fs, std.sys.Env, hemo.Paper, std.os.Libc } {
+priv fn show_pointer(mut d: Display) needs { std.sys.Fs, std.sys.Env, odin.Paper, std.os.Libc } {
     let i = find(d, d.way.seat.hand.over) ?? return
     let scale = d.windows[i].scale
     if std.mem.replace(mut d.way.seat.scale, scale) != scale { forget_pointers(mut d) }
@@ -517,7 +517,7 @@ priv fn show_pointer(mut d: Display) needs { std.sys.Fs, std.sys.Env, hemo.Paper
 }
 
 /// Hands a pointer from the user's theme to the compositor, or that of a page. Answers its place in `pointers`.
-priv fn draw_pointer(mut d: Display, cursor: css.Cursor, own: u32) -> Option<u64> needs { std.sys.Fs, std.sys.Env, hemo.Paper, std.os.Libc } {
+priv fn draw_pointer(mut d: Display, cursor: css.Cursor, own: u32) -> Option<u64> needs { std.sys.Fs, std.sys.Env, odin.Paper, std.os.Libc } {
     let p = if own != 0 { d.own.clone() } else { themed(d, [css.keyword_text(cursor), old_pointer(cursor).1], d.way.seat.scale)? }
     let buffer = share_pixels(mut d, p.width, p.height, p.pixels)
     if buffer == 0 { return .None }
@@ -596,7 +596,7 @@ fn load_keymap(mut d: Display) -> bool needs { std.os.Libc } {
 }
 
 /// What is left to do after the messages, with the clock, with files and with the ends of pipes.
-fn work(mut d: Display, mut events: Vec<Event>) needs { std.os.Libc, Memory, hemo.Paper, std.sys.Clock, std.sys.ProcSys, std.sys.Fs, std.sys.Env } {
+fn work(mut d: Display, mut events: Vec<Event>) needs { std.os.Libc, Memory, odin.Paper, std.sys.Clock, std.sys.ProcSys, std.sys.Fs, std.sys.Env } {
     let now = std.sys.Clock.now()
     if d.way.seat.held is .Some(code) {
         if d.way.seat.again == 0 { d.way.seat.again = now + d.way.seat.delay } else if now >= d.way.seat.again {

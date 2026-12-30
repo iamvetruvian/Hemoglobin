@@ -1,7 +1,7 @@
 /// "Block ads and trackers": what pages want from companies that show ads or follow people from website to website is left out, until the user turns
 /// that off or allows it on a website. Only their own tabs have it: agents and test suites see what a website does. `quiet_names.blood` has the names.
 /// The profile has the text file `quiet`: `on` or `off`, and below that the websites that may have all of it.
-namespace hemo
+namespace odin
 
 struct Quiet {
     is_on: bool = true

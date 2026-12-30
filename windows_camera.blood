@@ -1,6 +1,6 @@
 /// Cameras on Windows: Media Foundation, https://learn.microsoft.com/windows/win32/medfound/. A thread has the camera, says over a socket where the next picture lies,
 /// and waits until we have it. When we hang up it lets the camera go, whose light goes out with that. Pictures come as the camera packs them, and the page unpacks them.
-namespace hemo
+namespace odin
 
 // shortcut: only cameras whose pictures `media.reads_webcam` knows, as nearly all of them have some; let the source reader make others over once somebody has one
 
@@ -44,7 +44,7 @@ priv fn eyes_in(into: [u16]) -> Vec<Eye> {
 fn text_before_0(units: [u16]) -> str { std.sys.utf16_slice_to_utf8(units[..units.to_vec().find_index({ x => x == 0 }) ?? 0]) ?? "" }
 
 /// Fills in the paths and names of the cameras that are there now.
-@c_fn("hemo_find_eyes")
+@c_fn("odin_find_eyes")
 priv fn find_eyes(into: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com } {
@@ -100,7 +100,7 @@ fn Camera.take_on_windows(mut c: Camera) -> Option<Vec<u8>> needs { Win32, std.o
 
 priv fn forbidden() -> u64 { FORBIDDEN.cast_unsigned().to_u64() }
 
-@c_fn("hemo_eye")
+@c_fn("odin_eye")
 priv fn eye(socket: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com, std.os.Libc } {

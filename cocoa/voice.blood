@@ -27,7 +27,7 @@ priv fn Thing.place(t: Thing) -> desk.Place { desk.Place { page: t.page, item: t
 
 /// Methods from before `NSAccessibility` had a protocol: they know attributes by their names, also those that only the web has.
 fn make_thing_class() needs { Kit } {
-    make_class(c"HemoThing", c"NSObject", std.mem.size_of<Thing>(), [], [
+    make_class(c"OdinThing", c"NSObject", std.mem.size_of<Thing>(), [], [
         (c"accessibilityIsIgnored", Kit.no(), c"B@:"), (c"accessibilityAttributeNames", Kit.fact_names(), c"@@:"), (c"accessibilityParameterizedAttributeNames", Kit.fact_names(), c"@@:"), (c"accessibilityActionNames", Kit.fact_names(), c"@@:"),
         (c"accessibilityAttributeValue:", Kit.fact(), c"@@:@"), (c"accessibilityAttributeValue:forParameter:", Kit.fact_for(), c"@@:@@"), (c"accessibilityIsAttributeSettable:", Kit.can_set(), c"B@:@"),
         (c"accessibilitySetValue:forAttribute:", Kit.on_set(), c"v@:@@"), (c"accessibilityActionDescription:", Kit.action_name(), c"@@:@"), (c"accessibilityPerformAction:", Kit.on_action(), c"v@:@"),
@@ -49,7 +49,7 @@ fn thing_for(view: Obj, p: desk.Place) -> Option<Obj> needs { Kit, std.Unsafe } 
     let (all, key) = (sure(object(own.things)), text("${p.page}/${p.item}/${p.piece}"))
     let known = get_one(all, c"objectForKey:", .Some(key))
     if known.is_some() { return known }
-    let made = new(c"HemoThing")
+    let made = new(c"OdinThing")
     keep_thing(made, Thing { view: view.raw, page: p.page, piece: p.piece, item: p.item, facts: 0, stamp: 0, frame: Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, framed_at: 0.0 })
     set2(all, c"setObject:forKey:", .Some(made), .Some(key))
     Kit.release(made)
@@ -222,7 +222,7 @@ priv fn to_facts(view: Obj, x: Option<Obj>) -> Vec<desk.Fact> needs { Kit, Point
 
 priv fn to_fact(view: Obj, x: Obj) -> desk.Fact needs { Kit, Pointer, std.Unsafe } {
     if is_a(x, c"NSString") || is_a(x, c"NSAttributedString") { return .Text(words(.Some(x))) }
-    if Kit.class_of(x) == Kit.class(c"HemoThing") { return .Thing(thing_in(x).place()) }
+    if Kit.class_of(x) == Kit.class(c"OdinThing") { return .Thing(thing_in(x).place()) }
     if is_kind(x, c"AXTextMarkerGetTypeID") { return if read_mark(x) is .Some(m) { .Mark(m) } else { .Nothing } }
     if is_kind(x, c"AXTextMarkerRangeGetTypeID") {
         let (from, to) = (end_of(x, c"AXTextMarkerRangeCopyStartMarker"), end_of(x, c"AXTextMarkerRangeCopyEndMarker"))
@@ -291,7 +291,7 @@ priv fn from_screen(view: Obj, at: Point) -> desk.Fact needs { Kit, std.Unsafe }
 
 /// The names of its attributes, of those that want something along, or of its actions.
 @target(os: "macos")
-@c_fn("hemo_cocoa_fact_names")
+@c_fn("odin_cocoa_fact_names")
 priv fn fact_names(me: Obj, name: Sel) -> Option<Obj> {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let of = if name == Kit.sel(c"accessibilityActionNames") { "does" } else if name == Kit.sel(c"accessibilityParameterizedAttributeNames") { "asks" } else { "names" }
@@ -301,7 +301,7 @@ priv fn fact_names(me: Obj, name: Sel) -> Option<Obj> {
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_fact")
+@c_fn("odin_cocoa_fact")
 priv fn fact(me: Obj, _name: Sel, of: Option<Obj>) -> Option<Obj> {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (t, name) = (thing_in(me), words(of))
@@ -328,7 +328,7 @@ priv fn get_fact(x: Obj, view: Obj, ask_for: str, with: Vec<desk.Fact>, name: st
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_fact_for")
+@c_fn("odin_cocoa_fact_for")
 priv fn fact_for(me: Obj, _name: Sel, of: Option<Obj>, with: Option<Obj>) -> Option<Obj> {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let view = object(thing_in(me).view)?
@@ -337,7 +337,7 @@ priv fn fact_for(me: Obj, _name: Sel, of: Option<Obj>, with: Option<Obj>) -> Opt
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_can_set")
+@c_fn("odin_cocoa_can_set")
 priv fn can_set(me: Obj, _name: Sel, of: Option<Obj>) -> bool {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let facts = facts_of(me) ?? return false
@@ -347,11 +347,11 @@ priv fn can_set(me: Obj, _name: Sel, of: Option<Obj>) -> bool {
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_set")
+@c_fn("odin_cocoa_set")
 priv fn on_set(me: Obj, _name: Sel, value: Option<Obj>, of: Option<Obj>) { provide { std.Unsafe } { provide { Kit, Pointer } { wish(me, of, value) } } }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_action")
+@c_fn("odin_cocoa_action")
 priv fn on_action(me: Obj, _name: Sel, what: Option<Obj>) { provide { std.Unsafe } { provide { Kit, Pointer } { wish(me, what, .None) } } }
 
 priv fn wish(x: Obj, name: Option<Obj>, with: Option<Obj>) needs { Kit, Pointer, std.Unsafe } {
@@ -361,7 +361,7 @@ priv fn wish(x: Obj, name: Option<Obj>, with: Option<Obj>) needs { Kit, Pointer,
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_action_name")
+@c_fn("odin_cocoa_action_name")
 priv fn action_name(_me: Obj, _name: Sel, what: Obj) -> Option<Obj> {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let describe = Kit.dlsym(EVERYWHERE, c"NSAccessibilityActionDescription")
@@ -371,7 +371,7 @@ priv fn action_name(_me: Obj, _name: Sel, what: Obj) -> Option<Obj> {
 
 /// What is in the window, for its view.
 @target(os: "macos")
-@c_fn("hemo_cocoa_things")
+@c_fn("odin_cocoa_things")
 priv fn things(me: Obj, _name: Sel) -> Option<Obj> {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         hold(me)
@@ -391,15 +391,15 @@ priv fn hide_toolbar(w: Obj) needs { Kit } {
 
 /// What is at a point of the screen. Somebody asks the view or a thing in it.
 @target(os: "macos")
-@c_fn("hemo_cocoa_thing_at")
+@c_fn("odin_cocoa_thing_at")
 priv fn thing_at(me: Obj, _name: Sel, move at: Point) -> Option<Obj> { provide { std.Unsafe } { provide { Kit, Pointer } { find_thing(me, "AXHitTest", .Some(at)) } } }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_thing_with_focus")
+@c_fn("odin_cocoa_thing_with_focus")
 priv fn thing_with_focus(me: Obj, _name: Sel) -> Option<Obj> { provide { std.Unsafe } { provide { Kit, Pointer } { find_thing(me, "AXFocusedUIElement", .None) } } }
 
 priv fn find_thing(me: Obj, name: str, at: Option<Point>) -> Option<Obj> needs { Kit, Pointer, std.Unsafe } {
-    let view = if Kit.class_of(me) == Kit.class(c"HemoView") { me } else { object(thing_in(me).view)? }
+    let view = if Kit.class_of(me) == Kit.class(c"OdinView") { me } else { object(thing_in(me).view)? }
     for o in [me, view] { hold(o) }
     let with: Vec<desk.Fact> = if at is .Some(p) { [from_screen(view, p)] } else { [] }
     for (_, f) in ask(view, desk.Place {}, name, with) { if f is .Thing(p) && p.page != 0 { return thing_for(view, p) } }

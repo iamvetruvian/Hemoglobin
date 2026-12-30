@@ -15,7 +15,7 @@ PAGE_REF_RE = re.compile(r"\b(page\.Page|Page\.new|eval_text)\b")
 
 NON_ENGINE_DIRS = ("access", "agent", "desk", "driver", "fido", "net", "plugin", "sound", "ui", "user32", "window")
 
-# Subsystems whose Blood tests reach `page.Page.new()` / `hemo` (~10-12 GiB in Blood 0.0.25 `dispatch`).
+# Subsystems whose Blood tests reach `page.Page.new()` / `odin` (~10-12 GiB in Blood 0.0.25 `dispatch`).
 HEAVY_DIRS = {"engine/web", "engine/page", "ui", "desk", "sound", "user32"}
 HEAVY_INLINE_DIRS = {"engine/paint", "window"}
 HEAVY_INLINE_FILES = {"net/local.blood", "net/login.blood", "net/net.blood"}

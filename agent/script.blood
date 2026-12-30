@@ -1,5 +1,5 @@
 /// Steps: what the command line and MCP are asked to do, one command after the other.
-namespace hemo
+namespace odin
 
 /// A command, and its parameters as a JSON object.
 @derive(bind.Pack, Eq, Show)

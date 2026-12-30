@@ -3,7 +3,7 @@
 /// `[Work/Tickets]`. What is in `[Bookmark bar]` shows below the address while the tabs are above the page. At the end come all others behind `[Bookmarks]`, where versions that know no folders put new ones, too. A file without such names has only
 /// those. Whoever has one of the side open has a tab with that address as its `home`, one in each space of a window at most. Until then it is a line in a file and
 /// costs nothing.
-namespace hemo
+namespace odin
 
 pub const FAVOURITES: str = "Favourites"
 pub const PINNED: str = "Pinned"

@@ -1,5 +1,5 @@
 /// The files of an origin, between pages that run scripts, the browser and the disk.
-namespace hemo
+namespace odin
 
 const FILE_HELP: str = r##"
 const root = await navigator.storage.getDirectory(), failure = async p => { try { return await p } catch (e) { return e.name } }

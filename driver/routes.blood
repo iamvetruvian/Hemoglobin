@@ -1,5 +1,5 @@
 /// The commands of WebDriver, their addresses, and how it says that something went wrong.
-namespace hemo.driver
+namespace odin.driver
 
 @derive(Copy, Eq, Show)
 enum Verb {
@@ -121,7 +121,7 @@ fn status_of(code: str) -> u16 {
 
 fn error_body(code: str, message: str, data: str) -> str {
     let more = if data == "" { "" } else { ",\"data\":$data" }
-    "{\"value\":{\"error\":${hemo.quoted(code)},\"message\":${hemo.quoted(message)},\"stacktrace\":\"\"$more}}"
+    "{\"value\":{\"error\":${odin.quoted(code)},\"message\":${odin.quoted(message)},\"stacktrace\":\"\"$more}}"
 }
 
 test "addresses lead to commands" {

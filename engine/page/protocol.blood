@@ -509,7 +509,7 @@ pub enum Out {
     Choose(Choose)
     /// `<a download>` on something that only the page has, or `print()`. The name can be empty. `url`: for test suites.
     Save { name: str, data: Vec<u8>, printed: bool, url: str }
-    /// `hemo.run(..)`: from the interface and plugins only. `In.Told` answers it.
+    /// `odin.run(..)`: from the interface and plugins only. `In.Told` answers it.
     Ask { id: u32, text: str }
     /// Starts an `<iframe>` or a Worker, in a process of its own.
     Child(Child)
@@ -1007,7 +1007,7 @@ pub struct Opening {
     pub zone_name: str
     /// Scripts of plugins that asked for this page. They run before the page's own.
     pub scripts: Vec<str>
-    /// The page is the browser's interface or a plugin, so its scripts get `hemo`.
+    /// The page is the browser's interface or a plugin, so its scripts get `odin`.
     pub trusted: bool
     pub kind: PageKind = .Page
     /// As in `Child`.
@@ -2043,7 +2043,7 @@ pub enum Command {
     Styles { target: str, all: bool }
     /// What goes by a name here: `Reply.Fits`. `field`: a field is meant.
     Find { target: str, field: bool }
-    /// What `hemo driver` wants: `web/script/driver.blood` has the names. It gets its turn among what the user does, and
+    /// What `odin driver` wants: `web/script/driver.blood` has the names. It gets its turn among what the user does, and
     /// others can come before it is answered.
     Drive { name: str, params: str }
 }

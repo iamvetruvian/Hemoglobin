@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// Makes keys, seals and opens from random numbers that are always the same, and answers the hash of all that came out, as
 /// https://github.com/C2SP/CCTV/tree/main/ML-KEM describes it, but without the secret keys.

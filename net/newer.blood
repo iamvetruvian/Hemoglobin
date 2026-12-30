@@ -1,7 +1,7 @@
 /// TLS 1.3 (RFC 8446) with the whole hello: it names TLS 1.2, too, and with a server that has nothing newer `older.blood` goes on, on the
 /// same line. And it names more curves: P-384 alone was advice for a safe server for years, and X25519MLKEM768 holds against quantum computers.
 /// The package `tls` has only 1.3 and two curves. Certificates, signatures, keys and records are those of the package.
-namespace hemo.net
+namespace odin.net
 
 /// A connection that is open.
 struct Newer {

@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// What the panel of the developer tools hears when it asks for this.
 priv fn Browser.tools_say(mut b: Browser, face: u32, name: str, params: str) -> str needs { Machine } {

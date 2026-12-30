@@ -1,5 +1,5 @@
 /// Opening windows, and what their frame and icon look like.
-namespace hemo.window
+namespace odin.window
 
 /// Opens a window. The size is in device pixels and without the frame; the desktop may give it
 /// another one, and then `EventKind.Resized` comes. `large`: it has all the room that there is, and that size once it no longer does. `above`: it is the small
@@ -50,8 +50,8 @@ pub fn Display.new_window(mut d: Display, title: str, width: u32, height: u32, l
         let (listener, beats) = (new_id(mut d), 2u32)
         request(mut d, present, PRESENT_SELECT_INPUT, [listener, id, beats], [])
     }
-    // Desktops look for the app of a window by this: `StartupWMClass` in `packaging/hemoglobin.desktop`.
-    set_property(mut d, id, "WM_CLASS", "STRING", 8, b"hemo\0Hemoglobin\0")
+    // Desktops look for the app of a window by this: `StartupWMClass` in `packaging/odin.desktop`.
+    set_property(mut d, id, "WM_CLASS", "STRING", 8, b"odin\0Odin\0")
     let delete = atom(d, "WM_DELETE_WINDOW")
     set_property(mut d, id, "WM_PROTOCOLS", "ATOM", 32, to_bytes([delete]))
     d.set_title(w, title)
@@ -64,7 +64,7 @@ pub fn Display.new_window(mut d: Display, title: str, width: u32, height: u32, l
 }
 
 /// Takes a window off the screen for good.
-pub fn Display.close_window(mut d: Display, w: Window) needs { hemo.Paper, std.os.Libc } {
+pub fn Display.close_window(mut d: Display, w: Window) needs { odin.Paper, std.os.Libc } {
     d.windows.retain({ x => x.id != w.id })
     if std.os.target() is .MacOs | .Windows {
         d.desk.panes.retain({ p => p.id != w.id })
@@ -97,7 +97,7 @@ pub fn Display.set_title(mut d: Display, w: Window, title: str) {
 
 /// The icon for task bars and the like, in several sizes one after the other: each is its width, its height, and its pixels as
 /// `0xAARRGGBB`, not premultiplied, row by row. Desktops that take none, such as GNOME, go by the file for the app: `open_top`.
-pub fn Display.set_icon(mut d: Display, w: Window, sizes: [u32]) needs { hemo.Paper, std.os.Libc } {
+pub fn Display.set_icon(mut d: Display, w: Window, sizes: [u32]) needs { odin.Paper, std.os.Libc } {
     if std.os.target() is .MacOs | .Windows { return }
     if d.way.is_on { return if d.way.find(w.id) is .Some(t) { show_icon(mut d, t, sizes) } }
     set_property(mut d, w.id, "_NET_WM_ICON", "CARDINAL", 32, to_bytes(sizes))
@@ -206,7 +206,7 @@ pub fn Display.call(mut d: Display, w: Window) { if std.os.target() is .Windows 
 pub fn Display.ask_right(mut d: Display, w: Window) -> bool { d.way.is_on && ask_token(mut d, w, .Right) }
 
 /// Starts another program on Windows. The one that has our windows does that, since only what the program in front starts comes to the front.
-pub fn Display.launch(mut d: Display, x: hemo.Start) { want(mut d, .Launch { what: x.script.clone(), with: std.text.join(x.words, " ") }) }
+pub fn Display.launch(mut d: Display, x: odin.Start) { want(mut d, .Launch { what: x.script.clone(), with: std.text.join(x.words, " ") }) }
 
 /// Hands the next sheet to a printer of Windows: `desk.Order.Print`. `EventKind.Printed` answers.
 pub fn Display.print(mut d: Display, w: Window, printer: str, title: str, copies: u32, sides: desk.Sides, sheet: [u8]) {

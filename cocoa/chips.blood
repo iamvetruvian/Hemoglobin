@@ -20,7 +20,7 @@ pub struct Chip {
 priv fn film_function(name: std.ffi.CStr) -> u64 needs { Kit } { Kit.dlsym(EVERYWHERE, name) }
 
 /// Which of these the chip unpacks, each by the letters that MP4 files have for it. Whoever asked this can lock itself in and goes on having the chip, but for the drivers
-/// that `hemo.fasten` names.
+/// that `odin.fasten` names.
 pub fn film_chips(all: [u32]) -> Vec<u32> needs { Kit, Pointer } {
     let now: i32 = 2
     if Kit.dlopen(c"/System/Library/Frameworks/VideoToolbox.framework/VideoToolbox", now) == 0 { return [] }
@@ -131,7 +131,7 @@ priv fn dictionary(all: [(Obj, Obj)]) -> Obj needs { Kit } {
 
 /// The chip has made one. This is a thread of its own, and whoever asked waits for it.
 @target(os: "macos")
-@c_fn("hemo_cocoa_made")
+@c_fn("odin_cocoa_made")
 priv fn on_made(cell: u64, _with: u64, failed: i32, _how: u32, picture: u64) {
     provide { Kit, std.Unsafe } { if failed == 0 && object(picture) is .Some(x) && Kit.keep(x) is .Some(kept) { std.ffi.MutPtr.from_raw<u64>(cell).write(kept.raw) } }
 }

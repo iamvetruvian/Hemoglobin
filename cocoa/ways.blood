@@ -33,13 +33,13 @@ fn watch_ways() needs { Kit, Pointer, std.Unsafe } {
     if system_configuration() == 0 { return }
     let keys = sure(get(class(c"NSMutableArray"), c"array"))
     for what in ["Proxies", "IPv4", "IPv6"] { set(keys, c"addObject:", .Some(text("State:/Network/Global/$what"))) }
-    let store = call(c"SCDynamicStoreCreate", 0, text("Hemoglobin").raw, Kit.on_ways().raw())
+    let store = call(c"SCDynamicStoreCreate", 0, text("Odin").raw, Kit.on_ways().raw())
     let _ = call(c"SCDynamicStoreSetNotificationKeys", store, keys.raw)
     let _ = call(c"SCDynamicStoreSetDispatchQueue", store, Kit.main_queue().raw())
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_ways")
+@c_fn("odin_cocoa_ways")
 priv fn on_ways(_store: u64, _keys: u64, _with: u64) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (pool, now) = (new(c"NSAutoreleasePool"), ways())
@@ -109,7 +109,7 @@ priv fn address_of(place: str) -> Option<Obj> needs { Kit } { get_one(class(c"NS
 
 /// The script has chosen, or it can't. The list stays ours.
 @target(os: "macos")
-@c_fn("hemo_cocoa_way")
+@c_fn("odin_cocoa_way")
 priv fn on_way(at: u64, list: Option<Obj>, _error: u64) {
     provide { Kit, std.Unsafe } { std.ffi.MutPtr.from_raw<u64>(at).add(5).write(if Kit.keep(list ?? sure(get(class(c"NSArray"), c"array"))) is .Some(x) { x.raw } else { 0 }) }
 }

@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// What is done by now.
 priv fn Browser.hear_soon(mut b: Browser) needs { Machine } {
@@ -10,7 +10,7 @@ test "files that the user gives to a page are read beside the window" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
         with_lab(true) { mut b =>
             let (_, number) = b.pretend_tab("https://a.example/")
-            let path = "${std.sys.temp_dir()}/hemo-given-${hex(std.sys.Random.bytes(6) ?? [])}.txt"
+            let path = "${std.sys.temp_dir()}/odin-given-${hex(std.sys.Random.bytes(6) ?? [])}.txt"
             std.sys.Fs.write_atomic(path, std.bytes.of_str("abc")) ?? ()
             let got: Vec<str> = []
             let gives: Vec<(Vec<str>, Option<(f32, f32, u32)>, str)> = [([path.clone()], .None, ""), ([path.clone(), "$path.none"], .Some((3.0, 4.0, 6)), ""), ([path.clone()], .Some((3.0, 4.0, 7)), ""), ([path.clone()], .None, "a.txt")]

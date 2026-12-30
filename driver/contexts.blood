@@ -1,5 +1,5 @@
 /// `browsingContext` of WebDriver BiDi: windows and frames, and where they go.
-namespace hemo.driver
+namespace odin.driver
 
 /// A window, or a frame in one: the page around it, and the number that this has for it.
 @derive(Copy, Eq)
@@ -9,7 +9,7 @@ struct Place { tab: u32, around: u32 = 0, child: u32 = 0 }
 fn Place.name(p: Place) -> str { if p.around == 0 { "w${p.tab}" } else { "f${p.around}-${p.child}" } }
 
 /// Finds a window or a frame by its name.
-fn place_of(b: hemo.Browser, name: str) -> Place fails { Failure } {
+fn place_of(b: odin.Browser, name: str) -> Place fails { Failure } {
     let numbers = [(std.num.parse_u64(x) ?? 0).to_u32() for x in name.replace("w", "").replace("f", "").split("-")]
     if name.starts_with("w") && numbers.len() == 1 && b.tab(numbers[0]).is_some() && name == "w${numbers[0]}" { return Place { tab: numbers[0] } }
     if name.starts_with("f") && numbers.len() == 2 && b.pages.any({ p => p.role == .Child(numbers[0]) && p.child == numbers[1] && p.kind is .Frame }) {
@@ -19,14 +19,14 @@ fn place_of(b: hemo.Browser, name: str) -> Place fails { Failure } {
 }
 
 /// Where the page with this number is.
-fn place_at(b: hemo.Browser, number: u32) -> Option<Place> {
+fn place_at(b: odin.Browser, number: u32) -> Option<Place> {
     let (_, tab) = b.top_of(number)?
     let i = b.page(number)?
     .Some(match b.pages[i].role { .Child(around) if b.pages[i].kind is .Frame => Place { tab, around, child: b.pages[i].child }, .Child(around) => place_at(b, around)?, _ => Place { tab } })
 }
 
 /// The number of the page that shows there now. `None` as long as there is none.
-fn page_there(b: hemo.Browser, p: Place) -> Option<u32> {
+fn page_there(b: odin.Browser, p: Place) -> Option<u32> {
     let i = if p.around == 0 { b.page(b.tabs[b.tab(p.tab)?].live)? } else { b.child(p.around, p.child)? }
     .Some(b.pages[i].number)
 }
@@ -40,13 +40,13 @@ priv fn window_only(p: Place) -> Place fails { Failure } { if p.around == 0 { p 
 struct Known { place: Place, parent: str, url: str, opener: str, user: u32, waits: bool }
 
 /// All windows and frames there are, each after what it is in.
-fn all_contexts(b: hemo.Browser, before: Vec<Known>) -> Vec<Known> {
+fn all_contexts(b: odin.Browser, before: Vec<Known>) -> Vec<Known> {
     let out: Vec<Known> = []
     // As old as they are, wherever they are in the strip.
     let ids = [t.id for t in b.tabs]
     ids.sort()
     for id in ids {
-        let t: view hemo.Tab = b.tabs[b.tab(id) ?? continue]
+        let t: view odin.Tab = b.tabs[b.tab(id) ?? continue]
         let place = Place { tab: t.id }
         let old = before.find_index({ k => k.place == place })
         let opener = if old is .Some(i) { before[i].opener.clone() } else if place_at(b, t.opened_by) is .Some(o) { o.name() } else { "" }
@@ -56,7 +56,7 @@ fn all_contexts(b: hemo.Browser, before: Vec<Known>) -> Vec<Known> {
     out
 }
 
-priv fn add_frames(b: hemo.Browser, tab: hemo.Tab, number: u32, parent: str, mut out: Vec<Known>) {
+priv fn add_frames(b: odin.Browser, tab: odin.Tab, number: u32, parent: str, mut out: Vec<Known>) {
     let numbers = [p.child for p in b.pages if p.role == .Child(number) && p.kind is .Frame]
     numbers.sort()
     numbers.dedup()
@@ -81,12 +81,12 @@ fn info_text(all: Vec<Known>, k: Known, depth: Option<u64>, is_root: bool) -> st
     }
     let parent = if !is_root { "" } else if k.parent == "" { ",\"parent\":null" } else { ",\"parent\":\"${k.parent}\"" }
     let opener = if k.opener == "" { "null" } else { "\"${k.opener}\"" }
-    "{\"context\":\"$name\",\"url\":${hemo.quoted(k.url)},\"children\":$inside,\"originalOpener\":$opener,\"clientWindow\":\"window\",\"userContext\":\"${user_name(k.user)}\"$parent}"
+    "{\"context\":\"$name\",\"url\":${odin.quoted(k.url)},\"children\":$inside,\"originalOpener\":$opener,\"clientWindow\":\"window\",\"userContext\":\"${user_name(k.user)}\"$parent}"
 }
 
 // --- Commands -----------------------------------------------------------------------------------
 
-fn Driver.context_command(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> Step needs { hemo.Machine } fails { Failure } {
+fn Driver.context_command(mut d: Driver, mut b: odin.Browser, mut t: Task) -> Step needs { odin.Machine } fails { Failure } {
     let named = t.params.get("context") ?? std.json.Value.Null
     if named.as_str() is .Some(name) { t.place = place_of(b, name)? }
     let tab = b.tab(t.place.tab)
@@ -139,21 +139,21 @@ fn Driver.context_command(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> St
             if to.fragment.is_some() && here.without_fragment() == to.without_fragment() && b.tabs[i].trouble == "" {
                 d.talk.last += 1
                 d.talk.within = .Some((number ?? 0, d.talk.last))
-                return .Ask(number ?? 0, "moveTo", ",\"url\":${hemo.quoted(to.text())}")
+                return .Ask(number ?? 0, "moveTo", ",\"url\":${odin.quoted(to.text())}")
             }
             if t.place.around == 0 {
                 let is_same = b.tabs[i].url == to.text() || b.tabs[i].url == "about:blank" && b.tabs[i].visits.len() <= 1
-                b.load(t.place.tab, .None, hemo.typed(to.text()), if is_same { .Replace } else { .Push })
+                b.load(t.place.tab, .None, odin.typed(to.text()), if is_same { .Replace } else { .Push })
             } else {
                 let n = number ?? fail Failure { code: "no such frame", message: "The frame is empty" }
-                b.leave_frame(t.place.tab, n, t.place.around, hemo.typed(to.text()))
+                b.leave_frame(t.place.tab, n, t.place.around, odin.typed(to.text()))
             }
             .Arrive(0)
         }
         "browsingContext.reload" => {
             t.asked = page_there(b, t.place) ?? 0
             if t.place.around == 0 { b.reload(t.place.tab) } else if page_there(b, t.place) is .Some(n) {
-                b.leave_frame(t.place.tab, n, t.place.around, page.Navigation { reload: true, replace: true, ..hemo.typed(b.url_of_page(n)) })
+                b.leave_frame(t.place.tab, n, t.place.around, page.Navigation { reload: true, replace: true, ..odin.typed(b.url_of_page(n)) })
             }
             .Arrive(0)
         }
@@ -169,7 +169,7 @@ fn Driver.context_command(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> St
         "browsingContext.print" => .Make("pdf", ",\"paper\":${paper_text(t.params)?}${frame_target(b, t.place)?}")
         "browsingContext.captureScreenshot" => {
             // The page has a shorter name for an element.
-            if member(t.params, "clip") is .Some(v) && text_at(v, "type") == "element" { return .Ask(d.need_page(b, t.place)?, "called", ",\"name\":${hemo.quoted(text_at(member(v, "element") ?? std.json.Value.Null, "sharedId"))}") }
+            if member(t.params, "clip") is .Some(v) && text_at(v, "type") == "element" { return .Ask(d.need_page(b, t.place)?, "called", ",\"name\":${odin.quoted(text_at(member(v, "element") ?? std.json.Value.Null, "sharedId"))}") }
             .Make("screenshot", shot_text(b, t, "")?)
         }
         "browsingContext.locateNodes" => {
@@ -187,10 +187,10 @@ fn Driver.context_command(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> St
     }
 }
 
-fn Driver.need_page(d: Driver, b: hemo.Browser, p: Place) -> u32 fails { Failure } { page_there(b, p) ?? fail Failure { code: "no such frame", message: "${p.name()} has no document yet" } }
+fn Driver.need_page(d: Driver, b: odin.Browser, p: Place) -> u32 fails { Failure } { page_there(b, p) ?? fail Failure { code: "no such frame", message: "${p.name()} has no document yet" } }
 
 /// `setViewport`, for one window or for all of some users, now and later.
-priv fn set_viewport(mut b: hemo.Browser, t: Task) -> str fails { Failure } {
+priv fn set_viewport(mut b: odin.Browser, t: Task) -> str fails { Failure } {
     let (users, is_one) = (users_in(b, t.params)?, member(t.params, "context").is_some())
     if is_one == !users.is_empty() { fail bad("Either \"context\" or \"userContexts\"") }
     let tab = if is_one { window_only(t.place)?.tab } else { 0 }
@@ -199,7 +199,7 @@ priv fn set_viewport(mut b: hemo.Browser, t: Task) -> str fails { Failure } {
     let ratio: Option<f32> = .None
     if new_size is .Some(v) && !v.is_null() {
         let (w, h) = (number_in(v, "width", 0.0).to_f32(), number_in(v, "height", 0.0).to_f32())
-        if w.max(h) > hemo.MAX_SIDE.to_f32() { fail Failure { code: "unsupported operation", message: "Pages can't be larger than ${hemo.MAX_SIDE} pixels" } }
+        if w.max(h) > odin.MAX_SIDE.to_f32() { fail Failure { code: "unsupported operation", message: "Pages can't be larger than ${odin.MAX_SIDE} pixels" } }
         size = .Some((w, h))
     }
     if new_ratio is .Some(v) && !v.is_null() {
@@ -214,23 +214,23 @@ priv fn set_viewport(mut b: hemo.Browser, t: Task) -> str fails { Failure } {
     "{}"
 }
 
-priv fn reshape(mut g: hemo.Guise, has_size: bool, size: Option<(f32, f32)>, has_ratio: bool, ratio: Option<f32>) {
+priv fn reshape(mut g: odin.Guise, has_size: bool, size: Option<(f32, f32)>, has_ratio: bool, ratio: Option<f32>) {
     if has_size { g.size = size }
     if has_ratio { g.ratio = ratio }
 }
 
 /// `captureScreenshot` as parameters of the browser's `screenshot`. `element`: what the page calls the one that it is about.
-fn shot_text(b: hemo.Browser, t: Task, element: str) -> str fails { Failure } {
+fn shot_text(b: odin.Browser, t: Task, element: str) -> str fails { Failure } {
     let format = member(t.params, "format") ?? std.json.Value.Null
     let (clip, size) = (member(t.params, "clip") ?? std.json.Value.Null, member(t.params, "imageSize") ?? std.json.Value.Null)
     let area = if text_at(clip, "type") == "box" { "[${std.text.join([("${number_in(clip, x, 0.0)}") for x in ["x", "y", "width", "height"]], ",")}]" } else { "null" }
     let frame = if t.place.around == 0 { "" } else { "f${page_there(b, t.place) ?? fail Failure { code: "no such frame", message: "The frame is empty" }}" }
     let type = if format.is_null() { "image/png" } else { text_at(format, "type") }
-    ",\"now\":true,\"full\":${text_at(t.params, "origin") == "document"},\"target\":\"$frame$element\",\"shot\":{\"area\":$area,\"type\":${hemo.quoted(type)},\"quality\":${number_in(format, "quality", -1.0)},\"width\":${number_in(size, "maxWidth", MOST)},\"height\":${number_in(size, "maxHeight", MOST)}}"
+    ",\"now\":true,\"full\":${text_at(t.params, "origin") == "document"},\"target\":\"$frame$element\",\"shot\":{\"area\":$area,\"type\":${odin.quoted(type)},\"quality\":${number_in(format, "quality", -1.0)},\"width\":${number_in(size, "maxWidth", MOST)},\"height\":${number_in(size, "maxHeight", MOST)}}"
 }
 
 /// `shot` among the parameters of `screenshot`: what `shot_text` wrote.
-pub fn shot_of(p: hemo.Params) -> Option<page.Shot> {
+pub fn shot_of(p: odin.Params) -> Option<page.Shot> {
     let v = member(p.all, "shot") ?? return .None
     let area = if member(v, "area") is .Some(a) && a.len() == 4 { [((a.at_view(i) ?? std.json.Value.Null).as_f64() ?? 0.0).to_f32() for i in 0..4u64] } else { [] }
     .Some(page.Shot {
@@ -239,13 +239,13 @@ pub fn shot_of(p: hemo.Params) -> Option<page.Shot> {
 }
 
 /// For commands of the browser that are about a frame: `f7`.
-priv fn frame_target(b: hemo.Browser, p: Place) -> str fails { Failure } {
+priv fn frame_target(b: odin.Browser, p: Place) -> str fails { Failure } {
     if p.around == 0 { return "" }
     ",\"target\":\"f${page_there(b, p) ?? fail Failure { code: "no such frame", message: "The frame is empty" }}\""
 }
 
 /// Whether the document that a command waits for is there, and what the command says then.
-fn Driver.arrive_task(d: Driver, b: hemo.Browser, mut t: Task) -> Step fails { Failure } {
+fn Driver.arrive_task(d: Driver, b: odin.Browser, mut t: Task) -> Step fails { Failure } {
     // The page can have a reason to stay.
     if t.name == "browsingContext.close" { return if b.trips.any({ x => x.tab == t.place.tab }) { .Wait } else { .Done("{}") } }
     let i = b.tab(t.place.tab) ?? fail Failure { code: "unknown error", message: "The window is gone" }
@@ -265,13 +265,13 @@ fn Driver.arrive_task(d: Driver, b: hemo.Browser, mut t: Task) -> Step fails { F
         t.page = coming
     }
     // A file came instead.
-    if b.downloads.find_index({ x => x.id == t.page }) is .Some(k) { return .Done("{\"navigation\":\"n${b.downloads[k].way}\",\"url\":${hemo.quoted(b.downloads[k].url)}}") }
+    if b.downloads.find_index({ x => x.id == t.page }) is .Some(k) { return .Done("{\"navigation\":\"n${b.downloads[k].way}\",\"url\":${odin.quoted(b.downloads[k].url)}}") }
     let k = b.page(t.page) ?? { if t.came != "" { return .Done(t.came.clone()) } else { fail Failure { code: "unknown error", message: "Something else came in its place" } } }
     let (is_open, reached) = (b.pages[k].is_open, b.pages[k].reached)
     if t.name == "browsingContext.create" { return if is_open && reached is .Some(.Loaded) { .Done("{\"context\":\"${t.place.name()}\",\"userContext\":\"${user_name(b.tabs[i].user)}\"}") } else { .Wait } }
     if d.talk.failed.contains(b.pages[k].way) { fail Failure { code: "unknown error", message: if b.tabs[i].trouble != "" { b.tabs[i].trouble.clone() } else { "The page could not be loaded" } } }
     let url = if is_open { b.pages[k].url.clone() } else if b.tabs[i].going is .Some(g) && g.page == t.page { g.url.clone() } else { b.pages[k].url.clone() }
-    let answer = "{\"navigation\":\"n${b.pages[k].way}\",\"url\":${hemo.quoted(url)}}"
+    let answer = "{\"navigation\":\"n${b.pages[k].way}\",\"url\":${odin.quoted(url)}}"
     if is_open { t.came = answer.clone() }
     let wait = text_at(t.params, "wait")
     let is_there = is_open && (wait is "none" | "" || reached is .Some(.Loaded) || wait == "interactive" && reached is .Some(.Parsed))

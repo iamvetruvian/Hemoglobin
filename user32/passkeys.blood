@@ -32,7 +32,7 @@ priv fn webauthn(name: std.ffi.CStr, a: [u64]) -> u64 needs { System } {
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_passkey")
+@c_fn("odin_user32_passkey")
 priv fn run_passkey(at: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let all: [u64; 3] = back(at)

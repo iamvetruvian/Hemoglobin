@@ -1,4 +1,4 @@
-/// Where the time of a page went: what `hemo profile` shows. The engine has no clock. It gets the time with each turn, so
+/// Where the time of a page went: what `odin profile` shows. The engine has no clock. It gets the time with each turn, so
 /// a turn counts for what it did. A long script pauses after every few milliseconds, and those count for the function
 /// that runs then.
 namespace page

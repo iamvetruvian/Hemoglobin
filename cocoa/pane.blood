@@ -114,7 +114,7 @@ fn array(all: [Obj]) -> Obj needs { Kit } {
 /// The view of a window of ours. The system may have others in this process.
 fn view_of(window: Obj) -> Option<Obj> needs { Kit } {
     let view = get(window, c"contentView")?
-    if Kit.class_of(view) == Kit.class(c"HemoView") { .Some(view) } else { .None }
+    if Kit.class_of(view) == Kit.class(c"OdinView") { .Some(view) } else { .None }
 }
 
 /// The window that a browser calls so, and its view.
@@ -153,7 +153,7 @@ fn open_window(l: Line, id: u32, title: str, width: f32, height: f32, dark: bool
     }
     if floats == .No {
         // An empty toolbar makes the bar as high as our tabs are, with the buttons in the middle of that.
-        let bar = sure(get_one(alloc(c"NSToolbar"), c"initWithIdentifier:", .Some(text("hemo"))))
+        let bar = sure(get_one(alloc(c"NSToolbar"), c"initWithIdentifier:", .Some(text("odin"))))
         set(w, c"setToolbar:", .Some(bar))
         Kit.release(bar)
         let compact: u64 = 4
@@ -168,7 +168,7 @@ fn open_window(l: Line, id: u32, title: str, width: f32, height: f32, dark: bool
     set(w, c"setColorSpace:", get(class(c"NSColorSpace"), c"sRGBColorSpace"))
     if dark { set(w, c"setAppearance:", get_one(class(c"NSAppearance"), c"appearanceNamed:", .Some(text("NSAppearanceNameDarkAqua")))) }
 
-    let view = sure(Kit.get_placed(alloc(c"HemoView"), Kit.sel(c"initWithFrame:"), place))
+    let view = sure(Kit.get_placed(alloc(c"OdinView"), Kit.sel(c"initWithFrame:"), place))
         let (layer, picture) = (new(c"CALayer"), new(c"CALayer"))
     keep(view, Pane { id, line: l.number, sheet: l.sheet, picture: picture.raw, scale: 1.0, ..pane(view) })
     set(picture, c"setContentsGravity:", .Some(text("topLeft")))
@@ -193,7 +193,7 @@ fn open_window(l: Line, id: u32, title: str, width: f32, height: f32, dark: bool
     Kit.release(view)
 
     put_somewhere(w, at, floats != .No)
-    if Kit.get_for(view, Kit.sel(c"displayLinkWithTarget:selector:"), view, Kit.sel(c"hemoBeat:")) is .Some(link) {
+    if Kit.get_for(view, Kit.sel(c"displayLinkWithTarget:selector:"), view, Kit.sel(c"odinBeat:")) is .Some(link) {
         let p = pane(view)
         swap(mut p.link, .Some(link))
         keep(view, p)
@@ -375,7 +375,7 @@ fn fills_screen(w: Obj) -> bool needs { Kit } {
 
 /// The window fills the screen now, and its bar is in a window of the system above it, which comes out together with the menu bar when the mouse is at
 /// the upper edge. It would be an empty strip above our tabs, or lie over them, so nobody sees it and the mouse goes through: the menu bar has what its
-/// buttons do. As it moves right below the menu bar, it tells us how far down our tabs have to go: `hemoBars:`.
+/// buttons do. As it moves right below the menu bar, it tells us how far down our tabs have to go: `odinBars:`.
 fn watch_bar(w: Obj, view: Obj) needs { Kit } {
     let close: u64 = 0
     let bar = get(get_at(w, c"standardWindowButton:", close) ?? return, c"window") ?? return
@@ -384,7 +384,7 @@ fn watch_bar(w: Obj, view: Obj) needs { Kit } {
     set_flag(bar, c"setIgnoresMouseEvents:", true)
     let center = sure(get(class(c"NSNotificationCenter"), c"defaultCenter"))
     Kit.send_three(center, Kit.sel(c"removeObserver:name:object:"), .Some(view), .None, .Some(bar))
-    Kit.send_watch(center, Kit.sel(c"addObserver:selector:name:object:"), view, Kit.sel(c"hemoBars:"), .None, .Some(bar))
+    Kit.send_watch(center, Kit.sel(c"addObserver:selector:name:object:"), view, Kit.sel(c"odinBars:"), .None, .Some(bar))
 }
 
 /// How far the menu bar lies over the window: not at all where it always shows, since the window begins below it there.

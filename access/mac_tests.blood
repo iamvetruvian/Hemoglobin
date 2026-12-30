@@ -1,4 +1,4 @@
-namespace hemo.access
+namespace odin.access
 
 /// A heading, a paragraph of two lines with a link in it, a picture, a field with nothing in it, and a table with one row.
 priv fn read_page() -> Vec<page.Item> {
@@ -51,8 +51,8 @@ priv fn log(text: str, move inside: Vec<u64>) -> page.Item { page.Item { traits:
 priv fn said_there(id: u64, text: str) -> page.Item { page.Item { traits: [("container-live", "polite")], ..item(id, "paragraph", text, []) } }
 
 test "a field for a date is a text for VoiceOver, with the part selected that the keys change" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        hemo.with_lab(true) { mut b =>
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        odin.with_lab(true) { mut b =>
             let (_, shown) = b.pretend_tab("https://a.example/")
             let a = Access.of_window(3)
             let t = Tree.new(shown, 0)
@@ -75,7 +75,7 @@ priv fn looking_for(key: str, way: str) -> Vec<desk.Fact> {
 }
 
 /// What VoiceOver gets for a question.
-priv fn Access.hears(mut a: Access, mut b: hemo.Browser, of: desk.Place, name: str, with: Vec<desk.Fact>) -> Vec<(str, desk.Fact)> needs { hemo.Machine } {
+priv fn Access.hears(mut a: Access, mut b: odin.Browser, of: desk.Place, name: str, with: Vec<desk.Fact>) -> Vec<(str, desk.Fact)> needs { odin.Machine } {
     a.hear_ask(5, of, name, with)
     a.answer_asks(mut b)
     for o in std.mem.take(mut a.orders) { if o is .Says { ask, all } && ask == 5 { return [(x.0.clone(), x.1.clone()) for x in all] } }
@@ -83,8 +83,8 @@ priv fn Access.hears(mut a: Access, mut b: hemo.Browser, of: desk.Place, name: s
 }
 
 test "VoiceOver hears which part of a date comes next, and what the keys make of it" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        hemo.with_lab(true) { mut b =>
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        odin.with_lab(true) { mut b =>
             let (tab, shown) = b.pretend_tab("https://a.example/")
             let face = b.pretend(.Interface(0), 0, "about:blank")
             let (a, on) = (Access.of_window(3), Sight { face, shown, tab, typed_into: shown, is_active: true, width: 800.0, height: 600.0, top: 80.0 })
@@ -103,8 +103,8 @@ test "VoiceOver hears which part of a date comes next, and what the keys make of
 }
 
 test "VoiceOver hears of a window on a Mac what is in it" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        hemo.with_lab(true) { mut b =>
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        odin.with_lab(true) { mut b =>
             let (tab, shown) = b.pretend_tab("https://a.example/")
             let face = b.pretend(.Interface(0), 0, "about:blank")
             let (a, on) = (Access.of_window(3), Sight { face, shown, tab, typed_into: shown, is_active: true, width: 800.0, height: 600.0, top: 80.0 })

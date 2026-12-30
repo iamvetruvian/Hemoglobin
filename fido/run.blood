@@ -1,17 +1,17 @@
-/// `hemo --key`: speaks with the security key at `HEMO_KEY` for one wish of a page, and ends. It asks the browser for whatever takes the user.
-namespace hemo.fido
+/// `odin --key`: speaks with the security key at `ODIN_KEY` for one wish of a page, and ends. It asks the browser for whatever takes the user.
+namespace odin.fido
 
 /// Runs until there is an answer, or nobody waits for one any more.
-pub fn run() -> u8 needs { hemo.Jail, hemo.Seatbelt, std.Unsafe, std.os.Libc, std.sys.Env, std.sys.Poll, std.sys.Clock, std.sys.Random } {
+pub fn run() -> u8 needs { odin.Jail, odin.Seatbelt, std.Unsafe, std.os.Libc, std.sys.Env, std.sys.Poll, std.sys.Clock, std.sys.Random } {
     let poll = std.sys.Poll.open() catch { std.sys.IoError { .. } => return 1 }
     // The first one of the poll is the browser, and the next one the key. No descriptor of a key is 3, which `lock_in` lets nobody write to.
     let read_write = std.os.O_RDWR | std.os.O_NONBLOCK | std.os.O_CLOEXEC
-    let fd = std.os.into_raw(std.os.open(std.sys.Env.var("HEMO_KEY") ?? "", read_write, 0) catch { std.os.Errno { code } => {
+    let fd = std.os.into_raw(std.os.open(std.sys.Env.var("ODIN_KEY") ?? "", read_write, 0) catch { std.os.Errno { code } => {
         if code == std.os.EACCES || code == std.os.EPERM { say(.Failed(.Forbidden)) }
         return 1
     } })
     for x in [0i32, fd] { std.sys.Poll.register(mut poll, x, std.sys.Token { raw: x.to_u64() }, std.sys.Interest.of(.Readable)) catch { std.sys.IoError { .. } => return 1 } }
-    hemo.lock_in() catch { std.os.Errno { .. } => return 1 }
+    odin.lock_in() catch { std.os.Errno { .. } => return 1 }
     let k = Key { fd, poll: move poll, inbox: std.bytes.Bytes.new() }
     if (try k.work()) is .Err(End { why: .Some(why) }) { say(.Failed(why)) }
     0
@@ -51,7 +51,7 @@ fn Key.blink(mut k: Key) needs { std.os.Libc, std.sys.Poll, std.sys.Clock, std.s
         // It does nothing with a proof that is empty but ask for a touch.
         else if k.info != .Nothing { k.ctap(MAKE, .Some(.Table([
             (.Int(1), .Bytes(Vec.zeroed_u8(32))), (.Int(2), .Table([(.Text("id"), .Text(".")), (.Text("name"), .Text("."))])), (.Int(3), .Table([(.Text("id"), .Bytes([1])), (.Text("name"), .Text("."))])),
-            (.Int(4), .List([kind_of(hemo.ES256)])), (.Int(8), .Bytes([])), (.Int(9), .Int(1)),
+            (.Int(4), .List([kind_of(odin.ES256)])), (.Int(8), .Bytes([])), (.Int(9), .Int(1)),
         ])))?.0 }
         else {
             let _ = k.register(Vec.zeroed_u8(32), Vec.zeroed_u8(32))?
@@ -68,8 +68,8 @@ const GET: u8 = 0x02
 priv const GET_NEXT: u8 = 0x08
 
 /// `{ type: "public-key", alg }`, and a key by its id.
-priv fn kind_of(alg: i32) -> hemo.Item { .Table([(.Text("type"), .Text("public-key")), (.Text("alg"), .Int(alg.to_i64()))]) }
-fn key_with(id: Vec<u8>) -> hemo.Item { .Table([(.Text("type"), .Text("public-key")), (.Text("id"), .Bytes(id.clone()))]) }
+priv fn kind_of(alg: i32) -> odin.Item { .Table([(.Text("type"), .Text("public-key")), (.Text("alg"), .Int(alg.to_i64()))]) }
+fn key_with(id: Vec<u8>) -> odin.Item { .Table([(.Text("type"), .Text("public-key")), (.Text("id"), .Bytes(id.clone()))]) }
 
 /// Whether the key can find out who touches it, or could once it has a PIN.
 priv fn Key.can_verify(k: Key) -> bool { k.info.at(4).named("uv") == .Flag(true) || k.info.at(4).named("clientPin") == .Flag(true) }
@@ -83,7 +83,7 @@ priv fn Key.look_for(mut k: Key, x: Wish, is_proven: bool) -> Option<Vec<u8>> ne
             for app in apps_of(x) { if k.has_old(app, id)? { return .Some(id.clone()) } }
             continue
         }
-        let params: Vec<(hemo.Item, hemo.Item)> = [(.Int(1), .Text(x.rp.clone())), (.Int(2), .Bytes(x.hash.clone())), (.Int(3), .List([key_with(id)])), (.Int(5), .Table([(.Text("up"), .Flag(false))]))]
+        let params: Vec<(odin.Item, odin.Item)> = [(.Int(1), .Text(x.rp.clone())), (.Int(2), .Bytes(x.hash.clone())), (.Int(3), .List([key_with(id)])), (.Int(5), .Table([(.Text("up"), .Flag(false))]))]
         if is_proven { params.append_move([(.Int(6), .Bytes(k.proof_for(x.hash))), (.Int(7), .Int(k.way.to_i64()))]) }
         if k.ctap(GET, .Some(.Table(params)))?.0 == 0 { return .Some(id.clone()) }
         // It may know that one from before CTAP2, too.
@@ -102,10 +102,10 @@ priv fn Key.make(mut k: Key, x: Wish, known: Option<Vec<u8>>) needs { std.os.Lib
     let is_free = options.named("makeCredUvNotRqd") == .Flag(true) && options.named("alwaysUv") != .Flag(true)
     // One with a PIN wants it for what stays on it, and before CTAP 2.1 for everything.
     let proves = x.w.verify is .Required || k.can_verify() && (!(x.w.verify is .Discouraged) || stays || !is_free)
-    let algs: Vec<i32> = if n.has_algs { n.algs.clone() } else { [hemo.ES256, hemo.RS256] }
+    let algs: Vec<i32> = if n.has_algs { n.algs.clone() } else { [odin.ES256, odin.RS256] }
     loop {
         let is_proven = proves && k.verify(1 | 2, x.rp)?
-        let params: Vec<(hemo.Item, hemo.Item)> = [
+        let params: Vec<(odin.Item, odin.Item)> = [
             (.Int(1), .Bytes(x.hash.clone())), (.Int(2), .Table([(.Text("id"), .Text(x.rp.clone())), (.Text("name"), .Text(short(n.site)))])),
             (.Int(3), .Table([(.Text("id"), .Bytes(n.user.clone())), (.Text("name"), .Text(short(n.name))), (.Text("displayName"), .Text(short(n.shown)))])),
             (.Int(4), .List([kind_of(a) for a in algs])),
@@ -114,7 +114,7 @@ priv fn Key.make(mut k: Key, x: Wish, known: Option<Vec<u8>>) needs { std.os.Lib
         // Without the PIN it tells nobody that there is something for this website, unless they have the id.
         let (hides, by_list) = (k.info.at(2).items().contains(.Text("credProtect")), 2i64)
         if stays && hides { params.push((.Int(6), .Table([(.Text("credProtect"), .Int(by_list))]))) }
-        let extra: Vec<(hemo.Item, hemo.Item)> = []
+        let extra: Vec<(odin.Item, odin.Item)> = []
         if stays { extra.push((.Text("rk"), .Flag(true))) }
         if proves && !is_proven { extra.push((.Text("uv"), .Flag(true))) }
         if !extra.is_empty() { params.push((.Int(7), .Table(extra))) }
@@ -141,7 +141,7 @@ priv fn Key.sign(mut k: Key, x: Wish, move known: Option<Vec<u8>>) needs { std.o
         // Some say only now that they know the page.
         if is_proven && known.is_none() && x.w.has_list { known = k.look_for(x, true)? }
         if x.w.has_list && known.is_none() { fail k.refuse()? }
-        let params: Vec<(hemo.Item, hemo.Item)> = [(.Int(1), .Text(x.rp.clone())), (.Int(2), .Bytes(x.hash.clone()))]
+        let params: Vec<(odin.Item, odin.Item)> = [(.Int(1), .Text(x.rp.clone())), (.Int(2), .Bytes(x.hash.clone()))]
         if known is .Some(id) { params.push((.Int(3), .List([key_with(id)]))) }
         if proves && !is_proven { params.push((.Int(5), .Table([(.Text("uv"), .Flag(true))]))) }
         if is_proven { params.append_move([(.Int(6), .Bytes(k.proof_for(x.hash))), (.Int(7), .Int(k.way.to_i64()))]) }
@@ -154,7 +154,7 @@ priv fn Key.sign(mut k: Key, x: Wish, move known: Option<Vec<u8>>) needs { std.o
             continue
         }
         if status != 0 { fail end_of(status) }
-        let all: Vec<hemo.Item> = [got.clone()]
+        let all: Vec<odin.Item> = [got.clone()]
         for _ in 1..std.num.clamp(got.at(5).int() ?? 1, 1, 100) {
             let (status, more) = k.ctap(GET_NEXT, .None)?
             if status != 0 { break }
@@ -178,10 +178,10 @@ fn Key.refuse(mut k: Key) -> End needs { std.os.Libc, std.sys.Poll, std.sys.Cloc
 }
 
 /// What people call an account on a key.
-priv fn name_in(user: hemo.Item) -> str {
+priv fn name_in(user: odin.Item) -> str {
     let (name, shown) = (user.named("name").text(), user.named("displayName").text())
     if name == "" { shown } else { name }
 }
 
 /// Keys take names of 64 bytes at least.
-priv fn short(text: str) -> str { hemo.cut(text, 64) }
+priv fn short(text: str) -> str { odin.cut(text, 64) }

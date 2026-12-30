@@ -3,8 +3,8 @@
 namespace user32
 
 /// By this name Windows knows whose they are. The registry says there what it shows for that. `packaging/remove.ps1` takes it away again.
-priv const OUR_NAME: str = "Hemoglobin"
-priv const OUR_KEY: str = "Software\\Classes\\AppUserModelId\\Hemoglobin"
+priv const OUR_NAME: str = "Odin"
+priv const OUR_KEY: str = "Software\\Classes\\AppUserModelId\\Odin"
 priv const TOASTS: str = "Windows.UI.Notifications.ToastNotificationManager"
 
 /// Shows one, or another one in its place.
@@ -70,7 +70,7 @@ priv fn face_of(id: str) -> str needs { System } {
     let (into, room) = (Kit.calloc(300, 2), 300u64)
     let folder = text_at(into, kernel(c"GetTempPathW", [room, into]) & 0xFFFF)
     Kit.free(into)
-    "${folder}hemo-notice-${kernel(c"GetCurrentProcessId", [])}-$id.png"
+    "${folder}odin-notice-${kernel(c"GetCurrentProcessId", [])}-$id.png"
 }
 
 /// A text of a page as XML has it, which knows no control characters.
@@ -106,7 +106,7 @@ fn keep(name: str, text: str) -> bool needs { System } {
 /// Our icon as a file beside the program, since Windows doesn't look for this one in there. `tools/pack.py` put it in as a PNG.
 priv fn our_picture() -> str needs { System } {
     let program = program_name()
-    let path = "${program[..program.rfind("\\") ?? 0]}\\Hemoglobin.png"
+    let path = "${program[..program.rfind("\\") ?? 0]}\\Odin.png"
     let (an_icon, the_largest) = (3u64, 8u64)
     let picture = kernel(c"FindResourceW", [0, the_largest, an_icon])
     if picture == 0 { "" } else { write_file(path, kernel(c"LockResource", [kernel(c"LoadResource", [0, picture])]), kernel(c"SizeofResource", [0, picture]) & 0xFFFF_FFFF, false) }

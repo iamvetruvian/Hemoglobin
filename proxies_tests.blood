@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 test "proxy config round-trips all modes without writing passwords to JSON" {
     let c = ProxyConfig {

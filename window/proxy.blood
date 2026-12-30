@@ -1,28 +1,28 @@
 /// The desktop runs the script that chooses a proxy (PAC), and says what came of it:
 /// https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ProxyResolver.html
-/// It looks into `/proc` for who asks, and nobody can look there for the browser (`leave_no_dump`), so a process asks that knows nothing: `hemo --ways`.
-namespace hemo.window
+/// It looks into `/proc` for who asks, and nobody can look there for the browser (`leave_no_dump`), so a process asks that knows nothing: `odin --ways`.
+namespace odin.window
 
 /// A script that says nothing for so long is asked no longer, and after that none for so long, in nanoseconds.
 priv const MOST_PATIENCE: u64 = 10_000_000_000
 priv const REST: u64 = 30_000_000_000
 
 /// Asks for the browser at descriptor 0, until that hangs up: `Net.ask_guide`. In come the bus and the address of a server.
-pub fn find_ways() -> u8 needs { std.os.Libc, std.sys.Poll, std.sys.Clock, hemo.Jail, std.Unsafe } {
-    if (try hemo.lock_helper()) is .Err(_) { return 1 }
+pub fn find_ways() -> u8 needs { std.os.Libc, std.sys.Poll, std.sys.Clock, odin.Jail, std.Unsafe } {
+    if (try odin.lock_helper()) is .Err(_) { return 1 }
     let (heard, rests_until) = (std.bytes.Bytes.new(), 0u64)
     loop {
-        if (hemo.next_letter<(str, str)>(mut heard) catch { std.Malformed { .. } => return 1 }) is .Some((bus, place)) {
+        if (odin.next_letter<(str, str)>(mut heard) catch { std.Malformed { .. } => return 1 }) is .Some((bus, place)) {
             let begun = std.sys.Clock.now()
             let said = if begun < rests_until { Option<str>.None } else { proxy_at(bus, place) }
             // Where nobody answers, that would take as long for each server.
             if said.is_none() && std.sys.Clock.now() > begun + 1_000_000_000 { rests_until = std.sys.Clock.now() + REST }
             let (out, sent) = (std.buf.new<u8>(), 0u64)
-            hemo.add_letter(mut out, said)
-            let _ = hemo.send_rest(1, mut out, mut sent)
+            odin.add_letter(mut out, said)
+            let _ = odin.send_rest(1, mut out, mut sent)
             continue
         }
-        let n: u64 = hemo.read_more(0, mut heard) catch { std.os.Errno { code } => if code == std.os.EINTR { continue } else { 0 } }
+        let n: u64 = odin.read_more(0, mut heard) catch { std.os.Errno { code } => if code == std.os.EINTR { continue } else { 0 } }
         if n == 0 { return 0 }
     }
 }

@@ -2,7 +2,7 @@
 /// own, of the less privileged kind and without any capability, as "Launch an AppContainer" in Microsoft's documentation has it. What is allowed
 /// to no such container by name is refused: files of the user, the registry, connections, other processes, services of the system. Where the processor
 /// is one of ARM, Windows translates this program while it runs, and can't do that in all of these locks: `NO_NEW_CODE` and `READS_REGISTRY`.
-namespace hemo
+namespace odin
 
 /// `PROCESS_CREATION_MITIGATION_POLICY_..` by their bits. Data never runs as code, and nobody guesses where something is (0, 2, 8, 16, 20). A broken
 /// heap or a wrong handle ends it (12, 24). It can't call the graphics half of the kernel (28), make or change code (36), or take in libraries that
@@ -23,10 +23,10 @@ priv const READS_REGISTRY: [u64; 6] = [
 ]
 
 /// Which of its handles is the `Sheet`, in the environment of a page.
-const SHEET_IS: str = "HEMO_SHEET"
-const TRAYS_ARE: str = "HEMO_TRAYS"
+const SHEET_IS: str = "ODIN_SHEET"
+const TRAYS_ARE: str = "ODIN_TRAYS"
 
-/// Starts this program as `hemo HOW`, with `sheet` and `trays` for a page. Browsers of the driver aren't locked in, but end with it, too.
+/// Starts this program as `odin HOW`, with `sheet` and `trays` for a page. Browsers of the driver aren't locked in, but end with it, too.
 fn start_on_windows(program: str, how: str, env: [str], sheet: i32, trays: i32, is_page: bool) -> Process
     needs { Win32, std.os.Libc }
     fails { std.sys.IoError } {
@@ -61,10 +61,10 @@ fn start_on_windows(program: str, how: str, env: [str], sheet: i32, trays: i32, 
             let (me, shared, only_that) = (Win32.GetCurrentProcess(), 0u64, 0x10_0000u32)
             if Win32.DuplicateHandle(me, job, me, mut shared, only_that, 1, 0) == 0 { fail last_failure("the job of the windows") }
             theirs.push(shared)
-            env.push("HEMO_JOB=$shared")
+            env.push("ODIN_JOB=$shared")
         }
         let itself = launch(program, how, env, theirs, job, is_page)?
-        // Only whom the user started may come to the front, and that was us. Without this the windows would lie behind the folder that somebody started hemo.exe from.
+        // Only whom the user started may come to the front, and that was us. Without this the windows would lie behind the folder that somebody started odin.exe from.
         if how == "--user32" { let_come_forward() } else { let _ = Win32.CloseHandle(std.mem.take(mut itself)) }
         Process { pid: job.to_i32(), fd, errors: errors.0.to_i32(), inbox: std.bytes.Bytes.new(), outbox: std.buf.new<u8>(), sent: 0, itself }
     }
@@ -105,8 +105,8 @@ priv fn present_name() -> Option<str> needs { Win32 } {
 
 /// This program for whom has the windows: the one without a console, if that lies beside, as `install.ps1` leaves it. The task bar goes by it.
 fn program_for_windows() -> str needs { Win32, std.sys.Fs } {
-    let own = present_name() ?? return "hemo.exe"
-    let other = "${around(own)}\\Hemoglobin.exe"
+    let own = present_name() ?? return "odin.exe"
+    let other = "${around(own)}\\Odin.exe"
     if std.sys.Fs.exists(other) ?? false { other } else { own }
 }
 
@@ -143,7 +143,7 @@ priv fn launch(program: str, how: str, env: [str], theirs: [u64], job: u64, is_p
     let wants: Vec<(u64, u64, u64)> = [(0x2_0002, at_words(handles), handles.len() * 8), (0x2_000D, at_words(jobs), 8)]
     // Nobody else has this name. The system wants to know it as a user's, with a folder and all, but only until the process is there.
     // shortcut: a browser that dies just then leaves an empty folder in %LOCALAPPDATA%\Packages, look for old ones at the start once somebody sees that
-    let name = std.sys.utf8_to_utf16_nul("hemo-${random_name()?}")
+    let name = std.sys.utf8_to_utf16_nul("odin-${random_name()?}")
     let token = 0u64
     if is_page {
         let who = 0u64
@@ -177,7 +177,7 @@ priv fn launch(program: str, how: str, env: [str], theirs: [u64], job: u64, is_p
     about[7] = (has_handles | no_ring) << 32
     for i in 0..3u64 { about[10 + i] = handles[i] }
     about[13] = at_words(list)
-    let (path, words, made) = (std.sys.utf8_to_utf16_nul(program), std.sys.utf8_to_utf16_nul("hemo $how"), Vec.filled<u64>(3, 0))
+    let (path, words, made) = (std.sys.utf8_to_utf16_nul(program), std.sys.utf8_to_utf16_nul("odin $how"), Vec.filled<u64>(3, 0))
     // An AppContainer can't start without this name, and gets a folder in there that doesn't exist.
     let env = env.to_vec()
     if is_page { env.push("LOCALAPPDATA=C:\\") }

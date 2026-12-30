@@ -1,4 +1,4 @@
-"""With this Orca goes through websites in Hemoglobin by headings, links, tables and lines, as in other browsers. Up to version 48 it
+"""With this Orca goes through websites in Odin by headings, links, tables and lines, as in other browsers. Up to version 48 it
 looks for it in ~/.local/share/orca/orca-scripts, and later only beside its own: in orca/scripts, where Python has Orca."""
 
 import orca

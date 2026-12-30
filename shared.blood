@@ -1,6 +1,6 @@
 /// What pages of one origin share, in whatever tabs they are: what a BroadcastChannel says, the locks of
 /// `navigator.locks`, SharedWorkers, and what is behind their `blob:` addresses.
-namespace hemo
+namespace odin
 
 /// A lock that a page has, or waits for.
 struct Lock {

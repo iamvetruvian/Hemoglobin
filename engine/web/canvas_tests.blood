@@ -141,7 +141,7 @@ test "a canvas that nobody looks at until the end has the same picture" {
                     case 13: g.shadowColor = r(2) ? 'black' : 'transparent'; g.shadowOffsetX = 2; break
                     case 14: g.drawImage(c, x, y, w, h); break
                     case 15: g.putImageData(some, y, x); break
-                    case 16: g.fillText('hemo', x, y + 9); break
+                    case 16: g.fillText('odin', x, y + 9); break
                     case 17: g.scale(0, 1); break
                     case 18: round(); g.stroke(); break
                     case 19: g.strokeRect(x, y, w, h); break

@@ -83,13 +83,13 @@ window.__runWptCore = async () => {
   });
   testCase('dom/custom-elements-upgrade', () => {
     let connected = false;
-    class HemoWidget extends HTMLElement {
+    class OdinWidget extends HTMLElement {
       connectedCallback() { connected = true; }
     }
-    customElements.define('hemo-widget', HemoWidget);
-    const el = document.createElement('hemo-widget');
+    customElements.define('odin-widget', OdinWidget);
+    const el = document.createElement('odin-widget');
     document.body.appendChild(el);
-    const ok = connected && el instanceof HemoWidget;
+    const ok = connected && el instanceof OdinWidget;
     el.remove();
     return ok;
   });
@@ -204,10 +204,10 @@ window.__runWptCore = async () => {
   await asyncTestCase('crypto/aes-gcm-roundtrip', async () => {
     const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 128 }, true, ['encrypt', 'decrypt']);
     const iv = new Uint8Array(12); iv[0] = 7;
-    const pt = new TextEncoder().encode('hemoglobin');
+    const pt = new TextEncoder().encode('odin');
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt);
     const back = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
-    return back === 'hemoglobin';
+    return back === 'odin';
   });
   await asyncTestCase('crypto/ecdsa-p256-sign-verify', async () => {
     const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);

@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// A WebSocket that a page wants.
 struct Plan {

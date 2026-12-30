@@ -1,7 +1,7 @@
 /// ML-KEM-768 (FIPS 203): two sides agree on 32 secret bytes in a way that a quantum computer can't undo either. We make a key, the
 /// server seals a secret with its public half, and only the other half opens that. What depends on secrets neither branches nor chooses a
 /// place in memory.
-namespace hemo.net
+namespace odin.net
 
 const KEM_PUBLIC: u64 = 1184
 const KEM_SEALED: u64 = 1088

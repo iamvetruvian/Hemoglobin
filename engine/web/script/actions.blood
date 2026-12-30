@@ -340,7 +340,7 @@ const release = devices => {
 $.part({ plan, play, release, settle, strike, keyboard, wait, rest })
 "##
 
-/// Fingers on the page: those on the screen, those of `hemo driver`, and on a phone whatever else would be the mouse. `$.use('touch')` has
+/// Fingers on the page: those on the screen, those of `odin driver`, and on a phone whatever else would be the mouse. `$.use('touch')` has
 /// `down`, `move`, `up` and `cancel`: each takes the finger, what its events say besides, and the modifiers. `asMouse(kind, x, y, held,
 /// mods, left, top, clicks, finger, time)` takes what `In.Mouse` says, and how far a frame is from the corner of the screen. What a finger touched
 /// first hears of it until it is gone. One that comes and goes in the same place is a click for scripts that know only a mouse, one that

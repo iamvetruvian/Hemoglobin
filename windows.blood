@@ -1,6 +1,6 @@
 /// Windows that reach each other: frames and the pages around them, and tabs that scripts opened. Most of them are in
 /// processes of their own and know each other only by numbers, so what one can do to another goes through here.
-namespace hemo
+namespace odin
 
 /// A page of another tab that this one heard from and has no number for itself.
 struct Acquaintance {

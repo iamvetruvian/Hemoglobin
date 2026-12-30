@@ -1,7 +1,7 @@
 /// Pages inside of pages: every Worker has a process of its own, and so has every frame of another website. The page
 /// around it calls it by a number that it picked; who that is, only the browser knows. It passes on what they say to
 /// each other, the pictures of frames, and what the user does in them. Other frames: `near.blood`.
-namespace hemo
+namespace odin
 
 /// How deep frames go, how many pages a tab may have, and how many of them with a process of their own.
 const MAX_DEPTH: u64 = 8

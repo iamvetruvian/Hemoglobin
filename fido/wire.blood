@@ -1,7 +1,7 @@
 /// One security key on the wire: messages in packets of 64 bytes, as CTAPHID has them:
 /// https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-errata-20220621.html#usb
 /// Whatever it sends could be wrong or meant badly.
-namespace hemo.fido
+namespace odin.fido
 
 /// A security key, our channel to it, and what the browser said meanwhile.
 struct Key {
@@ -9,7 +9,7 @@ struct Key {
     poll: std.sys.Poller
     channel: Vec<u8> = []
     /// The answer to `getInfo`, or nothing for one from before CTAP2.
-    info: hemo.Item = .Nothing
+    info: odin.Item = .Nothing
     /// It speaks the older language, U2F.
     speaks_old: bool = false
     inbox: std.bytes.Bytes
@@ -142,8 +142,8 @@ priv fn Key.wait(mut k: Key, timeout: Option<u64>) -> bool needs { std.os.Libc, 
             is_key = true
             continue
         }
-        let n = hemo.read_more(0, mut k.inbox) catch { std.os.Errno { code } => if code == std.os.EINTR { continue } else { 0 } }
-        while hemo.take_block(mut k.inbox) is .Some(block) { k.orders.push(hemo.unpack(block) catch { std.Malformed { .. } => .Stop }) }
+        let n = odin.read_more(0, mut k.inbox) catch { std.os.Errno { code } => if code == std.os.EINTR { continue } else { 0 } }
+        while odin.take_block(mut k.inbox) is .Some(block) { k.orders.push(odin.unpack(block) catch { std.Malformed { .. } => .Stop }) }
         if n == 0 || k.orders.any({ o => o is .Stop }) {
             // It would go on blinking otherwise.
             if k.channel.len() == 4 { let _ = try k.put([CANCEL | 0x80, 0, 0], []) }
@@ -163,14 +163,14 @@ fn Key.order(mut k: Key) -> Order needs { std.os.Libc, std.sys.Poll } fails { En
 fn Key.pause(mut k: Key, ns: u64) needs { std.os.Libc, std.sys.Poll } fails { End } { let _ = k.wait(.Some(ns))? }
 
 /// A command of CTAP2. Answers its status, and what came with it.
-fn Key.ctap(mut k: Key, command: u8, params: Option<hemo.Item>) -> (u8, hemo.Item) needs { std.os.Libc, std.sys.Poll, std.sys.Clock } fails { End } {
+fn Key.ctap(mut k: Key, command: u8, params: Option<odin.Item>) -> (u8, odin.Item) needs { std.os.Libc, std.sys.Poll, std.sys.Clock } fails { End } {
     let all: Vec<u8> = [command]
     if params is .Some(x) { x.write(mut all) }
     // As much as it takes at once.
     if all.len().to_i64() > (k.info.at(5).int() ?? 1024) { fail End { why: .Some(.Unfit) } }
     let got = k.call(CBOR, all)?
     if got.is_empty() { fail broken() }
-    (got[0], if got.len() > 1 { hemo.item_of(got[1..]) ?? fail broken() } else { .Nothing })
+    (got[0], if got.len() > 1 { odin.item_of(got[1..]) ?? fail broken() } else { .Nothing })
 }
 
-fn say(n: News) needs { std.os.Libc } { hemo.write_block(1, hemo.pack(n)) ?? () }
+fn say(n: News) needs { std.os.Libc } { odin.write_block(1, odin.pack(n)) ?? () }

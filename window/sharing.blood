@@ -1,7 +1,7 @@
 /// A screen or a window for a page to see, which the user picks from the list that the desktop has for all programs:
 /// https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html
-/// As with files (`chooser.blood`) a process asks that knows nothing: `hemo --share`. The pictures come to it as well, and it makes them smaller.
-namespace hemo.window
+/// As with files (`chooser.blood`) a process asks that knows nothing: `odin --share`. The pictures come to it as well, and it makes them smaller.
+namespace odin.window
 
 priv const PORTAL_PATH: str = "/org/freedesktop/portal/desktop"
 priv const SCREENS: str = "org.freedesktop.portal.ScreenCast"
@@ -14,15 +14,15 @@ struct Asker { bus: Bus, poll: std.sys.Poller, block: u64, letters: Vec<Letter> 
 priv const FIRST_BY: u64 = 10_000_000_000
 
 /// Ends with the browser, and when the user or the desktop ends it.
-pub fn share_alone() -> u8 needs { std.sys.Env, std.sys.Clock, std.os.Libc, std.sys.Poll, Memory, hemo.Paper, hemo.Jail, std.Unsafe } {
-    if (try hemo.lock_helper()) is .Err(_) { return 1 }
+pub fn share_alone() -> u8 needs { std.sys.Env, std.sys.Clock, std.os.Libc, std.sys.Poll, Memory, odin.Paper, odin.Jail, std.Unsafe } {
+    if (try odin.lock_helper()) is .Err(_) { return 1 }
     let bus = Bus.open(std.sys.Env.var("DBUS_SESSION_BUS_ADDRESS") ?? "unix:path=${told("XDG_RUNTIME_DIR")}/bus")
     let poll = std.sys.Poll.open() catch { std.sys.IoError { .. } => return 1 }
     if bus.fd < 0 || !listen(mut poll, 0) || !listen(mut poll, bus.fd) { return 1 }
     let a = Asker { bus: Bus { passes: true, ..bus }, poll, block: empty_block() }
     let (session, node, is_window) = a.pick_screen() ?? return 1
     let fd = a.connection(session) ?? return 1
-    let c = Cast.new(fd, node, std.num.clamp(std.num.parse_u32(told("HEMO_PACE")) ?? 30, 1, 60))
+    let c = Cast.new(fd, node, std.num.clamp(std.num.parse_u32(told("ODIN_PACE")) ?? 30, 1, 60))
     if !listen(mut a.poll, c.fd) { return 1 }
     let (has_begun, wants, has_bell, last, late): (bool, bool, bool, Option<Shot>, u64) = (false, false, false, .None, std.sys.Clock.now() + FIRST_BY)
     while !a.is_over {
@@ -57,9 +57,9 @@ pub fn share_alone() -> u8 needs { std.sys.Env, std.sys.Clock, std.os.Libc, std.
 }
 
 /// Memory for `read_along`.
-fn empty_block() -> u64 needs { hemo.Paper } {
+fn empty_block() -> u64 needs { odin.Paper } {
     let (read_and_write, private_and_empty) = (3i32, 0x22i32)
-    hemo.Paper.mmap(0, BLOCK_SIZE, read_and_write, private_and_empty, -1, 0)
+    odin.Paper.mmap(0, BLOCK_SIZE, read_and_write, private_and_empty, -1, 0)
 }
 
 priv fn listen(mut poll: std.sys.Poller, fd: i32) -> bool needs { std.sys.Poll } { (try std.sys.Poll.register(mut poll, fd, std.sys.Token { raw: fd.to_u64() }, std.sys.Interest.of(.Readable))).is_ok() }
@@ -71,7 +71,7 @@ priv fn tell(what: desk.Showing) needs { std.os.Libc } {
     what.pack(mut out)
     let size = out.len() - 4
     for i in 0..4u64 { std.buf.set(mut out, i, (size >> (8 * i) & 0xFF).to_u8()) }
-    let _ = hemo.send_rest(1, mut out, mut sent)
+    let _ = odin.send_rest(1, mut out, mut sent)
 }
 
 /// A picture for the browser out of pixels, `0xXXRRGGBB`, so many in a row and so many rows.
@@ -142,7 +142,7 @@ priv fn Asker.results(mut a: Asker, call: u32) -> Option<Given> needs { std.os.L
 /// By this the desktop knows how the program is called that asks. Older ones say that it has no name.
 fn Bus.introduce(mut b: Bus) {
     let name = Values.new()
-    name.text("hemoglobin")
+    name.text("odin")
     let none = name.begin(8)
     name.end(none, 8)
     let _ = b.call(PORTAL, PORTAL_PATH, "org.freedesktop.host.portal.Registry", "Register", "sa{sv}", name.bytes)
@@ -152,18 +152,18 @@ fn Bus.introduce(mut b: Bus) {
 priv fn Asker.pick_screen(mut a: Asker) -> Option<(str, u32, bool)> needs { std.sys.Env, std.os.Libc, std.sys.Poll, Memory } {
     a.bus.introduce()
     let (first, what, start) = (Values.new(), Values.new(), Values.new())
-    put_options(mut first, "hemo1", [("session_handle_token", "hemo")], [])
+    put_options(mut first, "odin1", [("session_handle_token", "odin")], [])
     let made = a.results(a.bus.call(PORTAL, PORTAL_PATH, SCREENS, "CreateSession", "a{sv}", first.bytes))?
     if made.seek("session_handle")? != "s" { return .None }
     let session = made.text()
     // A screen or a window, with the mouse in the picture.
     let (screens, windows, in_picture) = (1u32, 2u32, 2u32)
     what.text(session)
-    put_options(mut what, "hemo2", [], [("types", screens | windows), ("cursor_mode", in_picture)])
+    put_options(mut what, "odin2", [], [("types", screens | windows), ("cursor_mode", in_picture)])
     let _ = a.results(a.bus.call(PORTAL, PORTAL_PATH, SCREENS, "SelectSources", "oa{sv}", what.bytes))?
     start.text(session)
-    start.text(told("HEMO_PARENT"))
-    put_options(mut start, "hemo3", [], [])
+    start.text(told("ODIN_PARENT"))
+    put_options(mut start, "odin3", [], [])
     let g = a.results(a.bus.call(PORTAL, PORTAL_PATH, SCREENS, "Start", "osa{sv}", start.bytes))?
     if g.seek("streams")? != "a(ua{sv})" || g.list(8) <= g.at { return .None }
     g.group()
@@ -175,7 +175,7 @@ priv fn Asker.pick_screen(mut a: Asker) -> Option<(str, u32, bool)> needs { std.
 priv fn Asker.connection(mut a: Asker, session: str) -> Option<i32> needs { std.os.Libc, std.sys.Poll, Memory } {
     let v = Values.new()
     v.text(session)
-    put_options(mut v, "hemo4", [], [])
+    put_options(mut v, "odin4", [], [])
     let _ = a.answer(a.bus.call(PORTAL, PORTAL_PATH, SCREENS, "OpenPipeWireRemote", "oa{sv}", v.bytes))?
     a.came.try_pop()
 }

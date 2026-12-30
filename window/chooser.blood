@@ -1,12 +1,12 @@
 /// The list of files that the desktop has for all programs, with pictures of the photos, what was used last, and a search:
 /// https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html
 /// Its portal looks at the process that asks, and nobody may look into that of the window, which knows the cookies. So another one asks, which
-/// knows nothing: `hemo --files`.
-namespace hemo.window
+/// knows nothing: `odin --files`.
+namespace odin.window
 
 /// Those that are open: who asked, by a number of theirs, whether they take several files, and the process for it. And the folder of what was chosen last,
 /// where the next one begins.
-pub struct Choosers { open: Vec<(u32, bool, hemo.Process)> = [], within: str = "" }
+pub struct Choosers { open: Vec<(u32, bool, odin.Process)> = [], within: str = "" }
 
 /// What came of one.
 @derive(bind.Pack)
@@ -19,26 +19,26 @@ enum Choice {
 
 /// Lets the user pick files, or a `folder`, for the window that the desktop knows by the name `parent`. `accept`: the kinds, as a file field has them.
 /// Answers whether that is on its way; then `hear` says what came of it. Take the old one away first with `leave`.
-pub fn Choosers.ask(mut c: Choosers, of: u32, parent: str, many: bool, accept: str, folder: bool) -> bool needs { std.sys.Env, std.os.Libc, std.sys.ProcSys, hemo.Sockets } {
+pub fn Choosers.ask(mut c: Choosers, of: u32, parent: str, many: bool, accept: str, folder: bool) -> bool needs { std.sys.Env, std.os.Libc, std.sys.ProcSys, odin.Sockets } {
     if !(std.os.target() is .Linux) { return false }
-    let env: Vec<str> = ["HEMO_PARENT=$parent", "HEMO_MANY=${if many { "1" } else { "" }}", "HEMO_FOLDER=${if folder { "1" } else { "" }}", "HEMO_ACCEPT=${accept.replace("\0", "")}", "HEMO_WITHIN=${c.within}"]
+    let env: Vec<str> = ["ODIN_PARENT=$parent", "ODIN_MANY=${if many { "1" } else { "" }}", "ODIN_FOLDER=${if folder { "1" } else { "" }}", "ODIN_ACCEPT=${accept.replace("\0", "")}", "ODIN_WITHIN=${c.within}"]
     for name in ["DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"] { if std.sys.Env.var(name) is .Some(x) { env.push("$name=$x") } }
-    c.open.push((of, many, hemo.Process.start(hemo.first_program(), "--files", env) catch { std.sys.IoError { .. } => return false }))
+    c.open.push((of, many, odin.Process.start(odin.first_program(), "--files", env) catch { std.sys.IoError { .. } => return false }))
     true
 }
 
 /// Lets the user pick a Save-As destination via XDG Portal `SaveFile`. Take the old one away first with `leave`.
-pub fn Choosers.ask_save(mut c: Choosers, of: u32, parent: str, name: str, within: str) -> bool needs { std.sys.Env, std.os.Libc, std.sys.ProcSys, hemo.Sockets } {
+pub fn Choosers.ask_save(mut c: Choosers, of: u32, parent: str, name: str, within: str) -> bool needs { std.sys.Env, std.os.Libc, std.sys.ProcSys, odin.Sockets } {
     if !(std.os.target() is .Linux) { return false }
     let start_dir = if within != "" { within.clone() } else { c.within.clone() }
-    let env: Vec<str> = ["HEMO_PARENT=$parent", "HEMO_SAVE=1", "HEMO_NAME=${name.replace("\0", "")}", "HEMO_WITHIN=$start_dir"]
+    let env: Vec<str> = ["ODIN_PARENT=$parent", "ODIN_SAVE=1", "ODIN_NAME=${name.replace("\0", "")}", "ODIN_WITHIN=$start_dir"]
     for var in ["DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"] { if std.sys.Env.var(var) is .Some(x) { env.push("$var=$x") } }
-    c.open.push((of, false, hemo.Process.start(hemo.first_program(), "--files", env) catch { std.sys.IoError { .. } => return false }))
+    c.open.push((of, false, odin.Process.start(odin.first_program(), "--files", env) catch { std.sys.IoError { .. } => return false }))
     true
 }
 
 /// The caller must unwatch the socket before stopping the process. The portal closes the list when it ends.
-pub fn Choosers.leave(mut c: Choosers, of: u32) -> Option<hemo.Process> {
+pub fn Choosers.leave(mut c: Choosers, of: u32) -> Option<odin.Process> {
     let i = c.open.find_index({ x => x.0 == of })?
     let (_, _, p) = c.open.try_remove(i) ?? return .None
     .Some(p)
@@ -49,7 +49,7 @@ pub fn Choosers.fds(c: Choosers) -> Vec<i32> { [x.2.fd for x in c.open] }
 
 /// Who hears of the list behind `fd`, whether they take several files, and the paths, which are none if the user changed their mind. Nothing instead of
 /// those means that this desktop has no such list. Once there is an answer, call `leave`.
-pub fn Choosers.hear(mut c: Choosers, fd: i32) -> Option<(u32, bool, Option<Vec<str>>)> needs { std.os.Libc, std.sys.ProcSys, hemo.Sockets } {
+pub fn Choosers.hear(mut c: Choosers, fd: i32) -> Option<(u32, bool, Option<Vec<str>>)> needs { std.os.Libc, std.sys.ProcSys, odin.Sockets } {
     let i = c.open.find_index({ x => x.2.fd == fd })?
     let is_over = c.open[i].2.read() is .Ended(_)
     let said: Option<Choice> = c.open[i].2.take() catch { std.Malformed { .. } => .Some(.NoList) }
@@ -64,18 +64,18 @@ pub fn Choosers.hear(mut c: Choosers, fd: i32) -> Option<(u32, bool, Option<Vec<
 priv const REQUEST: str = "org.freedesktop.portal.Request"
 
 /// Says on its standard output what came of it, and ends. It also does when the window is gone, whose end of the socket is its standard input.
-pub fn choose_alone() -> u8 needs { std.sys.Env, std.os.Libc, std.sys.Poll, hemo.Jail, std.Unsafe } {
-    if (try hemo.lock_helper()) is .Err(_) { return 1 }
+pub fn choose_alone() -> u8 needs { std.sys.Env, std.os.Libc, std.sys.Poll, odin.Jail, std.Unsafe } {
+    if (try odin.lock_helper()) is .Err(_) { return 1 }
     let b = Bus.open(std.sys.Env.var("DBUS_SESSION_BUS_ADDRESS") ?? "unix:path=${told("XDG_RUNTIME_DIR")}/bus")
-    let is_save = told("HEMO_SAVE") != ""
-    let choice = if b.fd < 0 { Choice.NoList } else { ask_portal(mut b, if is_save { "SaveFile" } else { "OpenFile" }, if is_save { save_question(told("HEMO_PARENT"), told("HEMO_NAME"), told("HEMO_WITHIN")) } else { question(told("HEMO_PARENT"), told("HEMO_MANY") != "", told("HEMO_ACCEPT"), told("HEMO_FOLDER") != "", told("HEMO_WITHIN")) }) }
+    let is_save = told("ODIN_SAVE") != ""
+    let choice = if b.fd < 0 { Choice.NoList } else { ask_portal(mut b, if is_save { "SaveFile" } else { "OpenFile" }, if is_save { save_question(told("ODIN_PARENT"), told("ODIN_NAME"), told("ODIN_WITHIN")) } else { question(told("ODIN_PARENT"), told("ODIN_MANY") != "", told("ODIN_ACCEPT"), told("ODIN_FOLDER") != "", told("ODIN_WITHIN")) }) }
     // As `Process.take` reads it: after its length.
     let (out, sent) = (std.buf.new<u8>(), 0u64)
     std.buf.push_le(mut out, 0, 4)
     choice.pack(mut out)
     let size = out.len() - 4
     for i in 0..4u64 { std.buf.set(mut out, i, (size >> (8 * i) & 0xFF).to_u8()) }
-    let _ = hemo.send_rest(1, mut out, mut sent)
+    let _ = odin.send_rest(1, mut out, mut sent)
     0
 }
 

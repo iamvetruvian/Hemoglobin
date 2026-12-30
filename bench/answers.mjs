@@ -1,9 +1,9 @@
-// What pages cost agents: how much one reads from `hemo mcp`, from Playwright MCP with Chrome, and as HTML, for a first look at a page and
+// What pages cost agents: how much one reads from `odin mcp`, from Playwright MCP with Chrome, and as HTML, for a first look at a page and
 // after a click, and how many of the words on the page it got for that. In tokens (o200k_base). Needs Chrome and the internet, and gets the
 // newest Playwright MCP by itself:
 //
 //     npm install gpt-tokenizer
-//     node answers.mjs ../hemo [a folder that keeps all that was read]
+//     node answers.mjs ../odin [a folder that keeps all that was read]
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -34,7 +34,7 @@ const PAGES = [
     ['https://getbootstrap.com/', 'button', 'Toggle theme (auto)'],
 ]
 
-const [hemo = './hemo', folder = fs.mkdtempSync(path.join(os.tmpdir(), 'look-'))] = process.argv.slice(2)
+const [odin = './odin', folder = fs.mkdtempSync(path.join(os.tmpdir(), 'look-'))] = process.argv.slice(2)
 const size = text => encode(text, { allowedSpecial: 'all' }).length
 
 /** Starts an MCP server, with its default settings, and gives a function that calls its tools. */
@@ -62,7 +62,7 @@ const words = text => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu))
 /** How many of the different words on a page an answer has, in per cent. */
 const share = (all, text) => { const has = words(text); return Math.round([...all].filter(x => has.has(x)).length / (all.size || 1) * 100) }
 
-const ours = await connect(path.resolve(hemo), ['--session', `look-${process.pid}`, 'mcp'])
+const ours = await connect(path.resolve(odin), ['--session', `look-${process.pid}`, 'mcp'])
 const chrome = await connect('npx', ['-y', '@playwright/mcp@latest', '--headless', ...process.getuid?.() ? [] : ['--no-sandbox']])
 const looks = [], clicks = []
 for (const [url, role, name] of PAGES) {
@@ -74,7 +74,7 @@ for (const [url, role, name] of PAGES) {
     const b = went + '\n' + await chrome.call('browser_snapshot')
     const get = async what => JSON.parse((await chrome.call('browser_evaluate', { function: `() => ${what}` })).match(/### Result\n(.*)/)?.[1] ?? '""')
     const all = words(keep('words', await get('document.body.innerText')))
-    looks.push([url, count('hemo', a), count('playwright', b), count('html', await get('document.documentElement.outerHTML')), share(all, a), share(all, b), /^\((\d+ more lines|cut after)/m.test(a)])
+    looks.push([url, count('odin', a), count('playwright', b), count('html', await get('document.documentElement.outerHTML')), share(all, a), share(all, b), /^\((\d+ more lines|cut after)/m.test(a)])
     console.error(...looks.at(-1))
     if (!role) continue
     const target = `${role} "${name}"`
@@ -82,12 +82,12 @@ for (const [url, role, name] of PAGES) {
     const d = await chrome.call('browser_click', { element: name, target: `role=${role}[name=${JSON.stringify(name)}] >> nth=0` })
     // Changes of more than 4,000 characters it leaves out, and only a snapshot has them.
     const again = d.includes('### Snapshot changes') ? '' : await chrome.call('browser_snapshot')
-    clicks.push([`${target}, ${url}`, count('click.hemo', c), count('click.playwright', d), again && count('click.playwright.snapshot', again)])
+    clicks.push([`${target}, ${url}`, count('click.odin', c), count('click.playwright', d), again && count('click.playwright.snapshot', again)])
     console.error(...clicks.at(-1))
 }
 
 const n = x => x.toLocaleString('en'), sum = (rows, i) => rows.reduce((s, r) => s + (r[i] || 0), 0)
-console.log(`| Tokens | ${ours.name} | ${chrome.name} | HTML | Words of the page: hemo | Playwright |\n|---|--:|--:|--:|--:|--:|`)
+console.log(`| Tokens | ${ours.name} | ${chrome.name} | HTML | Words of the page: odin | Playwright |\n|---|--:|--:|--:|--:|--:|`)
 for (const [url, a, b, h, x, y, cut] of looks) console.log(`| ${url}${cut ? ' (1)' : ''} | ${n(a)} | ${n(b)} | ${n(h)} | ${x}% | ${y}% |`)
 for (const [what, rows] of [['All', looks], ['Without those with (1),', looks.filter(r => !r[6])]]) {
     const all = [1, 2, 3].map(i => `**${n(sum(rows, i))}**`), means = [4, 5].map(i => `**${Math.round(sum(rows, i) / rows.length)}%**`)
@@ -96,7 +96,7 @@ for (const [what, rows] of [['All', looks], ['Without those with (1),', looks.fi
 for (const [what, a, b, more] of clicks) console.log(`| Click ${what}${more ? ' (2)' : ''} | ${n(a)} | ${n(b)}${more ? ` + ${n(more)}` : ''} | | | |`)
 console.log(`| **All ${clicks.length} clicks** | **${n(sum(clicks, 1))}** | **${n(sum(clicks, 2))} + ${n(sum(clicks, 3))}** | | | |`)
 console.log(`| The tools, once | ${n(size(ours.tools))} | ${n(size(chrome.tools))} | | | |`)
-console.log('\n1. hemo stopped after 600 lines or 50,000 bytes, and said so.\n2. Playwright MCP left out what changed. The second number is the snapshot that has it.')
+console.log('\n1. odin stopped after 600 lines or 50,000 bytes, and said so.\n2. Playwright MCP left out what changed. The second number is the snapshot that has it.')
 console.error(`What was counted is in ${folder}`)
 ours.end()
 chrome.end()

@@ -1,7 +1,7 @@
 /// Pages that are left. First their scripts may object (`beforeunload`), and then the user has to agree. When the next
 /// document is there, they have a moment for what they want to keep (`pagehide`) before it comes in. Pages that don't care,
 /// `Out.Minds`, hold up nobody.
-namespace hemo
+namespace odin
 
 /// What takes a page away.
 enum Errand {

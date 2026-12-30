@@ -2,7 +2,7 @@
 /// goes beyond by itself. The page only says how far the wheel turned where nothing scrolls any more, `page.Out.Pulls`. Its picture shows further up or down then,
 /// and the page doesn't hear of that, as its scripts ask where it is.
 // shortcut: not with a film in sight, which lies below the page in a place of its own; move that along once somebody misses it
-namespace hemo
+namespace odin
 
 struct Pull {
     /// So far the fingers went beyond the end, in pixels of the picture, and below 0 at the upper one.

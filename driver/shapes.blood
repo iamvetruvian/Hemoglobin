@@ -1,5 +1,5 @@
 /// What the parameters of BiDi commands look like, as https://w3c.github.io/webdriver-bidi/#cddl-index says it.
-namespace hemo.driver
+namespace odin.driver
 
 /// Commands with their parameters, and below them the types that these mention. An object is a list of `name:type`, or
 /// `name?:type` for what can be missing. A type is `text`, `bool`, `true`, `false`, `null`, `object`, `any`, a number in a

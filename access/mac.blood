@@ -1,7 +1,7 @@
 /// The window for VoiceOver and the like: what `NSAccessibility` wants to know of it. The process with the windows asks (`desk.News.Asks`) and waits, so
 /// each answer is all that there is to say of a thing. What is what: the column "AX API" of https://w3c.github.io/core-aam/ and
 /// https://w3c.github.io/html-aam/, and the names that Apple has for the web in `AXWebConstants.h`. macOS counts in units of UTF-16.
-namespace hemo.access
+namespace odin.access
 
 /// A question of that process that has no answer yet, for the window at hand.
 struct Ask { ask: u32, of: desk.Place, name: str, with: Vec<desk.Fact> }
@@ -110,7 +110,7 @@ priv fn beside(p: desk.Place, item: u64) -> desk.Place { desk.Place { page: p.pa
 fn Thing.place(x: Thing) -> desk.Place { match x { .Item(number, id) => desk.Place { page: number, item: id }, _ => desk.Place {} } }
 
 /// What is in a place, from first to last. The interface itself is nothing: what is in it is in the window.
-fn Access.parts(a: Access, b: hemo.Browser, p: desk.Place) -> Vec<desk.Place> {
+fn Access.parts(a: Access, b: odin.Browser, p: desk.Place) -> Vec<desk.Place> {
     if p.page == 0 {
         let out = if a.sight.face == 0 { [] } else { a.parts(b, desk.Place { page: a.sight.face, item: page.FIRST_ITEM }) }
         if a.sight.shown != 0 { out.push(desk.Place { page: a.sight.shown, item: page.FIRST_ITEM }) }
@@ -140,7 +140,7 @@ fn Access.parts(a: Access, b: hemo.Browser, p: desk.Place) -> Vec<desk.Place> {
 }
 
 /// What a place is in.
-fn Access.around_place(a: Access, b: hemo.Browser, p: desk.Place) -> desk.Place {
+fn Access.around_place(a: Access, b: odin.Browser, p: desk.Place) -> desk.Place {
     let up = if p.piece != 0 { desk.Place { piece: 0, ..p } } else { a.parent(b, .Item(p.page, p.item)).0.place() }
     if up.page == a.sight.face && up.item == page.FIRST_ITEM { desk.Place {} } else { up }
 }
@@ -149,7 +149,7 @@ fn Access.is_there(a: Access, p: desk.Place) -> bool { p.page == 0 || a.item(.It
 
 
 /// All attributes of a place. Three more are for the process with the windows: what can be set, what can be done, and which attributes want a parameter.
-fn Access.facts(a: Access, b: hemo.Browser, p: desk.Place) -> Vec<(str, desk.Fact)> {
+fn Access.facts(a: Access, b: odin.Browser, p: desk.Place) -> Vec<(str, desk.Fact)> {
     let out: Vec<(str, desk.Fact)> = []
     let i = a.tree(p.page) ?? return out
     let t: view Tree = a.trees[i]
@@ -368,7 +368,7 @@ priv fn Access.fits_key(a: Access, p: desk.Place, key: str, start: desk.Place) -
 }
 
 /// All in a place in the order of the page, or only what is right in it.
-priv fn Access.all_parts(a: Access, b: hemo.Browser, p: desk.Place, deep: bool) -> Vec<desk.Place> {
+priv fn Access.all_parts(a: Access, b: odin.Browser, p: desk.Place, deep: bool) -> Vec<desk.Place> {
     let (out, work): (Vec<desk.Place>, Vec<desk.Place>) = ([], a.parts(b, p))
     work.reverse()
     while work.try_pop() is .Some(x) {
@@ -382,7 +382,7 @@ priv fn Access.all_parts(a: Access, b: hemo.Browser, p: desk.Place, deep: bool) 
 }
 
 /// What `AXUIElementsForSearchPredicate` finds. `rule`: nothing, and then the name of a part and what it says, for each.
-fn Access.search(a: Access, b: hemo.Browser, p: desk.Place, rule: [desk.Fact]) -> Vec<desk.Place> {
+fn Access.search(a: Access, b: odin.Browser, p: desk.Place, rule: [desk.Fact]) -> Vec<desk.Place> {
     let (back, start, most, keys, text, deep, name): (bool, Option<desk.Place>, u64, Vec<str>, str, bool, str) = (false, .None, std.u64.MAX, [], "", true, "")
     for r in rule {
         match (name, r) {
@@ -443,7 +443,7 @@ fn Access.is_other(mut a: Access) {
 }
 
 /// Answers those questions in the order in which they came, until one has to wait for a page.
-fn Access.answer_asks(mut a: Access, mut b: hemo.Browser) needs { hemo.Machine } {
+fn Access.answer_asks(mut a: Access, mut b: odin.Browser) needs { odin.Machine } {
     while !a.asks.is_empty() {
         if a.waits_for_trees(b) { return }
         let q = Ask { ask: a.asks[0].ask, of: a.asks[0].of, name: a.asks[0].name.clone(), with: a.asks[0].with.clone() }
@@ -456,7 +456,7 @@ fn Access.answer_asks(mut a: Access, mut b: hemo.Browser) needs { hemo.Machine }
 }
 
 /// Whether the pages that show have yet to say what is on them, which they get a moment for.
-priv fn Access.waits_for_trees(mut a: Access, b: hemo.Browser) -> bool needs { std.sys.Clock } {
+priv fn Access.waits_for_trees(mut a: Access, b: odin.Browser) -> bool needs { std.sys.Clock } {
     for number in [a.sight.face, a.sight.shown] {
         if a.tree(number) is .Some(i) && !a.trees[i].is_there && std.sys.Clock.now() < a.trees[i].asked_at + PATIENCE {
             a.question.until = a.trees[i].asked_at + PATIENCE
@@ -470,7 +470,7 @@ priv fn Access.waits_for_trees(mut a: Access, b: hemo.Browser) -> bool needs { s
 priv fn one(f: desk.Fact) -> Option<Vec<(str, desk.Fact)>> { .Some([("", f.clone())]) }
 
 /// The answer to one of them, or nothing as long as a page has to say something first. A single thing has no name.
-priv fn Access.reply(mut a: Access, mut b: hemo.Browser, q: Ask) -> Option<Vec<(str, desk.Fact)>> needs { hemo.Machine } {
+priv fn Access.reply(mut a: Access, mut b: odin.Browser, q: Ask) -> Option<Vec<(str, desk.Fact)>> needs { odin.Machine } {
     let with = if q.with.is_empty() { desk.Fact.Nothing } else { q.with[0].clone() }
     if q.name == "AXFocusedUIElement" { return one(.Thing(a.focus.place())) }
     if q.name == "AXHitTest" {
@@ -548,7 +548,7 @@ priv fn Access.reply(mut a: Access, mut b: hemo.Browser, q: Ask) -> Option<Vec<(
 }
 
 /// The text in a place that has this character.
-fn Access.piece_at(a: Access, b: hemo.Browser, p: desk.Place, letter: Option<u32>) -> desk.Place {
+fn Access.piece_at(a: Access, b: odin.Browser, p: desk.Place, letter: Option<u32>) -> desk.Place {
     if p.page == a.sight.face && p.item == page.FIRST_ITEM { return desk.Place {} }
     let at = letter ?? return p
     let x = a.item(.Item(p.page, p.item)) ?? return p
@@ -559,7 +559,7 @@ fn Access.piece_at(a: Access, b: hemo.Browser, p: desk.Place, letter: Option<u32
 }
 
 /// Somebody wants something done with a thing: an action by its name, or an attribute that takes this value.
-pub fn Access.hear_wish(mut a: Access, mut b: hemo.Browser, of: desk.Place, name: str, with: desk.Fact) needs { hemo.Machine } {
+pub fn Access.hear_wish(mut a: Access, mut b: odin.Browser, of: desk.Place, name: str, with: desk.Fact) needs { odin.Machine } {
     if a.on_windows { return a.hear_wish_windows(mut b, of, name, with) }
     let i = a.tree(of.page) ?? return
     if !a.is_there(of) { return }

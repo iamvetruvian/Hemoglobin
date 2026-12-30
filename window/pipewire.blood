@@ -1,6 +1,6 @@
 /// The pictures of a screen or a window, which PipeWire has for whoever the desktop lets see them: https://docs.pipewire.org/page_native_protocol.html
 /// Here is one node with one port, and the session ties that to the node that the desktop named. Both write pictures and turns into memory that they share.
-namespace hemo.window
+namespace odin.window
 
 struct Cast {
     fd: i32
@@ -92,13 +92,13 @@ priv const MOST_ACROSS: u32 = 16384
 priv const MOST_SAID: u64 = 1024 * 1024
 
 /// `fd`: a connection to the server on which the portal let us see the node.
-fn Cast.new(fd: i32, node: u32, pace: u32) -> Cast needs { hemo.Paper } {
+fn Cast.new(fd: i32, node: u32, pace: u32) -> Cast needs { odin.Paper } {
     let c = Cast { fd, block: empty_block(), inbox: std.bytes.Bytes.new(), outbox: std.bytes.Bytes.new(), node, pace }
     // The version of the protocol, what we are called, and the greeting.
     let (hello, about, greeting) = (Pods.new(), Pods.new(), Pods.new())
     hello.put(POD_INT, [3])
     let all = about.open(POD_STRUCT, [])
-    about.pairs([("application.name", "Hemoglobin")])
+    about.pairs([("application.name", "Odin")])
     about.close(all)
     greeting.put(POD_INT, [0])
     greeting.put(POD_INT, [GREETING])
@@ -123,7 +123,7 @@ priv fn Cast.begin(mut c: Cast) {
     node.put(POD_INT, [4])
     let all = node.open(POD_STRUCT, [])
     node.pairs([
-        ("node.name", "hemoglobin-share"), ("media.class", "Stream/Input/Video"), ("media.type", "Video"), ("media.category", "Capture"), ("media.role", "Screen"),
+        ("node.name", "odin-share"), ("media.class", "Stream/Input/Video"), ("media.type", "Video"), ("media.category", "Capture"), ("media.role", "Screen"),
         ("node.autoconnect", "true"), ("node.target", "${c.node}"), ("node.dont-reconnect", "true"),
     ])
     node.close(all)
@@ -201,7 +201,7 @@ fn Cast.flush(mut c: Cast) -> bool needs { std.os.Libc } {
 }
 
 /// Takes in what the server said. `false` once there won't be any pictures any more.
-fn Cast.read(mut c: Cast) -> bool needs { std.os.Libc, Memory, hemo.Paper } {
+fn Cast.read(mut c: Cast) -> bool needs { std.os.Libc, Memory, odin.Paper } {
     let chunk: Vec<u8> = Vec.zeroed_u8(MOST_DATA)
     loop {
         let n = read_along(c.fd, c.block, mut chunk, mut c.came) catch { std.os.Errno { code } => if code == std.os.EAGAIN { break } else { return false } }
@@ -226,7 +226,7 @@ fn Cast.read(mut c: Cast) -> bool needs { std.os.Libc, Memory, hemo.Paper } {
 }
 
 /// Takes in one message. Answers whether it goes on, and which of the descriptors stays.
-priv fn Cast.hear(mut c: Cast, about: u32, what: u32, move g: PodsIn, fds: Vec<i32>) -> (bool, i32) needs { std.os.Libc, hemo.Paper } {
+priv fn Cast.hear(mut c: Cast, about: u32, what: u32, move g: PodsIn, fds: Vec<i32>) -> (bool, i32) needs { std.os.Libc, odin.Paper } {
     if about == CAST_CORE && what == 2 {
         // It wants to know whether we still listen.
         let p = Pods.new()
@@ -307,7 +307,7 @@ priv fn Cast.choose(mut c: Cast, move g: PodsIn) {
     c.tell_port()
 }
 
-priv fn Cast.use_buffers(mut c: Cast, move g: PodsIn) needs { hemo.Paper } {
+priv fn Cast.use_buffers(mut c: Cast, move g: PodsIn) needs { odin.Paper } {
     let (_, _, _, _, count) = (g.number(), g.number(), g.number(), g.number(), g.number())
     c.buffers = []
     for _ in 0..std.num.min(count, 64) {
@@ -333,18 +333,18 @@ priv fn Cast.use_buffers(mut c: Cast, move g: PodsIn) needs { hemo.Paper } {
 }
 
 /// Where some of a memory of the server is here, or 0 if there is no such thing.
-priv fn Cast.area(mut c: Cast, memory: u32, from: u32, size: u32) -> u64 needs { hemo.Paper } {
+priv fn Cast.area(mut c: Cast, memory: u32, from: u32, size: u32) -> u64 needs { odin.Paper } {
     let fd = c.memories[c.memories.find_index({ m => m.0 == memory }) ?? return 0].1
     let (all, read_and_write, shared) = (from.to_u64() + size.to_u64(), 3i32, 1i32)
     if size == 0 || size > 0x4000_0000 || from > 0x4000_0000 { return 0 }
-    let at = hemo.Paper.mmap(0, all, read_and_write, shared, fd, 0)
+    let at = odin.Paper.mmap(0, all, read_and_write, shared, fd, 0)
     if at == std.u64.MAX { return 0 }
     c.areas.push((memory, at, all))
     at + from.to_u64()
 }
 
 /// The server takes some memory back.
-priv fn Cast.forget(mut c: Cast, memory: u32) needs { std.os.Libc, hemo.Paper } {
+priv fn Cast.forget(mut c: Cast, memory: u32) needs { std.os.Libc, odin.Paper } {
     let gone = [a for a in c.areas if a.0 == memory]
     c.areas.retain({ a => a.0 != memory })
     if is_in(gone, c.spot) { c.spot = 0 }
@@ -352,7 +352,7 @@ priv fn Cast.forget(mut c: Cast, memory: u32) needs { std.os.Libc, hemo.Paper } 
     for o in c.others { if is_in(gone, o.2) { std.sys.close_raw(o.1) } }
     c.others.retain({ o => !is_in(gone, o.2) })
     for i in 0..c.buffers.len() { if is_in(gone, c.buffers[i].lies) || is_in(gone, c.buffers[i].at) { c.buffers[i] = CastBuffer {} } }
-    for a in gone { let _ = hemo.Paper.munmap(a.1, a.2) }
+    for a in gone { let _ = odin.Paper.munmap(a.1, a.2) }
     for m in c.memories { if m.0 == memory && m.1 >= 0 { std.sys.close_raw(m.1) } }
     c.memories.retain({ m => m.0 != memory })
 }
@@ -360,7 +360,7 @@ priv fn Cast.forget(mut c: Cast, memory: u32) needs { std.os.Libc, hemo.Paper } 
 priv fn is_in(areas: Vec<(u32, u64, u64)>, at: u64) -> bool { areas.any({ a => at >= a.1 && at < a.1 + a.2 }) }
 
 /// The bell rang: it is our turn. Answers the picture, if there is a new one.
-fn Cast.turn(mut c: Cast) -> Option<Shot> needs { hemo.Paper, std.os.Libc } {
+fn Cast.turn(mut c: Cast) -> Option<Shot> needs { odin.Paper, std.os.Libc } {
     let rings: Vec<u8> = Vec.zeroed_u8(8)
     let _ = try std.sys.read_raw(c.bell, mut rings)
     if c.own == 0 { return .None }
@@ -387,7 +387,7 @@ fn Cast.turn(mut c: Cast) -> Option<Shot> needs { hemo.Paper, std.os.Libc } {
 }
 
 /// What is in a buffer now.
-priv fn Cast.look(c: Cast, which: u64) -> Option<Shot> needs { hemo.Paper } {
+priv fn Cast.look(c: Cast, which: u64) -> Option<Shot> needs { odin.Paper } {
     let b = c.buffers.get_cloned(which)?
     if b.at == 0 { return .None }
     let (lies, crop) = (read_words(b.lies, 4), if b.crop == 0 { [0u32, 0, 0, 0].to_vec() } else { read_words(b.crop, 4) })
@@ -404,15 +404,15 @@ priv fn Cast.look(c: Cast, which: u64) -> Option<Shot> needs { hemo.Paper } {
     let is_broken = size == 0 || flags & 1 != 0 || row > 4 * MOST_ACROSS || row < c.size.width * 4
     if is_broken || width == 0 || height == 0 || first + (height.to_u64() - 1) * row.to_u64() + across * 4 > b.room { return .None }
     let pixels: Vec<u32> = Vec.filled(across * height.to_u64(), 0u32)
-    for k in 0..height.to_u64() { let _ = hemo.Paper.get(mut pixels.slice_mut(k * across, (k + 1) * across), b.at + first + k * row.to_u64(), across * 4) }
+    for k in 0..height.to_u64() { let _ = odin.Paper.get(mut pixels.slice_mut(k * across, (k + 1) * across), b.at + first + k * row.to_u64(), across * 4) }
     .Some(Shot { width, height, pixels })
 }
 
-priv fn write_words(at: u64, words: [u32]) needs { hemo.Paper } { let _ = hemo.Paper.put(at, words, words.len * 4) }
+priv fn write_words(at: u64, words: [u32]) needs { odin.Paper } { let _ = odin.Paper.put(at, words, words.len * 4) }
 
-priv fn read_words(at: u64, count: u64) -> Vec<u32> needs { hemo.Paper } {
+priv fn read_words(at: u64, count: u64) -> Vec<u32> needs { odin.Paper } {
     let out: Vec<u32> = Vec.filled(count, 0u32)
-    let _ = hemo.Paper.get(mut out, at, count * 4)
+    let _ = odin.Paper.get(mut out, at, count * 4)
     out
 }
 
@@ -485,7 +485,7 @@ priv fn PodsIn.number(mut g: PodsIn) -> u32 {
 }
 
 /// For the test: the server says this, all of it in numbers.
-priv fn Cast.told(mut c: Cast, about: u32, what: u32, numbers: [u32], fds: Vec<i32>) -> bool needs { std.os.Libc, hemo.Paper } {
+priv fn Cast.told(mut c: Cast, about: u32, what: u32, numbers: [u32], fds: Vec<i32>) -> bool needs { std.os.Libc, odin.Paper } {
     let p = Pods.new()
     for x in numbers { p.put(POD_INT, [x]) }
     c.hear(about, what, PodsIn { body: p.bytes.view_of().to_vec(), at: 0 }, fds).0
@@ -493,7 +493,7 @@ priv fn Cast.told(mut c: Cast, about: u32, what: u32, numbers: [u32], fds: Vec<i
 
 test "PipeWire hears who we are, and gives us the part of a picture that counts" {
     if !std.os.linux() { return }
-    provide { std.os.Libc, hemo.Paper } {
+    provide { std.os.Libc, odin.Paper } {
         let c = Cast.new(-1, 42, 15)
         // The portal used the connection before, so nothing counts until the server has greeted us.
         assert c.told(CAST_CORE, 3, [0, 1, 2], []) && !std.text.from_utf8_lossy(c.outbox).contains("node.target")
@@ -507,9 +507,9 @@ test "PipeWire hears who we are, and gives us the part of a picture that counts"
         p.close(f)
         let _ = c.hear(CAST_NODE, 7, PodsIn { body: p.bytes.view_of().to_vec(), at: 0 }, [])
         assert (c.size.width, c.size.height) == (4, 3) && c.format.len() == p.bytes.len() - before
-        let (memory, ours, theirs) = (hemo.Paper.memfd_create(c"m", 1)?, hemo.Paper.memfd_create(c"o", 1)?, hemo.Paper.memfd_create(c"t", 1)?)
-        let _ = hemo.Paper.ftruncate(memory, 4096)?
-        let at = hemo.Paper.mmap(0, 4096, 3, 1, memory, 0)
+        let (memory, ours, theirs) = (odin.Paper.memfd_create(c"m", 1)?, odin.Paper.memfd_create(c"o", 1)?, odin.Paper.memfd_create(c"t", 1)?)
+        let _ = odin.Paper.ftruncate(memory, 4096)?
+        let at = odin.Paper.mmap(0, 4096, 3, 1, memory, 0)
         write_words(at + 256 + WAITS_FOR, [1])
         write_words(at + 512, [1, 1, 2, 2, 0, 48, 16, 0])
         write_words(at + 1024, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
@@ -533,11 +533,11 @@ test "PipeWire hears who we are, and gives us the part of a picture that counts"
 
 test "PipeWire keeps no address for a buffer or a turn without the room it writes" {
     if !std.os.linux() { return }
-    provide { std.os.Libc, hemo.Paper } {
+    provide { std.os.Libc, odin.Paper } {
         let c = Cast.new(-1, 42, 15)
         assert c.told(CAST_CORE, 3, [0, 1, 2], []) && c.told(CAST_CORE, 1, [0, GREETING], [])
-        let (memory, ours, theirs) = (hemo.Paper.memfd_create(c"m", 1)?, hemo.Paper.memfd_create(c"o", 1)?, hemo.Paper.memfd_create(c"t", 1)?)
-        let _ = hemo.Paper.ftruncate(memory, 4096)?
+        let (memory, ours, theirs) = (odin.Paper.memfd_create(c"m", 1)?, odin.Paper.memfd_create(c"o", 1)?, odin.Paper.memfd_create(c"t", 1)?)
+        let _ = odin.Paper.ftruncate(memory, 4096)?
         assert c.told(CAST_CORE, 6, [9, 2, 0, 3], [memory])
         // A turn needs room for what it reads and writes, or it has no address.
         assert c.told(CAST_NODE, 0, [0, 1, 9, 0, 2], [ours]) && c.own == 0

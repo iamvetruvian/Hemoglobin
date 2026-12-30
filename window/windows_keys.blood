@@ -1,5 +1,5 @@
 /// The keys and pointers of Windows: what `user32` calls them, and what the web does.
-namespace hemo.window
+namespace odin.window
 
 /// `KeyboardEvent.code` by the numbers that keyboards send: https://www.w3.org/TR/uievents-code/ has the names.
 priv const WINDOWS_PLACES: str = """

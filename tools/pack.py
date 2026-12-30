@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the browser and packs it for others: as an archive for ~/.local or /usr/local, and as an AppImage, one file that runs as it is.
 Both run on any Linux with glibc 2.34, from 2021, or later, and are for the processor that this runs on: x86-64 or arm64. On a Mac it makes
-Hemoglobin.app in a zip, for that version of macOS and later, and on Windows a zip with hemo.exe.
+Odin.app in a zip, for that version of macOS and later, and on Windows a zip with odin.exe.
 
     tools/pack.py [FOLDER]
 
@@ -34,15 +34,15 @@ SHA256 = {'x86_64': '2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47e
 OLDEST = {'x86_64': (b'GLIBC_2.2.5\0', 0x09691A75), 'aarch64': (b'GLIBC_2.17\0', 0x06969197)}.get(CPU)
 # What tools/train.py found out about the program, so that clang can put what runs all the time together. An older clang than this can't read it, and Apple counts its own.
 CLANG = 17 if MAC else 20
-PROFILE = 'https://github.com/G-man3207/Hemoglobin/releases/download/profile-14/'
+PROFILE = 'https://github.com/iamvetruvian/odin/releases/download/profile-14/'
 PROFILES = {
-    'hemo-linux-x86_64.profdata.xz': '2fbeb9f949497963a7f0b366df9028c7246b345e09a4436048097fd648614ba7',
-    'hemo-linux-aarch64.profdata.xz': '8629270598270287193ce898cfd85071d409311b411d874506ad1399a42f1337',
-    'hemo-darwin-arm64.profdata.xz': '8e0ce29c0146b5ca3e32bdf2ec236a838f4088994c1981b179b9a60efdb07f79',
+    'odin-linux-x86_64.profdata.xz': '2fbeb9f949497963a7f0b366df9028c7246b345e09a4436048097fd648614ba7',
+    'odin-linux-aarch64.profdata.xz': '8629270598270287193ce898cfd85071d409311b411d874506ad1399a42f1337',
+    'odin-darwin-arm64.profdata.xz': '8e0ce29c0146b5ca3e32bdf2ec236a838f4088994c1981b179b9a60efdb07f79',
 }
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SHARE = pathlib.Path('usr/share')
-LICENCES = [('doc/hemoglobin/LICENSE', 'LICENSE'), ('doc/hemoglobin/UNICODE-LICENSE.txt', 'UNICODE-LICENSE.txt'), ('doc/hemoglobin/HYPHENS-LICENSE.txt', 'HYPHENS-LICENSE.txt')]
+LICENCES = [('doc/odin/LICENSE', 'LICENSE'), ('doc/odin/UNICODE-LICENSE.txt', 'UNICODE-LICENSE.txt'), ('doc/odin/HYPHENS-LICENSE.txt', 'HYPHENS-LICENSE.txt')]
 
 
 def runtime():
@@ -55,7 +55,7 @@ def runtime():
 def trained(folder):
     """The options for a build with a profile. Without one the program does the same, only slower."""
     # What runs all the time on Windows is what does so on Linux.
-    name = 'hemo-linux-x86_64.profdata.xz' if WINDOWS else f'hemo-{platform.system()}-{CPU}.profdata.xz'.lower()
+    name = 'odin-linux-x86_64.profdata.xz' if WINDOWS else f'odin-{platform.system()}-{CPU}.profdata.xz'.lower()
     if not PROFILES.get(name):
         return []
     here = int(re.search(r'version (\d+)', subprocess.run(['clang', '--version'], check=True, capture_output=True, text=True).stdout)[1])
@@ -76,9 +76,9 @@ def trained(folder):
 def built(folder):
     """A release build. That for Linux has its relocations unpacked, as only glibc 2.36 and later can read them otherwise, and has in it what
     it needs of libgcc, as that is from GCC 12. Its constants stay where they are used: the loop of the interpreter has no registers for them."""
-    hemo = folder / ('hemo.exe' if WINDOWS else 'hemo')
+    odin = folder / ('odin.exe' if WINDOWS else 'odin')
     clang = clang_for_windows(folder) if WINDOWS else clang_for_all(folder)
-    build = subprocess.Popen(['blood', 'build', 'hemo.main', '--lto', 'thin', *trained(folder), '-o', hemo], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=HERE, env={**os.environ, 'BLOOD_CC': str(clang)})
+    build = subprocess.Popen(['blood', 'build', 'odin.main', '--lto', 'thin', *trained(folder), '-o', odin], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=HERE, env={**os.environ, 'BLOOD_CC': str(clang)})
     said = b''
     for line in build.stdout:
         sys.stdout.buffer.write(line)
@@ -90,7 +90,7 @@ def built(folder):
     lost = max(map(int, re.findall(rb'stale fn.*?up to (\d+) count', said)), default=0)
     if lost > 300_000_000:
         print(f'::warning::This build is slower than it could be: what changed since the profile was made ran {lost:,} times in it. Run tools/train.py again', flush=True)
-    return hemo
+    return odin
 
 
 def clang_for_all(folder):
@@ -192,7 +192,7 @@ def loosened(elf):
     return elf
 
 
-def drawn(hemo, size, margin=0):
+def drawn(odin, size, margin=0):
     """The icon as a PNG of this size, drawn by the browser itself. With a margin it has the shadow of icons on macOS, too."""
     svg = base64.b64encode((HERE / 'brand/icon.svg').read_bytes()).decode()
     script = f'''(async () => {{
@@ -209,36 +209,36 @@ def drawn(hemo, size, margin=0):
         c.drawImage(image, {margin}, {margin}, {size - 2 * margin}, {size - 2 * margin})
         return canvas.toDataURL()
     }})()'''
-    said = subprocess.run([hemo, '--once', 'open', 'about:blank', 'then', 'eval', script], check=True, capture_output=True, text=True).stdout
+    said = subprocess.run([odin, '--once', 'open', 'about:blank', 'then', 'eval', script], check=True, capture_output=True, text=True).stdout
     return base64.b64decode(re.search(r'data:image/png;base64,([\w+/=]+)', said)[1])
 
 
-def mac_app(folder, hemo):
-    """Hemoglobin.app, signed for itself: that is enough for whoever gets it with install.sh. For a download with a browser an account of Apple has
+def mac_app(folder, odin):
+    """Odin.app, signed for itself: that is enough for whoever gets it with install.sh. For a download with a browser an account of Apple has
     to sign it: .github/notarize.sh."""
-    app, icons = folder / 'Hemoglobin.app', folder / 'Hemoglobin.iconset'
+    app, icons = folder / 'Odin.app', folder / 'Odin.iconset'
     for path in app / 'Contents/MacOS', app / 'Contents/Resources', icons:
         path.mkdir(parents=True)
-    shutil.copy(hemo, app / 'Contents/MacOS/hemo')
+    shutil.copy(odin, app / 'Contents/MacOS/odin')
     for path, name in LICENCES:
         shutil.copy(HERE / name, app / 'Contents/Resources')
     # Apple's grid leaves 100 of 1024 pixels free on each side. Smaller icons are missing on purpose: macOS makes them from these, while since
     # version 26 it puts any that it is given onto a pale plate.
     for size, margin in (128, 12), (256, 25), (512, 50), (1024, 100):
-        picture = drawn(hemo, size, margin)
+        picture = drawn(odin, size, margin)
         if size < 1024:
             (icons / f'icon_{size}x{size}.png').write_bytes(picture)
         if size > 128:
             (icons / f'icon_{size // 2}x{size // 2}@2x.png').write_bytes(picture)
-    subprocess.run(['iconutil', '-c', 'icns', icons, '-o', app / 'Contents/Resources/Hemoglobin.icns'], check=True)
+    subprocess.run(['iconutil', '-c', 'icns', icons, '-o', app / 'Contents/Resources/Odin.icns'], check=True)
     version = re.search(r'VERSION: str = "(.+)"', (HERE / 'browser.blood').read_text(encoding='utf-8'))[1]
     kinds = [
         ('Web page', 'Default', ['public.html', 'public.xhtml']), ('PDF document', 'Alternate', ['com.adobe.pdf']),
         ('Picture', 'Alternate', ['public.svg-image', 'public.png', 'public.jpeg', 'com.compuserve.gif', 'org.webmproject.webp', 'public.avif', 'com.microsoft.bmp', 'com.microsoft.ico']),
     ]
     (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
-        'CFBundleDevelopmentRegion': 'en', 'CFBundleExecutable': 'hemo', 'CFBundleIconFile': 'Hemoglobin', 'CFBundleIdentifier': 'io.hemoglobin.hemo',
-        'CFBundleInfoDictionaryVersion': '6.0', 'CFBundleName': 'Hemoglobin', 'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version, 'CFBundleVersion': version,
+        'CFBundleDevelopmentRegion': 'en', 'CFBundleExecutable': 'odin', 'CFBundleIconFile': 'Odin', 'CFBundleIdentifier': 'io.github.iamvetruvian.odin',
+        'CFBundleInfoDictionaryVersion': '6.0', 'CFBundleName': 'Odin', 'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version, 'CFBundleVersion': version,
         'LSMinimumSystemVersion': platform.mac_ver()[0].split('.')[0] + '.0', 'NSHighResolutionCapable': True, 'NSRequiresAquaSystemAppearance': False,
         'NSLocalNetworkUsageDescription': 'Without it no website on your own network opens, such as that of your router.',
         'NSDownloadsFolderUsageDescription': 'Files that you download are kept there.',
@@ -264,7 +264,7 @@ def box(name, value=b'', inner=(), is_text=False):
     return struct.pack('<HHH', 6 + len(out), len(value) // 2 if is_text else len(value), is_text) + out
 
 
-def dress(hemo):
+def dress(odin):
     """Gives the program for Windows its icon, a name for lists of programs, and a start without a terminal."""
     import ctypes
     from ctypes import c_void_p, c_uint16, c_uint32
@@ -275,50 +275,50 @@ def dress(hemo):
     kernel.EndUpdateResourceW.argtypes = [c_void_p, c_uint32]
     version = re.search(r'VERSION: str = "(.+)"', (HERE / 'browser.blood').read_text(encoding='utf-8'))[1]
     sizes = [16, 20, 24, 32, 40, 48, 64, 256]
-    pictures = [drawn(hemo, size) for size in sizes]
+    pictures = [drawn(odin, size) for size in sizes]
     icons, group, about, manifest, any_language, english = 3, 14, 16, 24, 0, 0x409
     entries = b''.join(struct.pack('<BBBBHHIH', size % 256, size % 256, 0, 0, 1, 32, len(png), i + 1) for i, (size, png) in enumerate(zip(sizes, pictures)))
     a, b, c = map(int, version.split('.'))
     fixed = struct.pack('<13I', 0xFEEF04BD, 0x10000, a << 16 | b, c << 16, a << 16 | b, c << 16, 0x3F, 0, 0x40004, 1, 0, 0, 0)
-    words = {'FileDescription': 'Hemoglobin', 'ProductName': 'Hemoglobin', 'FileVersion': version, 'ProductVersion': version, 'OriginalFilename': 'hemo.exe'}
+    words = {'FileDescription': 'Odin', 'ProductName': 'Odin', 'FileVersion': version, 'ProductVersion': version, 'OriginalFilename': 'odin.exe'}
     said = [box(name, (text + '\0').encode('utf-16le'), is_text=True) for name, text in words.items()]
     everything = box('VS_VERSION_INFO', fixed, [box('StringFileInfo', inner=[box('040904B0', inner=said, is_text=True)], is_text=True), box('VarFileInfo', inner=[box('Translation', struct.pack('<HH', english, 1200))], is_text=True)])
     # Whoever starts this file from a folder got a terminal first, which nobody needs, and on Windows 11 that took longer than all the rest of the start. Since 24H2 a program can say that it wants
     # none, and in a terminal that is there it writes as before. https://learn.microsoft.com/windows/console/console-allocation-policy
-    wants = re.search(rb'<\?xml[^<]*<assembly.*?</assembly>', hemo.read_bytes(), re.S)[0].decode()
+    wants = re.search(rb'<\?xml[^<]*<assembly.*?</assembly>', odin.read_bytes(), re.S)[0].decode()
     wants = wants.replace('</windowsSettings>', '<consoleAllocationPolicy xmlns="http://schemas.microsoft.com/SMI/2024/WindowsSettings">detached</consoleAllocationPolicy></windowsSettings>')
     assert 'detached' in wants, 'the manifest of the compiler looks different now'
     parts = [*((icons, i + 1, any_language, png) for i, png in enumerate(pictures)), (group, 1, any_language, struct.pack('<HHH', 0, 1, len(sizes)) + entries), (about, 1, any_language, everything), (manifest, 1, english, wants.encode())]
     # It has just run to draw those, and as long as that isn't quite over, or somebody looks for viruses in it, nobody can write there.
     for _ in range(100):
-        update = kernel.BeginUpdateResourceW(str(hemo), 0)
+        update = kernel.BeginUpdateResourceW(str(odin), 0)
         if update and all(kernel.UpdateResourceW(update, kind, number, language, data, len(data)) for kind, number, language, data in parts) and kernel.EndUpdateResourceW(update, 0):
             return
         time.sleep(0.2)
     sys.exit('Windows writes no icon into the program')
 
 
-def fill(app, hemo):
+def fill(app, odin):
     def put(path, data):
         (app / path).parent.mkdir(parents=True, exist_ok=True)
         (app / path).write_bytes(data)
 
-    put('usr/bin/hemo', loosened(hemo.read_bytes()))
-    (app / 'usr/bin/hemo').chmod(0o755)
+    put('usr/bin/odin', loosened(odin.read_bytes()))
+    (app / 'usr/bin/odin').chmod(0o755)
     for path, name in LICENCES:
         put(SHARE / path, (HERE / name).read_bytes())
     for size in 16, 24, 32, 48, 64, 128, 256, 512:
-        put(SHARE / f'icons/hicolor/{size}x{size}/apps/hemoglobin.png', drawn(hemo, size))
+        put(SHARE / f'icons/hicolor/{size}x{size}/apps/odin.png', drawn(odin, size))
     for path, name in [
-        ('icons/hicolor/scalable/apps/hemoglobin.svg', 'brand/icon.svg'), ('applications/hemoglobin.desktop', 'packaging/hemoglobin.desktop'),
-        ('metainfo/io.hemoglobin.hemo.metainfo.xml', 'packaging/io.hemoglobin.hemo.metainfo.xml'),
+        ('icons/hicolor/scalable/apps/odin.svg', 'brand/icon.svg'), ('applications/odin.desktop', 'packaging/odin.desktop'),
+        ('metainfo/io.github.iamvetruvian.odin.metainfo.xml', 'packaging/io.github.iamvetruvian.odin.metainfo.xml'),
     ]:
         put(SHARE / path, (HERE / name).read_bytes())
     # What the runtime starts, and what file managers and launchers look for.
-    (app / 'AppRun').symlink_to('usr/bin/hemo')
-    (app / 'hemoglobin.desktop').symlink_to(SHARE / 'applications/hemoglobin.desktop')
-    (app / 'hemoglobin.png').symlink_to(SHARE / 'icons/hicolor/256x256/apps/hemoglobin.png')
-    (app / '.DirIcon').symlink_to('hemoglobin.png')
+    (app / 'AppRun').symlink_to('usr/bin/odin')
+    (app / 'odin.desktop').symlink_to(SHARE / 'applications/odin.desktop')
+    (app / 'odin.png').symlink_to(SHARE / 'icons/hicolor/256x256/apps/odin.png')
+    (app / '.DirIcon').symlink_to('odin.png')
 
 
 def main():
@@ -327,22 +327,22 @@ def main():
     out = pathlib.Path(options.parse_args().folder).resolve()
     out.mkdir(parents=True, exist_ok=True)
     if MAC:
-        archive = out / f'Hemoglobin-macos-{CPU}.zip'
+        archive = out / f'Odin-macos-{CPU}.zip'
         with tempfile.TemporaryDirectory() as folder:
             app = mac_app(pathlib.Path(folder), built(pathlib.Path(folder)))
             subprocess.run(['ditto', '-c', '-k', '--norsrc', '--keepParent', app, archive], check=True)
         print(f'{archive}: {archive.stat().st_size / 1e6:.1f} MB')
         return
     if WINDOWS:
-        archive = out / 'hemoglobin-windows-x86_64.zip'
+        archive = out / 'odin-windows-x86_64.zip'
         with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as packed:
-            hemo = built(pathlib.Path(folder))
-            dress(hemo)
-            for file in hemo, HERE / 'packaging/remove.ps1', *(HERE / name for _, name in LICENCES):
+            odin = built(pathlib.Path(folder))
+            dress(odin)
+            for file in odin, HERE / 'packaging/remove.ps1', *(HERE / name for _, name in LICENCES):
                 packed.writestr(zipfile.ZipInfo(file.name), file.read_bytes(), zipfile.ZIP_DEFLATED, 9)
         print(f'{archive}: {archive.stat().st_size / 1e6:.1f} MB')
         return
-    archive, image = out / f'hemoglobin-linux-{CPU}.tar.gz', out / f'Hemoglobin-{CPU}.AppImage'
+    archive, image = out / f'odin-linux-{CPU}.tar.gz', out / f'Odin-{CPU}.AppImage'
     head = runtime()
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)

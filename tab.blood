@@ -1,5 +1,5 @@
 /// Tabs: what each one shows, and where it has been.
-namespace hemo
+namespace odin
 
 pub struct Tab {
     pub id: u32

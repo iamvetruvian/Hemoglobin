@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// The answer for an address that needs no server.
 fn read_local(q: Quest) -> Reply from {} needs { std.sys.Fs } fails { Error } {
@@ -90,7 +90,7 @@ pub fn keeps_out(from: url.Url, to: url.Url) -> Option<str> {
 /// https://mimesniff.spec.whatwg.org/#binary-data-byte
 pub fn file_type(path: str) -> str needs { std.sys.Fs } {
     let (named, head) = (std.mime.from_path(path) ?? "application/octet-stream", std.bytes.Bytes.new())
-    if hemo.can_show(named) { return named }
+    if odin.can_show(named) { return named }
     try {
         // Others can make somebody wait forever.
         if !(std.sys.Fs.stat(std.sys.Fs.resolve(path)?)?.kind is .File) { return named }

@@ -1,7 +1,7 @@
 /// The microphone, for pages that the user lets hear it. It comes from the server that has the speaker as well, over a connection of its own, which is
 /// there only as long as somebody listens: so the desktop shows the microphone as in use exactly then. On Windows a thread of ours, `capture.blood`, says the
 /// same, and on a Mac a process of its own, `senses.blood`.
-namespace hemo.sound
+namespace odin.sound
 
 /// Frames a second, each with one sample of 16 bits.
 pub const EAR_RATE: u32 = 48_000
@@ -41,13 +41,13 @@ pub struct Microphone {
     /// What makes the sound as somebody wants it.
     echoes: Vec<(page.Without, Echo)> = []
     /// On a Mac the process that has it.
-    sense: hemo.Sense = hemo.Sense {}
+    sense: odin.Sense = odin.Sense {}
 }
 
 /// Listens to the source that the server knows by this name, or to the one that the user prefers. What comes is for `work`.
-pub fn Microphone.open(source: str) -> Option<Microphone> needs { std.sys.Env, std.sys.Fs, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Win32 } {
+pub fn Microphone.open(source: str) -> Option<Microphone> needs { std.sys.Env, std.sys.Fs, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Win32 } {
     if std.os.target() is .Windows { return .Some(Microphone { line: new_ear(source)?, source: source.clone() }) }
-    if std.os.target() is .MacOs { return .Some(Microphone { line: Speaker.new(), sense: hemo.start_sense(.Hear(source.clone()))? }) }
+    if std.os.target() is .MacOs { return .Some(Microphone { line: Speaker.new(), sense: odin.start_sense(.Hear(source.clone()))? }) }
     if !(std.os.target() is .Linux) { return .None }
     let line = call_server()?
     line.flush()
@@ -83,7 +83,7 @@ priv fn ear_wanted(source: str, number: u32) -> Tags {
 }
 
 /// Hears the server. Answers false once the microphone is gone: then the caller forgets `fd`, and calls `close`.
-pub fn Microphone.work(mut m: Microphone) -> bool needs { std.os.Libc, hemo.Sockets } {
+pub fn Microphone.work(mut m: Microphone) -> bool needs { std.os.Libc, odin.Sockets } {
     if std.os.target() is .MacOs {
         let (all, goes_on) = m.sense.hear()
         m.keep_sensed(all)
@@ -220,7 +220,7 @@ pub fn Microphone.take(mut m: Microphone, ways: Vec<page.Without>) -> Vec<(page.
 
 priv fn samples_in(bytes: [u8]) -> Vec<f32> { [std.bytes.load_i16_le(bytes, i * 2).to_f32() / 32768.0 for i in 0..bytes.len / 2] }
 
-pub fn Microphone.close(mut m: Microphone) needs { std.os.Libc, std.sys.ProcSys, hemo.Sockets } {
+pub fn Microphone.close(mut m: Microphone) needs { std.os.Libc, std.sys.ProcSys, odin.Sockets } {
     m.line.close(0.0)
     m.sense.stop()
 }
@@ -238,13 +238,13 @@ pub struct Sources {
     /// The one that the user prefers comes first. Nothing until the answer is there.
     pub all: Option<Vec<Source>> = .None
     /// On a Mac: the process that knows it, and the cameras, which that knows as well.
-    sense: hemo.Sense = hemo.Sense {}
-    pub eyes: Vec<hemo.Eye> = []
+    sense: odin.Sense = odin.Sense {}
+    pub eyes: Vec<odin.Eye> = []
 }
 
-pub fn Sources.ask() -> Option<Sources> needs { std.sys.Env, std.sys.Fs, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Win32 } {
-    if std.os.target() is .Windows { return .Some(Sources { line: Speaker { fd: hemo.new_worker(hemo.Win32.ears()) catch { std.sys.IoError { .. } => return .None }, ..Speaker.new() } }) }
-    if std.os.target() is .MacOs { return .Some(Sources { line: Speaker.new(), sense: hemo.start_sense(.Which)? }) }
+pub fn Sources.ask() -> Option<Sources> needs { std.sys.Env, std.sys.Fs, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Win32 } {
+    if std.os.target() is .Windows { return .Some(Sources { line: Speaker { fd: odin.new_worker(odin.Win32.ears()) catch { std.sys.IoError { .. } => return .None }, ..Speaker.new() } }) }
+    if std.os.target() is .MacOs { return .Some(Sources { line: Speaker.new(), sense: odin.start_sense(.Which)? }) }
     if !(std.os.target() is .Linux) { return .None }
     let line = call_server()?
     line.flush()
@@ -254,7 +254,7 @@ pub fn Sources.ask() -> Option<Sources> needs { std.sys.Env, std.sys.Fs, std.os.
 pub fn Sources.fd(s: Sources) -> i32 { if s.line.fd < 0 { s.sense.fd() } else { s.line.fd } }
 
 /// Hears the server. Answers false when there is nothing more to come.
-pub fn Sources.work(mut s: Sources) -> bool needs { std.os.Libc, hemo.Sockets } {
+pub fn Sources.work(mut s: Sources) -> bool needs { std.os.Libc, odin.Sockets } {
     if std.os.target() is .Windows {
         if s.line.receive() { return true }
         s.all = .Some(told_ears(s.line.inbox.view_of()))
@@ -263,7 +263,7 @@ pub fn Sources.work(mut s: Sources) -> bool needs { std.os.Libc, hemo.Sockets } 
     if std.os.target() is .MacOs {
         let (all, goes_on) = s.sense.hear()
         for x in all { if x is .These { eyes, ears } {
-            s.eyes = [hemo.Eye { path: e.0.clone(), label: e.1.clone() } for e in eyes]
+            s.eyes = [odin.Eye { path: e.0.clone(), label: e.1.clone() } for e in eyes]
             s.all = .Some([Source { name: e.0.clone(), label: e.1.clone() } for e in ears])
         } }
         return goes_on && s.all.is_none()
@@ -308,7 +308,7 @@ priv fn sources_in(said: Vec<Told>, usual: str) -> Vec<Source> {
     out
 }
 
-pub fn Sources.close(mut s: Sources) needs { std.os.Libc, std.sys.ProcSys, hemo.Sockets } {
+pub fn Sources.close(mut s: Sources) needs { std.os.Libc, std.sys.ProcSys, odin.Sockets } {
     s.line.close(0.0)
     s.sense.stop()
 }

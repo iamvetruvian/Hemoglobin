@@ -3,7 +3,7 @@
 ///
 /// It is one small picture, soft enough that nobody sees where it is stretched. Eight surfaces below the window show the corners and the
 /// edges of it, and change together with the window. On X it is drawn by hand: `rim.blood`.
-namespace hemo.window
+namespace odin.window
 
 /// How far it goes, how much of that is for the mouse, and how much lower than the window it lies, in CSS pixels.
 const SHADE: u32 = 32
@@ -64,7 +64,7 @@ priv fn has_piece(state: u32, piece: u64) -> bool {
 priv fn has_corners(d: Display, t: u64) -> bool { !is_framed(d, t) && free_in(d.way.tops[t].state) != 0 }
 
 /// Puts it around the window as that is now, if it isn't. What we say about the pieces counts with the next picture of the window.
-priv fn cast_shade(mut d: Display, t: u64) needs { hemo.Paper, std.os.Libc } {
+priv fn cast_shade(mut d: Display, t: u64) needs { odin.Paper, std.os.Libc } {
     // Where the desktop draws a frame there is none, or no longer.
     let (size, is_over) = (d.way.tops[t].size, is_framed(d, t))
     let state = if is_over { FULL } else { d.way.tops[t].state & PLACED }
@@ -96,7 +96,7 @@ priv fn cast_shade(mut d: Display, t: u64) needs { hemo.Paper, std.os.Libc } {
 const SIDE: u32 = 4 * SHADE + 1
 
 /// Draws the picture and makes the pieces. Answers whether the compositor can do that.
-priv fn make_shade(mut d: Display, t: u64) -> bool needs { hemo.Paper, std.os.Libc } {
+priv fn make_shade(mut d: Display, t: u64) -> bool needs { odin.Paper, std.os.Libc } {
     if !d.shows_below() { return false }
     d.way.tops[t].shade.buffer = share_pixels(mut d, SIDE, SIDE, shade_pixels())
     if d.way.tops[t].shade.buffer == 0 { return false }

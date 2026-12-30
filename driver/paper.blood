@@ -1,5 +1,5 @@
 /// The paper for `Print`: https://w3c.github.io/webdriver/#print
-namespace hemo.driver
+namespace odin.driver
 
 /// CSS pixels in a centimetre, and in a point, which no sheet may be smaller than.
 const CENTIMETRE: f64 = 96.0 / 2.54
@@ -59,7 +59,7 @@ priv fn read_range(v: std.json.Value) -> (u32, u32) fails { Failure } {
 }
 
 /// `paper` among the parameters of `pdf`. It is for the driver, which has checked it.
-pub fn paper_of(p: hemo.Params) -> Option<page.Paper> {
+pub fn paper_of(p: odin.Params) -> Option<page.Paper> {
     let v = p.all.get("paper") ?? return .None
     let margin: Vec<f32> = []
     if v.get_view("margin") is .Some(all) { for i in 0..all.len() { margin.push(((all.at_view(i) ?? std.json.Value.Null).as_f64() ?? 0.0).to_f32()) } }
@@ -83,7 +83,7 @@ priv fn paper(params: str) -> str {
     match try paper_text(std.json.Value.parse(params) ?? std.json.Value.Null) {
         .Err(e) => e.code.clone()
         .Ok(text) => {
-            let .Some(x) = paper_of(hemo.Params { all: std.json.Value.parse("{\"paper\":$text}") ?? std.json.Value.Null }) else { return "none" }
+            let .Some(x) = paper_of(odin.Params { all: std.json.Value.parse("{\"paper\":$text}") ?? std.json.Value.Null }) else { return "none" }
             let ranges = std.text.join([("${r.0}-${r.1}") for r in x.ranges], " ")
             "${x.width.to_u32()}x${x.height.to_u32()} ${x.margin[3].to_u32()} ${x.scale} ${x.background} ${x.shrink} $ranges"
         }

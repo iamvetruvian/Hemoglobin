@@ -1,6 +1,6 @@
 /// The windows of the browser: which tab shows in each, how large its pages are, and when its screen takes their next pictures. Agents and
 /// test suites that have no window count as one, and so do the tabs of each agent behind the windows of a user.
-namespace hemo
+namespace odin
 
 struct Front {
     id: u32

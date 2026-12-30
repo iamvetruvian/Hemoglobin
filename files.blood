@@ -1,6 +1,6 @@
 /// `navigator.storage.getDirectory()`: files that the scripts of an origin keep. They belong to its `CacheStore` and count with its
 /// caches: what there is is in memory, and what is in them is on the disk if the profile has a name.
-namespace hemo
+namespace odin
 
 @derive(bind.Pack)
 struct StoredFile {

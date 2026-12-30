@@ -1,5 +1,5 @@
 /// Names and passwords for servers that ask for them before they answer: `WWW-Authenticate`, Basic and Digest.
-namespace hemo.net
+namespace odin.net
 
 /// Who somebody is for the servers of an origin. Only this process knows, and only as long as it runs.
 struct Login {

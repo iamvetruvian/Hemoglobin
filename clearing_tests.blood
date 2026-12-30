@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 priv fn cookie(domain: str) -> net.Cookie {
     net.Cookie { name: "a", value: "1", domain: domain.clone(), host_only: true, path: "/", secure: false, http_only: false, same_site: .Lax, expires: .Some(std.i64.MAX) }

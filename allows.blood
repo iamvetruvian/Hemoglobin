@@ -1,6 +1,6 @@
 /// What a page may use at all, by its own server and the pages around it: https://www.w3.org/TR/permissions-policy-1/. Only after that comes
 /// what the user says.
-namespace hemo
+namespace odin
 
 /// The attribute `allow` of an `<iframe>`, and the origin of the address there.
 struct Allowance { rules: str = "", address: str = "" }

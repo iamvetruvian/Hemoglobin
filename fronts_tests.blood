@@ -1,5 +1,5 @@
 /// Several windows of one browser: which tabs are where, what each shows, and who hears of it.
-namespace hemo
+namespace odin
 
 /// The tabs of each window from left to right, with a star at the one that shows, and the window in front at the end.
 priv fn windows_of(b: Browser) -> str {

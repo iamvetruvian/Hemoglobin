@@ -1,4 +1,4 @@
-# Opens the window of the hemo in this folder, uses it as a person does, and leaves pictures of the screen in out/.
+# Opens the window of the odin in this folder, uses it as a person does, and leaves pictures of the screen in out/.
 param([string]$Only = '')
 $ErrorActionPreference = 'Continue'
 mkdir out, site -Force | Out-Null
@@ -39,23 +39,23 @@ $server = Start-Process python '-m http.server 8765 --bind 127.0.0.1 --directory
 foreach ($i in 1..50) { try { $null = Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing; break } catch { Start-Sleep -Milliseconds 200 } }
 $n = 0
 function shot($name) { $script:n++; [Hands]::Shot("$PWD\out\$('{0:00}' -f $script:n)-$name.png") }
-function title($what) { hands wait 400; "$what`: $([Hands]::Title() -replace ' \S+ Hemoglobin$')" }
+function title($what) { hands wait 400; "$what`: $([Hands]::Title() -replace ' \S+ Odin$')" }
 function place { $r = [Hands]::Place(); "$($r.X) $($r.Y) $($r.Width) $($r.Height)" }
 # Places count from the upper left of the window in front.
 function hands { [Hands]::Do(@($args | ForEach-Object { $_ })) }
 function part($name) { $script:is_on = -not $Only -or $Only -match $name; if ($script:is_on) { "--- $name" }; $script:is_on }
 # The first start has to look at all fonts, once from the disk and once from memory, and the last one knows them.
-$fonts = "$env:LOCALAPPDATA\Hemoglobin\Cache\fonts"
+$fonts = "$env:LOCALAPPDATA\Odin\Cache\fonts"
 foreach ($start in 'first', 'again', 'last') {
     if ($start -eq 'again') { Remove-Item $fonts }
     $from = Get-Date
-    $hemo = Start-Process .\hemo.exe 'http://127.0.0.1:8765/' -PassThru -NoNewWindow -RedirectStandardOutput out\hemo.txt -RedirectStandardError out\hemo-errors.txt
-    $null = $hemo.Handle
-    foreach ($i in 1..1000) { if ([Hands]::Find('Hemoglobin')) { break }; Start-Sleep -Milliseconds 10 }
+    $odin = Start-Process .\odin.exe 'http://127.0.0.1:8765/' -PassThru -NoNewWindow -RedirectStandardOutput out\odin.txt -RedirectStandardError out\odin-errors.txt
+    $null = $odin.Handle
+    foreach ($i in 1..1000) { if ([Hands]::Find('Odin')) { break }; Start-Sleep -Milliseconds 10 }
     "The $start window came after $([int]((Get-Date) - $from).TotalMilliseconds) ms"
     foreach ($ms in 300, 700, 1500, 4000) { Start-Sleep -Milliseconds ([Math]::Max(1, $ms - ((Get-Date) - $from).TotalMilliseconds)); shot "$start-$ms" }
-    "It took $([int]((Get-Process -Id $hemo.Id).CPU * 1000)) ms of the processor, and the list of fonts was there after $([int]((Get-Item $fonts).LastWriteTime - $from).TotalMilliseconds) ms"
-    if ($start -ne 'last') { $r = [Hands]::Place(); [Hands]::Do(@('click', ($r.Width - 23), 18)); "it ended: $($hemo.WaitForExit(5000)), status $($hemo.ExitCode)" }
+    "It took $([int]((Get-Process -Id $odin.Id).CPU * 1000)) ms of the processor, and the list of fonts was there after $([int]((Get-Item $fonts).LastWriteTime - $from).TotalMilliseconds) ms"
+    if ($start -ne 'last') { $r = [Hands]::Place(); [Hands]::Do(@('click', ($r.Width - 23), 18)); "it ended: $($odin.WaitForExit(5000)), status $($odin.ExitCode)" }
 }
 "There are $((Get-ChildItem C:\Windows\Fonts -Include *.ttf, *.ttc, *.otf -Recurse).Count) fonts"
 "It is at $(place), and has $([Hands]::Things())"
@@ -65,8 +65,8 @@ hands move 500 500 by 1 1
 hands key f9 wait 800; $said = [Hands]::Title() -split ' '; $at = @{}
 for ($i = 1; $i + 2 -lt $said.Count; $i += 3) { $at[$said[$i]] = @([int]$said[$i + 1], ([int]$said[$i + 2] + 81)) }
 $at.Keys | Sort-Object | ForEach-Object { "$_ $($at[$_])" } | Out-String | ForEach-Object { $_ -replace "`r?`n", ', ' }
-Get-CimInstance Win32_Process -Filter "Name='hemo.exe'" | Format-Table ProcessId, ParentProcessId, @{n='private MB';e={[int]($_.PrivatePageCount/1MB)}}, @{n='working MB';e={[int]($_.WorkingSetSize/1MB)}}, CommandLine | Out-String -Width 200
-Get-Content out\hemo.txt, out\hemo-errors.txt
+Get-CimInstance Win32_Process -Filter "Name='odin.exe'" | Format-Table ProcessId, ParentProcessId, @{n='private MB';e={[int]($_.PrivatePageCount/1MB)}}, @{n='working MB';e={[int]($_.WorkingSetSize/1MB)}}, CommandLine | Out-String -Width 200
+Get-Content out\odin.txt, out\odin-errors.txt
 
 if (part Typing) {
     hands click $at.n type 'Buy bread'; title typed
@@ -127,7 +127,7 @@ if (part Reader) {
     function does($e, $pattern) { $e.GetCurrentPattern(("System.Windows.Automation.${pattern}Pattern" -as [type])::Pattern) }
     function told($e) { $c = $e.Current; $r = $c.BoundingRectangle; "$($c.LocalizedControlType) '$($c.Name)'$(if ($c.HasKeyboardFocus) { ' with the focus' }) at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)" }
     function tree($e, $deep) { (' ' * 2 * $deep) + (told $e); for ($c = $walker.GetFirstChild($e); $c; $c = $walker.GetNextSibling($c)) { tree $c ($deep + 1) } }
-    $ours = $A::RootElement.FindFirst('Children', (by ClassName 'Hemoglobin')); tree $ours 0
+    $ours = $A::RootElement.FindFirst('Children', (by ClassName 'Odin')); tree $ours 0
     $field = $ours.FindFirst('Descendants', (by Name 'New')); (does $field Value).SetValue('Milk'); $field.SetFocus(); hands wait 300; "it has '$((does $field Value).Current.Value)' and is $(told $A::FocusedElement)"
     (does ($ours.FindFirst('Descendants', (by Name 'Add'))) Invoke).Invoke(); hands wait 300
     $text = (does ($ours.FindFirst('Descendants', (by ControlType ([System.Windows.Automation.ControlType]::Document)))) Text).DocumentRange; "the page after Add: $($text.GetText(-1) -replace "`n", ' / ')"
@@ -154,8 +154,8 @@ if (part Others) {
     hands click $at.keep wait 1500; shot download; "downloads: $(Get-ChildItem ~\Downloads | ForEach-Object { "$($_.Name) $($_.Length)" })"; Get-Content ~\Downloads\second.txt -Stream Zone.Identifier
     hands click $at.mail wait 1000; shot mailto; hands key escape
     hands key f12 wait 2000; shot 'developer-tools'; hands key f12 wait 800; title 'without them again'
-    $was = [Hands]::Title(); Start-Process .\hemo.exe 'http://127.0.0.1:8765/second.html' -NoNewWindow; hands wait 1500; "a link from another program: $([Hands]::Title())"; hands key ctrl+w wait 500
-    Start-Process notepad; hands wait 2000; shot notepad; Start-Process .\hemo.exe 'http://127.0.0.1:8765/second.html' -NoNewWindow; hands wait 1500; shot 'before-notepad'; Get-Process notepad | Stop-Process; hands key ctrl+w wait 500
+    $was = [Hands]::Title(); Start-Process .\odin.exe 'http://127.0.0.1:8765/second.html' -NoNewWindow; hands wait 1500; "a link from another program: $([Hands]::Title())"; hands key ctrl+w wait 500
+    Start-Process notepad; hands wait 2000; shot notepad; Start-Process .\odin.exe 'http://127.0.0.1:8765/second.html' -NoNewWindow; hands wait 1500; shot 'before-notepad'; Get-Process notepad | Stop-Process; hands key ctrl+w wait 500
 }
 if (part Print) {
     # A printer that writes into a file.
@@ -201,13 +201,13 @@ if ([Environment]::OSVersion.Version.Build -lt 26100 -and (part Japanese)) {
     hands click 300 58 wait 500 type tokyo wait 1000; shot 'draft-in-the-bar'; hands key enter wait 500 key escape key escape wait 300
 }
 if (part End) {
-    Get-CimInstance Win32_Process -Filter "Name='hemo.exe'" | Format-Table ProcessId, ParentProcessId, @{n='private MB';e={[int]($_.PrivatePageCount/1MB)}}, @{n='working MB';e={[int]($_.WorkingSetSize/1MB)}}, @{n='ms';e={($_.KernelModeTime + $_.UserModeTime)/1e4}}, CommandLine | Out-String -Width 200
+    Get-CimInstance Win32_Process -Filter "Name='odin.exe'" | Format-Table ProcessId, ParentProcessId, @{n='private MB';e={[int]($_.PrivatePageCount/1MB)}}, @{n='working MB';e={[int]($_.WorkingSetSize/1MB)}}, @{n='ms';e={($_.KernelModeTime + $_.UserModeTime)/1e4}}, CommandLine | Out-String -Width 200
     "It has $([Hands]::Things())"
     $r = [Hands]::Place(); hands click ($r.Width - 23) 18
-    if ($hemo.WaitForExit(5000)) { "ended by its button with status $($hemo.ExitCode)" } else { 'still there after its button'; shot 'still-there' }
-    Start-Sleep 1; "so many are left: $((Get-Process hemo -ErrorAction SilentlyContinue | Measure-Object).Count)"
+    if ($odin.WaitForExit(5000)) { "ended by its button with status $($odin.ExitCode)" } else { 'still there after its button'; shot 'still-there' }
+    Start-Sleep 1; "so many are left: $((Get-Process odin -ErrorAction SilentlyContinue | Measure-Object).Count)"
 }
-Get-Content out\hemo.txt, out\hemo-errors.txt
-Get-Process hemo -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Content out\odin.txt, out\odin-errors.txt
+Get-Process odin -ErrorAction SilentlyContinue | Stop-Process -Force
 Stop-Process $server
 exit 0

@@ -1,7 +1,7 @@
 /// Brings along what somebody has at the side in Arc: its spaces, favourites, pinned tabs and folders, from its file `StorableSidebar.json`. A list whose order
 /// counts has a name before each thing there, and things say by such names what is in them. So a folder can be in itself, if a file is broken or means harm: each
 /// thing is taken once. The tabs of today and the sign-ins stay where they are.
-namespace hemo
+namespace odin
 
 /// More than that nobody has at the side.
 priv const MOST_MOVED: u64 = 5000

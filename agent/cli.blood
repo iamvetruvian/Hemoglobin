@@ -1,11 +1,11 @@
-/// The command line for agents and people: `hemo open localhost:3000 then click "text=Sign in"`.
-namespace hemo
+/// The command line for agents and people: `odin open localhost:3000 then click "text=Sign in"`.
+namespace odin
 
 /// How the browser is meant to run the steps.
 struct Way {
     /// Nothing unless somebody named one.
     session: str
-    /// What the client of `hemo mcp` calls itself.
+    /// What the client of `odin mcp` calls itself.
     title: str = ""
     /// In this process, leaving nothing running.
     once: bool = false
@@ -30,7 +30,7 @@ struct Way {
 const DEFAULT_VIEW: page.View = page.View { width: 1280.0, height: 800.0, scale: 1.0, dark: false, reduced_motion: false, touch: false }
 
 /// Where the plugins of the user are, as people write it.
-const PLUGINS: str = if std.os.windows() { "%LOCALAPPDATA%\\Hemoglobin\\plugins" } else { "~/.config/hemo/plugins" }
+const PLUGINS: str = if std.os.windows() { "%LOCALAPPDATA%\\Odin\\plugins" } else { "~/.config/odin/plugins" }
 
 /// What one step gave.
 @derive(bind.Pack)
@@ -42,19 +42,19 @@ struct Told {
 
 fn help() -> str {
     let out = """
-        hemo, a web browser
+        odin, a web browser
 
-          hemo [ADDRESS]...                  opens a window, or tabs in the one that is there
-          hemo --new-window [ADDRESS]...     opens another one in any case
-          hemo --private [ADDRESS]...        opens one that keeps nothing
-          hemo COMMAND [then COMMAND]...     uses a page without a window, for agents and scripts
-          hemo mcp                           the same as MCP tools on stdin and stdout
-          hemo driver [PORT]                 WebDriver for test suites, on this computer's port 4444
+          odin [ADDRESS]...                  opens a window, or tabs in the one that is there
+          odin --new-window [ADDRESS]...     opens another one in any case
+          odin --private [ADDRESS]...        opens one that keeps nothing
+          odin COMMAND [then COMMAND]...     uses a page without a window, for agents and scripts
+          odin mcp                           the same as MCP tools on stdin and stdout
+          odin driver [PORT]                 WebDriver for test suites, on this computer's port 4444
 
         The first command starts a browser in the background. It ends after 30 minutes without a command,
-        or with "hemo quit".
+        or with "odin quit".
 
-          --session NAME   another browser of its own (or $$HEMO_SESSION). With a window, commands work in it
+          --session NAME   another browser of its own (or $$ODIN_SESSION). With a window, commands work in it
           --window         commands go to the tab in front of you in your window, once you allow it there
           --behind         they go to tabs of their own behind your window, one set for each --session. "open URL
                            --as-user" asks you for one with your sign-in at that website
@@ -82,7 +82,7 @@ fn help() -> str {
     out
 }
 
-/// `hemo help`, or `hemo help click fill`, and whether there are such commands.
+/// `odin help`, or `odin help click fill`, and whether there are such commands.
 fn help_about(names: [str]) -> (str, bool) {
     if names.is_empty() { return (help(), true) }
     let lines = [(if spec_of(x) is .Some(k) { "${usage(k)}\n  ${COMMANDS[k].help}\n" } else { "${unknown(x)}\n" }) for x in names]
@@ -100,7 +100,7 @@ priv fn help_line(left: str, right: str) -> str { "  $left${" ".repeat(46u64.sat
 
 /// Runs `args`. The answer is the exit status.
 fn command_line(args: [str]) -> u8 needs { ui.Desk, std.sys.Unix, std.sys.Stdio, std.sys.FsSys, std.tasks.Tasks } {
-    let way = Way { session: std.sys.Env.var("HEMO_SESSION") ?? "", view: DEFAULT_VIEW }
+    let way = Way { session: std.sys.Env.var("ODIN_SESSION") ?? "", view: DEFAULT_VIEW }
     // Puppeteer and Playwright start browsers like this.
     if args.find_index({ a => a.starts_with("--remote-debugging-port") }) is .Some(k) {
         let text = if args[k].contains("=") { args[k].split("=")[1].clone() } else if k + 1 < args.len() { args[k + 1].clone() } else { "" }
@@ -149,7 +149,7 @@ fn command_line(args: [str]) -> u8 needs { ui.Desk, std.sys.Unix, std.sys.Stdio,
                     }
                     continue
                 }
-                _ => if a.starts_with("--") { return complain("There is no option $a. \"hemo help\" lists them.") }
+                _ => if a.starts_with("--") { return complain("There is no option $a. \"odin help\" lists them.") }
             }
         }
         words.push(a)
@@ -164,7 +164,7 @@ fn command_line(args: [str]) -> u8 needs { ui.Desk, std.sys.Unix, std.sys.Stdio,
         // Other drivers want `--port=4444`.
         let said = std.text.join(words[1..].to_vec(), " ").replace("--port", "").replace("=", "").trim()
         let port = if said == "" { driver.PORT.to_u64() } else { std.num.parse_u64(said) ?? 0 }
-        return if port == 0 || port > 65535 { complain("A port is a number, such as in \"hemo driver 4444\"") } else { driver.serve(own_program(), port.to_u16(), .None) }
+        return if port == 0 || port > 65535 { complain("A port is a number, such as in \"odin driver 4444\"") } else { driver.serve(own_program(), port.to_u16(), .None) }
     }
     if words.is_empty() || spec_of(words[0]).is_none() && read_address(words[0]).is_some() { return show_window(mut way, words) }
     if way.new_window { return complain("--new-window is for addresses. \"new\" opens a tab in a session") }
@@ -285,17 +285,17 @@ priv fn show_window(mut way: Way, words: [str]) -> u8 needs { ui.Desk, std.sys.U
 /// For so long a start looks for the browser that has its profile.
 priv const PATIENCE: u64 = 10_000_000_000
 
-const BUSY: str = "Hemoglobin is busy, try again in a moment"
+const BUSY: str = "Odin is busy, try again in a moment"
 const SAYS_BUSY: str = "--busy"
 
 /// Nobody hears us, and we can't be the browser of this profile either. On Windows there is often no terminal to say that in, and a window says so.
 priv fn is_busy(profile: str) -> u8 needs { std.sys.ProcSys, std.sys.Env, Sockets, std.os.Libc, std.sys.Stdio, Win32 } {
-    if std.os.target() is .Windows && !has_terminal() { let _ = start_alone(own_program(), ["hemo", SAYS_BUSY]) }
+    if std.os.target() is .Windows && !has_terminal() { let _ = start_alone(own_program(), ["odin", SAYS_BUSY]) }
     complain("$BUSY (another one has the profile \"$profile\")")
 }
 
 priv fn complain(why: str) -> u8 needs { std.sys.Stdio } {
-    std.sys.Stdio.eprintln("hemo: $why")
+    std.sys.Stdio.eprintln("odin: $why")
     2
 }
 
@@ -376,11 +376,11 @@ fn Way.options(w: Way) -> Options needs { std.os.Libc, std.sys.Env } { Options {
 fn own_program() -> str needs { std.os.Libc, std.sys.Env } {
     if std.os.linux() { return "/proc/self/exe" }
     let name = std.text.from_utf8_lossy((std.os.argv0_bytes() ?? std.bytes.Bytes.new()).view_of())
-    if name.ends_with("/running/${std.os.current_pid()}/hemo") { name } else { std.os.self_path() ?? "hemo" }
+    if name.ends_with("/running/${std.os.current_pid()}/odin") { name } else { std.os.self_path() ?? "odin" }
 }
 
 /// This program, to be started beside us, in its own right. On macOS that is the newer one after an update.
-fn first_program() -> str needs { std.os.Libc, std.sys.Env } { if std.os.macos() { std.os.self_path() ?? "hemo" } else { own_program() } }
+fn first_program() -> str needs { std.os.Libc, std.sys.Env } { if std.os.macos() { std.os.self_path() ?? "odin" } else { own_program() } }
 
 /// A browser that stays starts once more on macOS, in the same process: with less memory that it only keeps, and with a copy for its pages.
 fn settle() needs { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.ProcSys } {
@@ -402,7 +402,7 @@ fn kept_program(file: str, folder: str) -> str needs { std.os.Libc, std.sys.Fs, 
         if process == own || process == 0 || process > std.i32.MAX.to_u64() || std.sys.ProcSys.kill(process.to_i32(), 0) != 0 { std.sys.Fs.remove_tree("$folder/${e.name}") ?? () }
     }
     make_private("$folder/$own")
-    let kept = "$folder/$own/hemo"
+    let kept = "$folder/$own/odin"
     let made = try std.sys.Fs.copy_file(file, kept)
     if made.is_ok() { kept } else { file.clone() }
 }
@@ -422,14 +422,14 @@ fn page_program(copy: str) -> str needs { std.os.Libc, std.sys.Env, std.sys.Fs }
 test "a browser that stays keeps its file when an update puts another one there" {
     if std.os.target() is .Windows { return }
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, std.sys.FsSys } {
-        let root = "/tmp/hemo-kept-test-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let root = "/tmp/odin-kept-test-${hex(std.sys.Random.bytes(6) ?? [])}"
         std.sys.Fs.make_dir_all("$root/running/999999999")?
-        std.sys.Fs.write_atomic("$root/hemo", std.bytes.of_str("old"))?
-        let kept = kept_program("$root/hemo", "$root/running")
-        std.sys.Fs.write_atomic("$root/hemo", std.bytes.of_str("new"))?
+        std.sys.Fs.write_atomic("$root/odin", std.bytes.of_str("old"))?
+        let kept = kept_program("$root/odin", "$root/running")
+        std.sys.Fs.write_atomic("$root/odin", std.bytes.of_str("new"))?
         assert std.sys.Fs.read_text(kept)? == "old" && (std.sys.Fs.list("$root/running")?).len() == 1 && page_program(kept) == kept
         // A later process with the same number.
-        assert std.sys.Fs.read_text(kept_program("$root/hemo", "$root/running"))? == "new"
+        assert std.sys.Fs.read_text(kept_program("$root/odin", "$root/running"))? == "new"
         if std.os.macos() { assert page_program(kept_program(first_program(), "$root/running")) == first_program() }
         std.sys.Fs.remove_tree(root)?
     }

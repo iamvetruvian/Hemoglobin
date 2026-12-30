@@ -1,6 +1,6 @@
 /// Pages that see a screen or a window of the user: `getDisplayMedia`. The desktop asks which one, every time, and nobody else does. A process for each brings
 /// the pictures: `window/sharing.blood`. The sign for it is the one of cameras: `capturing.blood`.
-namespace hemo
+namespace odin
 
 const SCREEN: str = "screen"
 
@@ -31,7 +31,7 @@ fn Browser.ask_screen(mut b: Browser, number: u32, c: page.Capture) needs { Mach
 pub fn Browser.share_screen(mut b: Browser, number: u32, c: page.Capture, parent: str) needs { Machine } {
     // One picker of macOS is there for all of them, and macOS 15 tells the first one what the user picks.
     if std.os.target() is .MacOs { for k in 0..b.captures.shares.len() { if b.captures.shares[k].is_on { b.captures.shares[k].want(false) } } }
-    let env: Vec<str> = ["HEMO_PARENT=$parent", "HEMO_PACE=${c.pace.clamp(1.0, 60.0).round().to_u32()}"]
+    let env: Vec<str> = ["ODIN_PARENT=$parent", "ODIN_PACE=${c.pace.clamp(1.0, 60.0).round().to_u32()}"]
     for (name, x) in std.sys.Env.vars() { if std.os.windows() || (name is "DBUS_SESSION_BUS_ADDRESS" | "XDG_RUNTIME_DIR") { env.push("$name=$x") } }
     match try Process.start(first_program(), "--share", env) {
         .Ok(process) => b.captures.shares.push(ScreenShare { page: number, ask: c.id, id: c.eye, pace: c.pace, process: move process })

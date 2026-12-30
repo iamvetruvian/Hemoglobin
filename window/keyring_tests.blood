@@ -1,4 +1,4 @@
-namespace hemo.window
+namespace odin.window
 
 /// What the keyring says to our last call, or a signal of its question.
 priv fn letter(k: Keyring, kind: u8, v: Values) -> Letter { Letter { kind, answers: if kind == SIGNAL { 0 } else { k.call }, name: if kind == SIGNAL { "Completed" } else { "" }, path: if kind == SIGNAL { k.prompt.clone() } else { "" }, body: v.bytes.view_of().to_vec() } }

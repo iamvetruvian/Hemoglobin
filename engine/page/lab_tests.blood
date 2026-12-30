@@ -6134,7 +6134,7 @@ test "menus, files and the interface's channel" {
     l.p.hear(.Mouse(mouse), l.now)
     l.p.hear(.Mouse(Mouse { kind: .Up, buttons: 0, ..mouse }), l.now)
     l.run(100.0)
-    assert l.said.contains("menu https://a.example/x ") && l.eval("typeof hemo") == "\"undefined\""
+    assert l.said.contains("menu https://a.example/x ") && l.eval("typeof odin") == "\"undefined\""
     assert l.click("#f").contains("<input id=\"f\" type=\"file\"> asks for files: \"upload\" gives it some.")
     assert l.said.contains("pick .png")
     l.p.hear(.Picked([]), l.now)
@@ -6227,7 +6227,7 @@ test "a page gets the mouse for itself" {
 }
 
 test "the interface talks to the browser" {
-    let l = lab_of([("about:ui", "<script>hemo.on('state', s => console.log('tabs', s.tabs)); hemo.on('request', async r => r.url.length); hemo.run('open', { url: 'x' }).then(r => console.log('ok', r), e => console.log(e.message)); hemo.run('no').catch(e => console.log(e.message))</script>")], Opening { trusted: true, ..Opening.blank() })
+    let l = lab_of([("about:ui", "<script>odin.on('state', s => console.log('tabs', s.tabs)); odin.on('request', async r => r.url.length); odin.run('open', { url: 'x' }).then(r => console.log('ok', r), e => console.log(e.message)); odin.run('no').catch(e => console.log(e.message))</script>")], Opening { trusted: true, ..Opening.blank() })
     l.run(100.0)
     assert l.said.contains("ask 1 {\"name\":\"open\",\"params\":{\"url\":\"x\"}}")
     l.p.hear(.Told { id: 0, text: "{\"name\":\"state\",\"data\":{\"tabs\":3}}" }, l.now)

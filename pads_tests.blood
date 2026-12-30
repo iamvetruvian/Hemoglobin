@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// How far the axes and the buttons are that a page heard of.
 priv fn Browser.pads_told(mut b: Browser, number: u32) -> str {

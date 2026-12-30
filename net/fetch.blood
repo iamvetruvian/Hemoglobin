@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// An answer, and where the rest of it comes from.
 struct Reply {
@@ -369,7 +369,7 @@ priv fn Net.ask(n: Net, mut h: Hand, mut q: Quest, plain: Option<Relation> = .No
     }
     // Cookies that came with that go, too.
     if reach is .Some(r) && n.clear_site(q, a, owner, r.1) { bypass = true }
-    if q.to.scheme == "https" && hemo.is_ours(q.who.user) { n.take_strictness(q.to, a, now, conn.space) }
+    if q.to.scheme == "https" && odin.is_ours(q.who.user) { n.take_strictness(q.to, a, now, conn.space) }
     let space = conn.space
     let begun = try Body.of(a, q.method)
     let body = match begun {

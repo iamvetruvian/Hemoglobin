@@ -1,5 +1,5 @@
 /// Saved passwords as other browsers and password managers write them to a file, which anybody can read: a line with names, and then one for each.
-namespace hemo
+namespace odin
 
 /// What the columns are called: in Chrome, Edge, Firefox, Safari, 1Password, LastPass and KeePassXC, and in Bitwarden.
 priv const URLS: [str; 2] = ["url", "login_uri"]

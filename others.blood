@@ -1,5 +1,5 @@
 /// The bookmarks of other browsers, from where they keep them, or from the file that each of them can write. For one with its tabs at the side see `arcs.blood`.
-namespace hemo
+namespace odin
 
 /// Where they are below the folder of the user, with a folder in there for each profile. Several places can be of the same browser.
 priv fn homes() -> Vec<(str, str)> {
@@ -69,7 +69,7 @@ pub fn is_shut(from: str) -> bool needs { std.sys.Fs, std.sys.Env } { from == "S
 
 /// A list of properties of macOS as JSON, which has no word for dates and bytes: those become texts.
 priv fn properties(path: str) -> Vec<u8> needs { Machine } {
-    let folder = "${std.sys.temp_dir()}/hemo-${hex(std.sys.Random.bytes(8) ?? [])}"
+    let folder = "${std.sys.temp_dir()}/odin-${hex(std.sys.Random.bytes(8) ?? [])}"
     make_private(folder)
     run_script(r#"plutil -convert xml1 -o - "$1" | sed "s/\(<\/*\)dat[ae]>/\1string>/g" | plutil -convert json -o "$2" -"#, [path.clone(), "$folder/all"], "", true)
     let all = std.sys.Fs.read("$folder/all") ?? []

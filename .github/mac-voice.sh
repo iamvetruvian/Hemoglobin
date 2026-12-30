@@ -1,5 +1,5 @@
 #!/bin/bash
-# The window for those who don't see it, tried with the hemo in this folder: first what the accessibility API says of it (mac-things.swift), then VoiceOver
+# The window for those who don't see it, tried with the odin in this folder: first what the accessibility API says of it (mac-things.swift), then VoiceOver
 # itself, whose words show on the screen as well. Pictures of that go to out/.
 . .github/mac-tools.sh
 cat > site/voice.html <<'PAGE'
@@ -18,13 +18,13 @@ const tell = () => { document.title = `Voice [${who.value}] ${box.checked} ${siz
 for (const type of ['input', 'change', 'submit', 'focusin', 'selectionchange']) document.addEventListener(type, () => setTimeout(tell, 30))
 </script>
 PAGE
-costs() { top -l 2 -s 4 -stats pid,ppid,cpu,mem,command | grep hemo | tail -n $(($(pgrep hemo | wc -l))); }
+costs() { top -l 2 -s 4 -stats pid,ppid,cpu,mem,command | grep odin | tail -n $(($(pgrep odin | wc -l))); }
 go() { hands key 37 cmd wait 300 type "$1" key 36 wait 1500; }
 things() { /tmp/things "$@" 2>&1 | cut -c1-400; }
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 swiftc -o /tmp/things .github/mac-things.swift 2>&1 | grep error
-make_app; open out/Hemoglobin.app; sleep 5; go http://127.0.0.1:8765/voice.html
-for i in $(seq 20); do [ "$(events "get name of window 1 of $US")" = 'Voice — Hemoglobin' ] && break; sleep 1; done
+make_app; open out/Odin.app; sleep 5; go http://127.0.0.1:8765/voice.html
+for i in $(seq 20); do [ "$(events "get name of window 1 of $US")" = 'Voice — Odin' ] && break; sleep 1; done
 events "set position of window 1 of $US to {25, 40}"; events "set size of window 1 of $US to {973, 653}"; sleep 1; shot page
 
 echo '--- Before anybody asks, and after'; costs
@@ -73,5 +73,5 @@ hands click $(at 200 484) wait 700; said 126; said 124 2; said '125 cmd'
 echo 'a page that says something'; things press AXButton Send | tail -1; sleep 1.5; echo "  $(vo 'get content of last phrase')"; shot 'voice-live'
 echo 'our own bar'; said '37 cmd'; hands type 'exam' wait 900; echo "  $(vo 'get content of last phrase')"; said 125; hands key 53 key 53 wait 500; said '17 cmd'; said '31 cmd shift'; shot 'voice-bar'; hands key 53 wait 300 key 13 cmd wait 500; echo "  $(vo 'get content of last phrase')"
 costs; vo quit; sleep 2; pgrep -fl VoiceOver || echo 'it is off again'
-hands key 12 cmd wait 2500; echo "so many are left: $(pgrep hemo | wc -l)"
-rm -r out/Hemoglobin.app
+hands key 12 cmd wait 2500; echo "so many are left: $(pgrep odin | wc -l)"
+rm -r out/Odin.app

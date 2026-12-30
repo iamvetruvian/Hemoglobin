@@ -1,7 +1,7 @@
 /// Spaces: each has pinned tabs and tabs of today of its own at the side of the window, a name and a colour, and some keep their sign-ins to themselves. The file
 /// `spaces` of the profile has a line for each: its number, its colour, `apart` if it does that and otherwise `shared`, and its name. The first one is always there,
 /// also without that file.
-namespace hemo
+namespace odin
 
 pub struct Space {
     pub id: u32 = 0

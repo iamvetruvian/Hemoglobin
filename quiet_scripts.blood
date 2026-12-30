@@ -3,7 +3,7 @@
 ///
 /// We wrote them from what pages call and from what Google tells about it, and took nothing from others. Whoever asks people to allow ads still finds
 /// out: they look for ads that show.
-namespace hemo
+namespace odin
 
 /// Places as the lines of the list have them, and what stands in for the scripts there.
 priv const QUIET_SCRIPTS: [(str, str); 3] = [
@@ -31,10 +31,10 @@ fn left_out(r: page.Request) -> Vec<page.In> {
 
 /// Before each of them, for boxes that keep room for ads: these take none as long as they stay empty. They are the places that a page tells Google's script,
 /// and whatever calls itself an advertisement and has nothing in it.
-priv const QUIET_BOXES: str = r##"if (self.document) self[Symbol.for('hemo')] ??= (() => {
+priv const QUIET_BOXES: str = r##"if (self.document) self[Symbol.for('odin')] ??= (() => {
   const USED = 'a, button, canvas, embed, iframe, img, input, object, select, svg, textarea, video', closed = new Set, look = new CSSStyleSheet
   // Not `display: none`: what waits in there until it is in view still comes. Nobody hears "Advertisement" read out for it either.
-  look.replaceSync('[data-hemo-shut] { visibility: hidden !important; position: absolute !important; inset: auto !important; width: 0 !important; min-width: 0 !important; height: 0 !important; min-height: 0 !important; border: 0 !important; padding: 0 !important; overflow: clip !important }')
+  look.replaceSync('[data-odin-shut] { visibility: hidden !important; position: absolute !important; inset: auto !important; width: 0 !important; min-width: 0 !important; height: 0 !important; min-height: 0 !important; border: 0 !important; padding: 0 !important; overflow: clip !important }')
   const unseen = n => /^(#comment|link|noscript|script|style|template)$/i.test(n.nodeName)
   const words = n => unseen(n) ? '' : n.nodeType === 3 ? n.data.trim() : [...n.childNodes].map(words).join('')
   const used = e => e.matches(USED) || !!e.querySelector(USED)
@@ -42,8 +42,8 @@ priv const QUIET_BOXES: str = r##"if (self.document) self[Symbol.for('hemo')] ??
   const full = n => n.nodeType === 1 && used(n) || words(n).length > 30
   // What may stand beside a closed box in one that is closed, too. Another empty box may be waiting for something.
   const idle = n => closed.has(n) || unseen(n) || !full(n) && (n.nodeType === 3 || words(n) !== '')
-  const watch = new MutationObserver(() => { for (const e of closed) if (full(e)) { closed.delete(e); e.removeAttribute('data-hemo-shut') } })
-  const shut = e => { closed.add(e); e.setAttribute('data-hemo-shut', ''); watch.observe(e, { childList: true, subtree: true, characterData: true }) }
+  const watch = new MutationObserver(() => { for (const e of closed) if (full(e)) { closed.delete(e); e.removeAttribute('data-odin-shut') } })
+  const shut = e => { closed.add(e); e.setAttribute('data-odin-shut', ''); watch.observe(e, { childList: true, subtree: true, characterData: true }) }
   // With the boxes around them that have nothing else in them.
   const close = boxes => {
     if (boxes.length && !document.adoptedStyleSheets.includes(look)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, look]
@@ -120,7 +120,7 @@ priv const QUIET_PLACES: str = r##"(() => {
     return o
   }
 
-  const { close, full } = self[Symbol.for('hemo')]
+  const { close, full } = self[Symbol.for('odin')]
 
   // No ad comes into any of these places, so they close. Whoever asked for one hears that it is empty.
   let timer = 0

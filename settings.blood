@@ -1,7 +1,7 @@
 /// The settings are a tab that the window draws, like an empty one. No address leads there, so neither a website nor an agent gets to them.
 /// Whoever has somebody beside them, or shares their screen, may not want a new tab to list their bookmarks and where they often go: then the profile has `off` in
 /// the text file `places`.
-namespace hemo
+namespace odin
 
 /// Shows them in the tab of this window that has them, or in the place of an empty one, or in a new one.
 pub fn Browser.show_settings(mut b: Browser, window: u32) needs { Machine } {

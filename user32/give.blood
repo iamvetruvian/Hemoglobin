@@ -3,7 +3,7 @@
 namespace user32
 
 /// A tab, which only windows of the same browser take: the number of its process.
-const TAB: str = "Hemoglobin Tab"
+const TAB: str = "Odin Tab"
 
 /// What becomes of it: `DROPEFFECT`.
 priv const COPY: u64 = 1
@@ -130,14 +130,14 @@ priv fn tab_source() -> u64 needs { System } {
 
 /// Whether it goes on: until the button is up, or somebody presses Escape.
 @target(os: "windows")
-@c_fn("hemo_user32_holds")
+@c_fn("odin_user32_holds")
 priv fn on_holds(_me: u64, escape: u32, keys: u32) -> u32 {
     let (cancelled, dropped, the_left_one) = (0x4_0101u32, 0x4_0100u32, 1u32)
     if escape != 0 { cancelled } else if keys & the_left_one == 0 { dropped } else { 0 }
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_sign")
+@c_fn("odin_user32_sign")
 priv fn on_sign(_me: u64, _effect: u32) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let arrow: u64 = 32512

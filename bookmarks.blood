@@ -1,6 +1,6 @@
 /// Pages that the user starred. The profile has them in a text file, an address and a title in each line, so that people and other
 /// programs can read and change them. Other lines stay as they are.
-namespace hemo
+namespace odin
 
 priv fn address_in(line: str) -> str { line[..line.find(" ") ?? line.len()].clone() }
 

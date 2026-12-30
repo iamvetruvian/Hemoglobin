@@ -1,6 +1,6 @@
 /// Answers on the disk, for the next time the browser runs. They lie one behind the other in a few files that stay open: with a file for each, Windows
 /// Defender looked into each of them, and took 28 ms for a small script.
-namespace hemo.net
+namespace odin.net
 
 /// A box takes no more answers from this size on. The oldest goes as a whole when there is too much.
 const BOX: u64 = MAX_STORED
@@ -8,7 +8,7 @@ const BOX: u64 = MAX_STORED
 /// power cut the list can know of more than what is there. The last line about an answer counts, and one without a size says that it is gone.
 priv const LINE: u64 = 40
 /// The first line. Nobody can read what another version left.
-priv const VERSION: str = "What Hemoglobin keeps, version 1        "
+priv const VERSION: str = "What Odin keeps, version 1              "
 
 @derive(Copy)
 priv struct Place { origin: u64, box: u32, size: u32, at: u64, sum: u64 }

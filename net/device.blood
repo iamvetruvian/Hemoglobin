@@ -1,6 +1,6 @@
 /// Devices at home, such as routers, printers and disks, have certificates that they made themselves. The user can let one in: at exactly this
 /// address and port, with exactly the certificate that they were shown, until the browser ends.
-namespace hemo.net
+namespace odin.net
 
 /// Which certificates will do.
 enum Trust {

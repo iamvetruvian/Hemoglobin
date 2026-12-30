@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// What the next step is, in words.
 priv fn next(net: Net, host: str, now: u64, whole: bool = false) -> str {
@@ -16,7 +16,7 @@ priv fn learns(net: Net, host: str, asked: u64, four: [str], all: Option<Result<
 }
 
 test "whoever has the addresses for IPv4 goes on when the others take long, and what came is remembered for a minute" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         assert online { net, mut l, site, seen =>
             let (t, ms) = (1000 * SECOND, 1_000_000u64)
             let both = ["2001:db8::7", "192.0.2.7"]
@@ -64,7 +64,7 @@ test "whoever has the addresses for IPv4 goes on when the others take long, and 
 }
 
 test "only so many questions are with the system at once, and those for IPv4 alone don't wait for the others" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         assert online { net, mut l, site, seen =>
             let (first, second) = std.sync.Shared.with_mutex(net.state, { mut s =>
                 for i in 0..60u64 { s.jobs.push_linear(Job { key: 1_000_000_000 + i, tab: 0, id: 0, work: .None, host: "", asks: .Some(i % 3 == 0), lasting: true, size: 0 }) }
@@ -89,7 +89,7 @@ test "only so many questions are with the system at once, and those for IPv4 alo
 }
 
 test "a remembered address is used, but not by a page that may not go there" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         assert online { net, mut l, site, seen =>
             let port = at("$site/").port ?? 0
             let now = std.sys.Clock.now()
@@ -107,7 +107,7 @@ test "a remembered address is used, but not by a page that may not go there" {
 }
 
 test "somebody asks for IPv4 alone, and is no trouble when nobody waits any more" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         for gone in [true, false] {
             let line = aside()?
             let _ = std.os.send(line, std.bytes.of_str("localhost\n").view_of()) ?? 0

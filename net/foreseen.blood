@@ -1,7 +1,7 @@
 /// The large scripts that the pages of a website asked for the last time. A new page gets them as far as the cache has them, so that another thread
 /// translates them before their turn comes. Nothing goes out for that, and no script of the page can tell. Which ones they were is in the cache itself:
 /// so it is there for whom these answers are there, and goes when they go.
-namespace hemo.net
+namespace odin.net
 
 @derive(bind.Pack)
 struct Foreseen {

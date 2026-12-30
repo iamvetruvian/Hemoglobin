@@ -1,9 +1,9 @@
-# The Blood `0.0.25` & Hemoglobin Bible
+# The Blood `0.0.25` & Odin Bible
 
-A complete, offline-grounded reference for writing, reading, debugging, and testing **Blood `0.0.25`** inside **Hemoglobin** (this repository). Everything below is distilled directly from the installed `v0.0.25` toolchain's official docs (`blood guide *`, `~/.blood/0.0.25/share/skill/SKILL.md`, `~/.blood/0.0.25/share/skill/references/language.md`, `~/.blood/0.0.25/share/skill/references/errors.md`, `~/.blood/0.0.25/share/skill/references/traps.md`, `~/.blood/0.0.25/share/skill/std.sig`), [AGENTS.md](AGENTS.md), and verified Hemoglobin source.
+A complete, offline-grounded reference for writing, reading, debugging, and testing **Blood `0.0.25`** inside **Odin** (this repository). Everything below is distilled directly from the installed `v0.0.25` toolchain's official docs (`blood guide *`, `~/.blood/0.0.25/share/skill/SKILL.md`, `~/.blood/0.0.25/share/skill/references/language.md`, `~/.blood/0.0.25/share/skill/references/errors.md`, `~/.blood/0.0.25/share/skill/references/traps.md`, `~/.blood/0.0.25/share/skill/std.sig`), [AGENTS.md](AGENTS.md), and verified Odin source.
 
 > [!WARNING]
-> **Pre-alpha language:** Blood makes no backward-compatibility guarantees before 1.0. Upstream `dev` docs on GitHub can drift ahead of Hemoglobin's pinned **`0.0.25`** ([workspace.blood](workspace.blood)). Always treat the installed `~/.blood/0.0.25/` toolchain and its built-in `blood guide` / `blood show` / `blood map` output as the primary source of truth.
+> **Pre-alpha language:** Blood makes no backward-compatibility guarantees before 1.0. Upstream `dev` docs on GitHub can drift ahead of Odin's pinned **`0.0.25`** ([workspace.blood](workspace.blood)). Always treat the installed `~/.blood/0.0.25/` toolchain and its built-in `blood guide` / `blood show` / `blood map` output as the primary source of truth.
 >
 > **Unaudited crypto/TLS:** `std.crypto`, BLAKE3 in `std.hash`, `pkg/bls`, `pkg/jwt`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`, `pkg/tls`, `pkg/tls/io`, and `pkg/http/tls` are pre-alpha and unaudited.
 
@@ -158,7 +158,7 @@ pub fn Row.bump(mut r: Row) { r.n += 1 }
 - **Structural traits (never manually `impl`'d; never `@derive(Clone)`):** `std.Clone` (`.clone()` is built in), `std.Copy` (only via `@derive(Copy)`), `std.Discard`, `std.Storable`, `std.Portable`, `std.Shareable`.
 - **Not supported:** `dyn` trait objects, associated types, generic trait methods, blanket impls (`impl<T> Trait for T`), orphan impls. Use enums, monomorphized `<T: Trait>`, or `service`/`layer`.
 - **Built-in derives:** `@derive(Copy, Eq, Ord, Hash, Show, Default, std.SoA, std.Draw, std.Json, bind.Pack, cli.Command, abi.C, abi.Metal)`. Note: **`@derive(Hash)` caps at 255 fields**.
-- **Custom `@deriver`s:** Compile-time BIR-VM macros using `std.meta` + `quote { ... }` (used in Hemoglobin for `css.Held`, `css.Mix`, and `js.derive_builtins`).
+- **Custom `@deriver`s:** Compile-time BIR-VM macros using `std.meta` + `quote { ... }` (used in Odin for `css.Held`, `css.Mix`, and `js.derive_builtins`).
 
 ---
 
@@ -223,7 +223,7 @@ pub bundle Quiet = { std.sys.Clock.Fixed, Greeter.Plain }
 ### 4.2 Packages, `caps` & `Grant`
 - Vocabulary: `.Fs .Net .Process .Env .Stdio .Tty .Clock .Random .Db .Scheduler` (or `[]` for none; omitted allows all).
 - Downloaded deps default to **zero caps and zero FFI**. Direct deps require `Dep { caps: [...], allow_ffi: true }`; transitive deps require root `Grant { via: ["direct", "transitive"], caps: [...] }` in `workspace.blood`.
-- **Subtle rule:** `caps: []` bounds what a package may `provide` and what its `main` may `need` — it does **not** forbid a library fn from declaring `needs { std.sys.Env }` if a caller passes it! Hemoglobin achieves true purity in `engine/` by having **both** `caps: []` **and** zero `needs { ... }`.
+- **Subtle rule:** `caps: []` bounds what a package may `provide` and what its `main` may `need` — it does **not** forbid a library fn from declaring `needs { std.sys.Env }` if a caller passes it! Odin achieves true purity in `engine/` by having **both** `caps: []` **and** zero `needs { ... }`.
 
 ### 4.3 Error Handling (`fails`, `?`, `??`, `try`/`catch`, `defer`)
 - `fails { E1, E2 }`: types must be structs/enums satisfying `Discard` (never `str`).
@@ -329,27 +329,27 @@ test "rt" (seed: u64, mut t: std.Tape) {    // VM-only fuzz + shrink + bt1_ repl
 
 ---
 
-## 8. Hemoglobin-Specific Blood Rules & Patterns
+## 8. Odin-Specific Blood Rules & Patterns
 
 From [AGENTS.md](AGENTS.md) and codebase conventions:
 
 1. **Zero-capability engine boundary:** [engine/package.blood](engine/package.blood) keeps `caps: []` and zero `needs { ... }`. Anything from outside (`fs`, `net`, `clock`, `random`, `clipboard`, `audio`, `camera`) goes through `page.In` / `page.Out` in [protocol.blood](engine/page/protocol.blood).
 2. **Untrusted `page.Out` & no-trap invariants:** Browser process validates every `page.Out` as attacker-written (origins, CORS, cookies, permissions). Inside `engine/`, malformed HTML/CSS/JS/fonts/images/PDFs are normal — bound recursion/sizes and use checked access (`get_view`, `get`, `?`) rather than traps.
 3. **Backward-compatible disk formats:** Persisted `bind.Pack` structs are nameless. Never add/reorder a field in an existing on-disk struct — introduce a new format number, read the old form as well, and add the old bytes to [kept_tests.blood](kept_tests.blood).
-4. **Mutable state inside enums → indexed pools:** Enum payloads cannot be mutated in place. Hemoglobin uses `Copy` ID enums pointing into `Vec` / `js.Pool<T>` arenas (e.g., `js.Kind` in [object.blood](engine/js/object.blood), `dom.NodeId`, `dom.Control`).
-5. **Dispatch without function pointers:** Because stored `fn(...)` pointers cannot capture or declare `fails`, Hemoglobin uses `Copy` enums + `match` (`web.Fn`, `js.Native`).
+4. **Mutable state inside enums → indexed pools:** Enum payloads cannot be mutated in place. Odin uses `Copy` ID enums pointing into `Vec` / `js.Pool<T>` arenas (e.g., `js.Kind` in [object.blood](engine/js/object.blood), `dom.NodeId`, `dom.Control`).
+5. **Dispatch without function pointers:** Because stored `fn(...)` pointers cannot capture or declare `fails`, Odin uses `Copy` enums + `match` (`web.Fn`, `js.Native`).
 6. **`second_class_closure` 4,096-type checker workaround:** Functions that hold a whole `page.Page` local (e.g. `for a in mut pages`) **and** a closure can hit Blood's 4,096-type check limit — iterate by integer index there instead.
 7. **`@derive(Hash)` 255-field limit:** `css.Style` ([style.blood](engine/css/style.blood)) stays under 255 fields by grouping related fields into sub-structs (`css.Caret`, `css.Scheme`, `css.Edges`) and interned side tables on `Css`.
-8. **Custom BIR-VM `@deriver`s in Hemoglobin:**
+8. **Custom BIR-VM `@deriver`s in Odin:**
    - `css.derive_held` ([apply.blood](engine/css/apply.blood#L790))
    - `css.derive_mix` ([mix.blood](engine/css/mix.blood#L7))
    - `js.derive_builtins` ([builtins.blood](engine/js/builtins.blood#L8))
 9. **C pointer lifetimes & OS gating:** Keep values passed to C alive past the C call (e.g., `at_words` in [win32.blood](win32.blood), `defer keep(v)`). Gate OS-only calls with `if std.os.target() is .MacOs { .. }` (literal pattern).
-10. **Standard Hemoglobin commands:**
+10. **Standard Odin commands:**
     - Inner loop: `blood test engine/css`
     - Finish gate: `blood check && blood lint && blood test` (note CI skips `blood lint` and runs `blood test --timeout 90`)
-    - Fast build (also works cleanly with `clang 23.1.7`): `blood build hemo.main -o ./hemo`
-    - Release build: `blood build hemo.main --lto thin -o ./hemo` (on Linux needs `ld.lld`; `tools/pack.py` also adds PGO + linker flags)
+    - Fast build (also works cleanly with `clang 23.1.7`): `blood build odin.main -o ./odin`
+    - Release build: `blood build odin.main --lto thin -o ./odin` (on Linux needs `ld.lld`; `tools/pack.py` also adds PGO + linker flags)
 
 ---
 
@@ -374,7 +374,7 @@ From [AGENTS.md](AGENTS.md) and codebase conventions:
 | **Ownership** | `live_view` / `view_escapes` / `region_escape_*` | Clone/bind before mutating, declare `from { p }`, or return owned value out of `Arena` |
 | **Ownership** | `aliased_call_arguments` / `aliased_loop_source` / `call_aliases` | Compute conflicting arg into a local first; don't mutate looped `Vec` inside `for x in mut xs` / `defer` |
 | **Ownership** | `linear_copy` / `linear_not_consumed` / `mut_place_empty` | Move linear values exactly once; refill moved `mut` fields on every exit |
-| **Closures** | `second_class_closure` / `unsupported:closure` | Capturing `T -> R` cannot be stored/returned; non-capturing `fn(T) -> R` can; also watch Hemoglobin's 4,096-type limit |
+| **Closures** | `second_class_closure` / `unsupported:closure` | Capturing `T -> R` cannot be stored/returned; non-capturing `fn(T) -> R` can; also watch Odin's 4,096-type limit |
 | **Loops/Match** | `loop_arity_mismatch` / `loop_fallthrough` / `infinite_loop_without_type` | Match `continue(...)` state arity; every branch must `continue`/`break`; add `break`/`return` |
 | **Loops/Match** | `non_exhaustive_match` / `invalid_pattern_guard` | Cover all arms; keep guards pure read-only |
 | **Effects** | `service_wiring` / `missing_provider` / `ambiguous_provider` / `provider_cycle` | Add to `needs`, provide at root, resolve duplicate/cycle |
@@ -408,7 +408,7 @@ blood show --expanded css.Style       # view @derive-generated output
 ```
 
 ### Tier 3 — Installed Toolchain Reference Files (`~/.blood/0.0.25/share/`)
-All pinned to the exact compiler version Hemoglobin runs:
+All pinned to the exact compiler version Odin runs:
 - `~/.blood/0.0.25/share/skill/SKILL.md` — condensed cheat sheet + `std` card
 - `~/.blood/0.0.25/share/skill/references/language.md` — full `0.0.25` language specification (511 lines)
 - `~/.blood/0.0.25/share/skill/references/errors.md` — **every** checker error code in `compiler/ir/codes.blood` (116 lines)
@@ -424,7 +424,7 @@ All pinned to the exact compiler version Hemoglobin runs:
 - **Idioms & autofixes:** `blood lint --fix --dry-run` shows safe automated cleanups; `blood rewrite --list` lists migration syntax passes.
 - **Full CLI flags:** `blood --help-all` and `blood <verb> -h`.
 
-### Tier 5 — Hemoglobin Itself (434k lines of real-world Blood)
+### Tier 5 — Odin Itself (434k lines of real-world Blood)
 When wondering how to implement a complex pattern in Blood (arena pools, FFI, SIMD, `@deriver`s, `bind.Pack`, `std.tasks` workers, `MemFs` tests), grep the repo:
 - Ownership/FFI/platform patterns: [sandbox.blood](sandbox.blood), [seatbelt.blood](seatbelt.blood), [win32.blood](win32.blood), [appcontainer.blood](appcontainer.blood)
 - Custom `@deriver`s: [apply.blood](engine/css/apply.blood#L790), [mix.blood](engine/css/mix.blood#L7), [builtins.blood](engine/js/builtins.blood#L8)
@@ -433,7 +433,7 @@ When wondering how to implement a complex pattern in Blood (arena pools, FFI, SI
 - `MemFs`/`Env.Test` mock testing: `agent/behind_tests.blood`
 
 ### Tier 6 — Upstream Sources & Dependency Cache (Online / Source-Level)
-- **Exact pinned version docs (`v0.0.25`):** `https://github.com/anomalyco/blood/tree/v0.0.25/docs` (and `std/` / `compiler/` at the same tag) — matches Hemoglobin's `workspace.blood`.
+- **Exact pinned version docs (`v0.0.25`):** `https://github.com/anomalyco/blood/tree/v0.0.25/docs` (and `std/` / `compiler/` at the same tag) — matches Odin's `workspace.blood`.
 - **Latest `dev` docs (may include features newer than `0.0.25`!):** `https://github.com/anomalyco/blood/tree/dev/docs` (`compiler-workflow.md`, `invariants.md`, `blood-defaults.md`, `targets.md`).
 - **Official site:** `https://blood-lang.org`
 - **Fetched dependency sources on disk:** `~/.cache/blood/v1/pkgs/` (read-only verified checkouts for `brotli`, `html`, `http`, `image`, `schedule`, `tls`, `tls.io`).

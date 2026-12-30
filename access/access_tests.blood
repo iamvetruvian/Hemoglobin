@@ -1,4 +1,4 @@
-namespace hemo.access
+namespace odin.access
 
 /// An item with a text and others in it.
 priv fn item(id: u64, role: str, text: str, move inside: Vec<u64>) -> page.Item { page.Item { id, role: role.clone(), text: text.clone(), inside, states: page.SHOWS | page.ENABLED } }
@@ -37,22 +37,22 @@ test "assistive programs: a tree knows what is where" {
 
 @target(os: "linux")
 test "the paragraph Orca was reading has no children after a reload" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        let a = Access.new(hemo.window.Bus.new(-1))
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        let a = Access.new(odin.window.Bus.new(-1))
         a.is_known = true
-        a.bus = hemo.window.Bus.new(1000)
+        a.bus = odin.window.Bus.new(1000)
         a.bus.is_open = true
         a.trees.push(some_page())
-        let v = hemo.window.Values.new()
+        let v = odin.window.Values.new()
         v.text("org.a11y.atspi.Accessible")
         v.text("ChildCount")
-        let count = hemo.window.Letter { kind: hemo.window.CALLED, answers: 0, serial: 1, path: Thing.Item(7, 3).path(), interface: "org.freedesktop.DBus.Properties", name: "Get", body: v.bytes.into_vec() }
-        hemo.with_lab(true) { mut b =>
+        let count = odin.window.Letter { kind: odin.window.CALLED, answers: 0, serial: 1, path: Thing.Item(7, 3).path(), interface: "org.freedesktop.DBus.Properties", name: "Get", body: v.bytes.into_vec() }
+        odin.with_lab(true) { mut b =>
             a.calls.push_back(count.clone())
             a.work(mut b, Sight { shown: 7 })
-            a.calls.push_back(hemo.window.Letter { serial: 2, ..count.clone() })
-            a.calls.push_back(hemo.window.Letter { serial: 3, name: "GetIndexInParent", interface: "org.a11y.atspi.Accessible", body: [], ..count.clone() })
-            a.calls.push_back(hemo.window.Letter { serial: 4, path: "/org/a11y/atspi/accessible/unknown", ..count.clone() })
+            a.calls.push_back(odin.window.Letter { serial: 2, ..count.clone() })
+            a.calls.push_back(odin.window.Letter { serial: 3, name: "GetIndexInParent", interface: "org.a11y.atspi.Accessible", body: [], ..count.clone() })
+            a.calls.push_back(odin.window.Letter { serial: 4, path: "/org/a11y/atspi/accessible/unknown", ..count.clone() })
             a.work(mut b, Sight {})
         }
         a.bus.inbox.push_bytes(a.bus.outbox)
@@ -68,7 +68,7 @@ test "the paragraph Orca was reading has no children after a reload" {
 }
 
 test "Orca can ask for text in a live region even before its first announcement" {
-    let a = Access.new(hemo.window.Bus.new(-1))
+    let a = Access.new(odin.window.Bus.new(-1))
     let t = Tree.new(7, 0)
     let _ = t.take([item(1, "page", "\u{FFFC}", [3]), log("\u{FFFC}", [4]), said_there(4, "")])
     a.trees.push(move t)
@@ -77,9 +77,9 @@ test "Orca can ask for text in a live region even before its first announcement"
 
 test "Orca knows when a question stops being an alert before focus moves into it" {
     provide { std.sys.Host } {
-        let a = Access.new(hemo.window.Bus.new(-1))
+        let a = Access.new(odin.window.Bus.new(-1))
         a.is_known = true
-        a.bus = hemo.window.Bus.new(1000)
+        a.bus = odin.window.Bus.new(1000)
         a.bus.is_open = true
         let t = Tree.new(7, 0)
         let _ = t.take([item(1, "page", "\u{FFFC}", [2]), item(2, "alert", "May it?", [])])
@@ -96,9 +96,9 @@ test "Orca knows when a question stops being an alert before focus moves into it
 
 test "Orca gets the current name when a dialog comes back with a different purpose" {
     provide { std.sys.Host } {
-        let a = Access.new(hemo.window.Bus.new(-1))
+        let a = Access.new(odin.window.Bus.new(-1))
         a.is_known = true
-        a.bus = hemo.window.Bus.new(1000)
+        a.bus = odin.window.Bus.new(1000)
         a.bus.is_open = true
         let t = Tree.new(7, 0)
         let _ = t.take([item(1, "page", "\u{FFFC}", [2]), page.Item { name: "History", ..item(2, "dialog", "", []) }])
@@ -126,9 +126,9 @@ test "Orca gets the current name when a dialog comes back with a different purpo
 
 test "Orca gets the words of new and replaced live content once" {
     provide { std.sys.Host } {
-        let a = Access.new(hemo.window.Bus.new(-1))
+        let a = Access.new(odin.window.Bus.new(-1))
         a.is_known = true
-        a.bus = hemo.window.Bus.new(1000)
+        a.bus = odin.window.Bus.new(1000)
         a.bus.is_open = true
         let t = Tree.new(7, 0)
         t.is_loaded = true

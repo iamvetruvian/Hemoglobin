@@ -1,6 +1,6 @@
 /// The history as `navigation` shows it to pages. Each window sees its own entries, as far as they are of its origin: the page of a tab
 /// those that have no step of a frame, and a frame those that its steps stand for.
-namespace hemo
+namespace odin
 
 /// `page.Entry` without its address.
 struct Mark {

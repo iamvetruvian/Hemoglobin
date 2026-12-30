@@ -1,6 +1,6 @@
 /// The camera, for pages that the user lets see through it: Video4Linux, which each webcam on Linux speaks. Its pictures go to the page as they come
 /// from it, and that unpacks them: `media.webcam_picture`. On a Mac they come from `senses.blood`.
-namespace hemo
+namespace odin
 
 // shortcut: only cameras that make whole pictures by themselves; those built into some new laptops leave that to a program (libcamera), so ask PipeWire for
 // theirs once somebody has one. macOS has the way of `senses.blood`, and Windows that of `windows_camera.blood`

@@ -1,6 +1,6 @@
 /// Where this computer is. The system says that, and only while a page waits for it whose website the user let know. Nothing here writes it down. The pages of agents
 /// have the place that the agent gave them, and never this one: `Browser.place_for`.
-namespace hemo
+namespace odin
 
 /// Who looks for it, and what came of that.
 struct Locating {

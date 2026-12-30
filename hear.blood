@@ -1,5 +1,5 @@
 /// What pages ask the browser for. Every message is checked as if an attacker wrote it.
-namespace hemo
+namespace odin
 
 fn Browser.obey(mut b: Browser, number: u32, move x: Letter) needs { Machine } {
     let i = b.page(number) ?? return

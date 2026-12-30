@@ -1,6 +1,6 @@
 /// One website does with its frames and tabs whatever it likes, in any order, and another one is open beside it and in a frame of it, with a mark in each place where the browser keeps
 /// something for a page. The mark may come nowhere else. By a place in the list of pages that was used once more after that page had gone, it did until 0.6.8.
-namespace hemo
+namespace odin
 
 const THEIRS: str = "Zq7 of the other website"
 

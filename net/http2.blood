@@ -2,7 +2,7 @@
 /// bytes of a trunk. Each request is a stream, which that thread and the one of the request's job both hold.
 ///
 /// Servers aren't all as strict as the RFC. What does no harm is let through, as in other browsers.
-namespace hemo.net
+namespace odin.net
 
 /// A connection that takes more requests.
 struct Trunk {

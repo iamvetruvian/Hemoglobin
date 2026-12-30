@@ -1,5 +1,5 @@
 /// Databases between pages that run scripts, and the browser.
-namespace hemo
+namespace odin
 
 /// A page that works, and what it wrote to the console.
 struct Actor {

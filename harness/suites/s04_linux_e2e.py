@@ -1,11 +1,11 @@
-"""Suite s04: Real-binary Linux end-to-end verification against compiled `./hemo`.
+"""Suite s04: Real-binary Linux end-to-end verification against compiled `./odin`.
 
 Covers:
   1. CLI sanity (`--version`, `help`, HTML/CSS/JS click diff, `audit`, `styles`, `eval`, PNG `screenshot`, PDF `pdf`)
   2. Multi-process orphan reaping (`SIGKILL` browser parent -> `PR_SET_PDEATHSIG` kills hung `--page`)
   3. Live local HTTPS TLS 1.3 (untrusted MUST fail, trusted CA MUST pass) + TLS 1.2-only server handshake
-  4. Real `hemo mcp` stdio JSON-RPC 2.0 (4 tools, open/click/eval, clean teardown)
-  5. Real `hemo driver` HTTP WebDriver Classic (403 on evil Origin/Host, full session + click + screenshot)
+  4. Real `odin mcp` stdio JSON-RPC 2.0 (4 tools, open/click/eval, clean teardown)
+  5. Real `odin driver` HTTP WebDriver Classic (403 on evil Origin/Host, full session + click + screenshot)
      and WebDriver BiDi RFC 6455 masked WebSocket (`/session`: status, new, getTree, navigate, evaluate, screenshot, end)
   6. Linux X11 GUI smoke test under `Xvfb` (when installed)
 """
@@ -36,7 +36,7 @@ TEST_HTML = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hemo E2E App</title>
+<title>Odin E2E App</title>
 <style>
   body { font-family: sans-serif; padding: 24px; background: #141416; color: #f4f4f5; }
   button { padding: 8px 16px; background: #dc1f3a; color: #fff; border: none; border-radius: 6px; }
@@ -44,7 +44,7 @@ TEST_HTML = """<!doctype html>
 </head>
 <body>
   <main>
-    <h1>Hemoglobin E2E</h1>
+    <h1>Odin E2E</h1>
     <p id="msg">Ready</p>
     <button id="go" onclick="document.getElementById('msg').textContent='Clicked OK'">Click me</button>
   </main>
@@ -112,7 +112,7 @@ def _make_ephemeral_certs(tmp: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path
 
     subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
                     "-days", "2", "-nodes", "-keyout", str(ca_key), "-out", str(ca_crt),
-                    "-subj", "/CN=HemoTestCA"], check=True, capture_output=True)
+                    "-subj", "/CN=OdinTestCA"], check=True, capture_output=True)
     subprocess.run(["openssl", "req", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
                     "-nodes", "-keyout", str(srv_key), "-out", str(srv_csr),
                     "-subj", "/CN=127.0.0.1"], check=True, capture_output=True)
@@ -122,7 +122,7 @@ def _make_ephemeral_certs(tmp: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path
     return ca_crt, srv_crt, srv_key
 
 
-def _hemo_env(tmp: pathlib.Path, extra: dict[str, str] | None = None) -> dict[str, str]:
+def _odin_env(tmp: pathlib.Path, extra: dict[str, str] | None = None) -> dict[str, str]:
     env = dict(os.environ)
     env["XDG_RUNTIME_DIR"] = str(tmp / "run")
     env["XDG_DATA_HOME"] = str(tmp / "data")
@@ -302,9 +302,9 @@ def _package_version(repo_root: pathlib.Path) -> str:
 
 def run(ctx: RunContext) -> SuiteResult:
     t0 = time.monotonic()
-    hemo = ctx.hemo_bin
-    if not hemo.exists():
-        return SuiteResult("s04_linux_e2e", "FAIL", 0.0, f"Binary not found: {hemo}", details=["Build it first: blood build hemo.main -o ./hemo"])
+    odin = ctx.odin_bin
+    if not odin.exists():
+        return SuiteResult("s04_linux_e2e", "FAIL", 0.0, f"Binary not found: {odin}", details=["Build it first: blood build odin.main -o ./odin"])
 
     details: list[str] = []
     bugs: list[BugRecord] = []
@@ -321,9 +321,9 @@ def run(ctx: RunContext) -> SuiteResult:
         nonlocal checks_failed
         checks_failed += 1
         details.append(f"FAIL {label}: {observed}")
-        bugs.append(BugRecord(bug_id, label, severity, "e2e", "hemo", repro, observed, expected))
+        bugs.append(BugRecord(bug_id, label, severity, "e2e", "odin", repro, observed, expected))
 
-    with tempfile.TemporaryDirectory(prefix="hemo-e2e-") as td:
+    with tempfile.TemporaryDirectory(prefix="odin-e2e-") as td:
         tmp = pathlib.Path(td)
         site = tmp / "site"
         site.mkdir()
@@ -331,23 +331,23 @@ def run(ctx: RunContext) -> SuiteResult:
         (site / "busy.html").write_text(BUSY_HTML, encoding="utf-8")
         (site / "scroll.html").write_text(SCROLL_HTML, encoding="utf-8")
         (site / "canvas.html").write_text(CANVAS_ONLY_HTML, encoding="utf-8")
-        env = _hemo_env(tmp)
+        env = _odin_env(tmp)
         srv, port = _start_http_server(site)
         base_url = f"http://127.0.0.1:{port}/"
         try:
             # 1. CLI sanity + click diff + audit + styles + eval + screenshot + pdf
-            ver = subprocess.run([str(hemo), "--version"], capture_output=True, text=True, env=env, timeout=15)
-            want_ver = f"hemo {_package_version(ctx.repo_root)}"
+            ver = subprocess.run([str(odin), "--version"], capture_output=True, text=True, env=env, timeout=15)
+            want_ver = f"odin {_package_version(ctx.repo_root)}"
             if ver.returncode == 0 and ver.stdout.strip() == want_ver:
                 record_ok(f"--version == {want_ver}")
             else:
-                record_fail("E2E-VERSION", "CLI --version matches package.blood", ver.stdout.strip() + ver.stderr.strip(), want_ver, f"{hemo} --version")
+                record_fail("E2E-VERSION", "CLI --version matches package.blood", ver.stdout.strip() + ver.stderr.strip(), want_ver, f"{odin} --version")
 
             shot_path = tmp / "e2e.png"
             pdf_path = tmp / "e2e.pdf"
             once = subprocess.run(
                 [
-                    str(hemo), "--once", "--size", "640x360",
+                    str(odin), "--once", "--size", "640x360",
                     "open", base_url,
                     "then", "click", 'button "Click me"',
                     "then", "eval", "document.getElementById('msg').textContent",
@@ -362,22 +362,22 @@ def run(ctx: RunContext) -> SuiteResult:
             if once.returncode == 0 and "- Ready" in out and "+ Clicked OK" in out and '"Clicked OK"' in out:
                 record_ok("CLI --once open/click/diff/eval/styles/audit")
             else:
-                record_fail("E2E-CLI-FLOW", "CLI --once interactive flow", f"rc={once.returncode} out={out[-400:]}", "rc=0 with '- Ready', '+ Clicked OK', '\"Clicked OK\"'", f"{hemo} --once open <url> then click ...")
+                record_fail("E2E-CLI-FLOW", "CLI --once interactive flow", f"rc={once.returncode} out={out[-400:]}", "rc=0 with '- Ready', '+ Clicked OK', '\"Clicked OK\"'", f"{odin} --once open <url> then click ...")
 
             if shot_path.exists() and shot_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n") and shot_path.stat().st_size > 1000:
                 record_ok(f"PNG screenshot ({shot_path.stat().st_size} B)")
             else:
-                record_fail("E2E-SCREENSHOT", "PNG screenshot valid header & size", f"exists={shot_path.exists()} size={shot_path.stat().st_size if shot_path.exists() else 0}", "Valid PNG > 1000 B", f"{hemo} --once open <url> then screenshot out.png")
+                record_fail("E2E-SCREENSHOT", "PNG screenshot valid header & size", f"exists={shot_path.exists()} size={shot_path.stat().st_size if shot_path.exists() else 0}", "Valid PNG > 1000 B", f"{odin} --once open <url> then screenshot out.png")
 
             if pdf_path.exists() and pdf_path.read_bytes().startswith(b"%PDF-1.") and pdf_path.stat().st_size > 1000:
                 record_ok(f"PDF print output ({pdf_path.stat().st_size} B)")
             else:
-                record_fail("E2E-PDF", "PDF output valid header & size", f"exists={pdf_path.exists()} size={pdf_path.stat().st_size if pdf_path.exists() else 0}", "Valid %PDF-1.* > 1000 B", f"{hemo} --once open <url> then pdf out.pdf")
+                record_fail("E2E-PDF", "PDF output valid header & size", f"exists={pdf_path.exists()} size={pdf_path.stat().st_size if pdf_path.exists() else 0}", "Valid %PDF-1.* > 1000 B", f"{odin} --once open <url> then pdf out.pdf")
 
             # 1b. CLI `scroll down 300` distance argument (issue 35 / d1bd4ff6)
             sc = subprocess.run(
                 [
-                    str(hemo), "--once", "--size", "640x360",
+                    str(odin), "--once", "--size", "640x360",
                     "open", base_url + "scroll.html",
                     "then", "scroll", "down", "300",
                     "then", "eval", "JSON.stringify([Math.round(window.scrollX), Math.round(window.scrollY)])",
@@ -388,25 +388,25 @@ def run(ctx: RunContext) -> SuiteResult:
             if sc.returncode == 0 and '"[0,300]"' in sc_out:
                 record_ok("CLI scroll down 300 moves Y=300, X=0")
             else:
-                record_fail("E2E-SCROLL-DIST", "CLI scroll down 300 distance", f"rc={sc.returncode} out={sc_out[-240:]}", "scrollX=0 and scrollY=300", f"{hemo} --once open scroll.html then scroll down 300")
+                record_fail("E2E-SCROLL-DIST", "CLI scroll down 300 distance", f"rc={sc.returncode} out={sc_out[-240:]}", "scrollX=0 and scrollY=300", f"{odin} --once open scroll.html then scroll down 300")
 
             # 1c. Canvas-only page reports "canvas" promptly without 5s wait (4661edd4)
             cv_t0 = time.monotonic()
             cv = subprocess.run(
-                [str(hemo), "--once", "--size", "640x360", "open", base_url + "canvas.html"],
+                [str(odin), "--once", "--size", "640x360", "open", base_url + "canvas.html"],
                 capture_output=True, text=True, env=env, timeout=15,
             )
             cv_dt = time.monotonic() - cv_t0
             if cv.returncode == 0 and "canvas" in cv.stdout.lower() and cv_dt < 2.5:
                 record_ok(f"Canvas-only snapshot mentions canvas promptly ({cv_dt:.2f}s)")
             else:
-                record_fail("E2E-CANVAS-SNAP", "Canvas-only page snapshot", f"rc={cv.returncode} dt={cv_dt:.2f}s out={cv.stdout[:200]}", "Contains 'canvas' in <2.5s", f"{hemo} --once open canvas.html")
+                record_fail("E2E-CANVAS-SNAP", "Canvas-only page snapshot", f"rc={cv.returncode} dt={cv_dt:.2f}s out={cv.stdout[:200]}", "Contains 'canvas' in <2.5s", f"{odin} --once open canvas.html")
 
             # 2. Multi-process orphan reaping (PR_SET_PDEATHSIG) on SIGKILL of browser parent
             if pathlib.Path("/proc").exists():
                 sess = f"e2e-orphan-{os.getpid()}"
                 try:
-                    subprocess.run([str(hemo), "--session", sess, "open", base_url + "busy.html"],
+                    subprocess.run([str(odin), "--session", sess, "open", base_url + "busy.html"],
                                    capture_output=True, text=True, env=env, timeout=10)
                 except subprocess.TimeoutExpired:
                     pass
@@ -416,7 +416,7 @@ def run(ctx: RunContext) -> SuiteResult:
                 for sp in serve_pids:
                     page_pids.extend(_child_pids_of(sp))
                 if not serve_pids or not page_pids:
-                    record_fail("E2E-ORPHAN-SETUP", "Hung --page child spawned under --serve", f"serve={serve_pids} pages={page_pids}", ">=1 --serve and >=1 --page child", f"{hemo} --session {sess} open busy.html")
+                    record_fail("E2E-ORPHAN-SETUP", "Hung --page child spawned under --serve", f"serve={serve_pids} pages={page_pids}", ">=1 --serve and >=1 --page child", f"{odin} --session {sess} open busy.html")
                 else:
                     for sp in serve_pids:
                         try:
@@ -453,37 +453,37 @@ def run(ctx: RunContext) -> SuiteResult:
                 ctx12.load_cert_chain(str(srv_crt), str(srv_key))
                 srv12, port12 = _start_http_server(site, ctx12)
                 try:
-                    untrusted = subprocess.run([str(hemo), "--once", "open", f"https://127.0.0.1:{port13}/"],
+                    untrusted = subprocess.run([str(odin), "--once", "open", f"https://127.0.0.1:{port13}/"],
                                                capture_output=True, text=True, env=env, timeout=20)
                     if untrusted.returncode != 0:
                         record_ok("TLS untrusted self-signed cert rejected")
                     else:
-                        record_fail("E2E-TLS-REJECT", "Untrusted local HTTPS cert was accepted", untrusted.stdout[:200], "Non-zero exit rejecting untrusted CA", f"{hemo} --once open https://127.0.0.1:{port13}/", severity="Critical")
+                        record_fail("E2E-TLS-REJECT", "Untrusted local HTTPS cert was accepted", untrusted.stdout[:200], "Non-zero exit rejecting untrusted CA", f"{odin} --once open https://127.0.0.1:{port13}/", severity="Critical")
 
-                    tls_env = _hemo_env(tmp, {"SSL_CERT_FILE": str(ca_crt)})
-                    ok13 = subprocess.run([str(hemo), "--once", "open", f"https://127.0.0.1:{port13}/"],
+                    tls_env = _odin_env(tmp, {"SSL_CERT_FILE": str(ca_crt)})
+                    ok13 = subprocess.run([str(odin), "--once", "open", f"https://127.0.0.1:{port13}/"],
                                           capture_output=True, text=True, env=tls_env, timeout=20)
-                    if ok13.returncode == 0 and "Hemoglobin E2E" in ok13.stdout:
+                    if ok13.returncode == 0 and "Odin E2E" in ok13.stdout:
                         record_ok("Live HTTPS TLS 1.3 handshake + body")
                     else:
-                        record_fail("E2E-TLS13", "Live HTTPS TLS 1.3 handshake failed", f"rc={ok13.returncode} {(ok13.stdout + ok13.stderr)[-300:]}", "rc=0 containing 'Hemoglobin E2E'", f"SSL_CERT_FILE=ca.crt {hemo} --once open https://127.0.0.1:{port13}/")
+                        record_fail("E2E-TLS13", "Live HTTPS TLS 1.3 handshake failed", f"rc={ok13.returncode} {(ok13.stdout + ok13.stderr)[-300:]}", "rc=0 containing 'Odin E2E'", f"SSL_CERT_FILE=ca.crt {odin} --once open https://127.0.0.1:{port13}/")
 
-                    ok12 = subprocess.run([str(hemo), "--once", "open", f"https://127.0.0.1:{port12}/"],
+                    ok12 = subprocess.run([str(odin), "--once", "open", f"https://127.0.0.1:{port12}/"],
                                           capture_output=True, text=True, env=tls_env, timeout=20)
-                    if ok12.returncode == 0 and "Hemoglobin E2E" in ok12.stdout:
+                    if ok12.returncode == 0 and "Odin E2E" in ok12.stdout:
                         record_ok("Live HTTPS TLS 1.2-only handshake + body")
                     else:
-                        record_fail("E2E-TLS12", "Live HTTPS TLS 1.2 handshake failed", f"rc={ok12.returncode} {(ok12.stdout + ok12.stderr)[-300:]}", "rc=0 containing 'Hemoglobin E2E'", f"SSL_CERT_FILE=ca.crt {hemo} --once open https://127.0.0.1:{port12}/")
+                        record_fail("E2E-TLS12", "Live HTTPS TLS 1.2 handshake failed", f"rc={ok12.returncode} {(ok12.stdout + ok12.stderr)[-300:]}", "rc=0 containing 'Odin E2E'", f"SSL_CERT_FILE=ca.crt {odin} --once open https://127.0.0.1:{port12}/")
                 finally:
                     srv13.shutdown()
                     srv12.shutdown()
             else:
                 details.append("SKIP openssl missing — TLS live handshake skipped")
 
-            # 4. Real `hemo mcp` stdio JSON-RPC 2.0
+            # 4. Real `odin mcp` stdio JSON-RPC 2.0
             mcp_sess = f"e2e-mcp-{os.getpid()}"
             mcp_proc = subprocess.Popen(
-                [str(hemo), "--session", mcp_sess, "mcp"],
+                [str(odin), "--session", mcp_sess, "mcp"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, env=env,
             )
@@ -519,19 +519,19 @@ def run(ctx: RunContext) -> SuiteResult:
                 eval_text = "\n".join(c.get("text", "") for c in eval_resp.get("result", {}).get("content", []))
                 open_text = "\n".join(c.get("text", "") for c in open_resp.get("result", {}).get("content", []))
                 if (init_resp.get("result") and tool_names == ["open", "do", "look", "eval"]
-                        and "Hemoglobin E2E" in open_text and "+ Clicked OK" in click_text
+                        and "Odin E2E" in open_text and "+ Clicked OK" in click_text
                         and "Clicked OK" in eval_text and mcp_rc == 0):
                     record_ok("MCP stdio JSON-RPC 2.0 (4 tools, open/do/eval, clean exit)")
                 else:
-                    record_fail("E2E-MCP", "MCP stdio flow failed", f"rc={mcp_rc} tools={tool_names} click={click_text[:120]} eval={eval_text[:120]}", "4 tools [open,do,look,eval], + Clicked OK, rc=0", f"{hemo} mcp")
+                    record_fail("E2E-MCP", "MCP stdio flow failed", f"rc={mcp_rc} tools={tool_names} click={click_text[:120]} eval={eval_text[:120]}", "4 tools [open,do,look,eval], + Clicked OK, rc=0", f"{odin} mcp")
             except Exception as exc:
                 mcp_proc.kill()
                 mcp_proc.wait(timeout=5)
-                record_fail("E2E-MCP-ERR", "MCP stdio exception", str(exc), "Clean MCP session", f"{hemo} mcp")
+                record_fail("E2E-MCP-ERR", "MCP stdio exception", str(exc), "Clean MCP session", f"{odin} mcp")
 
             # 4b. Stateless MCP 2026-07-28 revision (no initialize handshake, 2e9074c4)
             mcp2_proc = subprocess.Popen(
-                [str(hemo), "--session", f"e2e-mcp26-{os.getpid()}", "mcp"],
+                [str(odin), "--session", f"e2e-mcp26-{os.getpid()}", "mcp"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, env=env,
             )
@@ -561,16 +561,16 @@ def run(ctx: RunContext) -> SuiteResult:
                         and badv.get("error", {}).get("code") == -32022 and mcp2_rc == 0):
                     record_ok("MCP 2026-07-28 stateless discovery, tools/list, and -32022 version reject")
                 else:
-                    record_fail("E2E-MCP-2026", "MCP 2026-07-28 stateless protocol failed", f"rc={mcp2_rc} disc={str(disc)[:140]} badv={str(badv)[:140]}", "resultType=complete, 4 tools, error -32022", f"{hemo} mcp")
+                    record_fail("E2E-MCP-2026", "MCP 2026-07-28 stateless protocol failed", f"rc={mcp2_rc} disc={str(disc)[:140]} badv={str(badv)[:140]}", "resultType=complete, 4 tools, error -32022", f"{odin} mcp")
             except Exception as exc:
                 mcp2_proc.kill()
                 mcp2_proc.wait(timeout=5)
-                record_fail("E2E-MCP-2026-ERR", "MCP 2026-07-28 exception", str(exc), "Clean stateless MCP session", f"{hemo} mcp")
+                record_fail("E2E-MCP-2026-ERR", "MCP 2026-07-28 exception", str(exc), "Clean stateless MCP session", f"{odin} mcp")
 
-            # 5. Real `hemo driver` WebDriver Classic (HTTP) + BiDi (WebSocket) + origin/host security
+            # 5. Real `odin driver` WebDriver Classic (HTTP) + BiDi (WebSocket) + origin/host security
             want_port = _free_port()
             drv_proc = subprocess.Popen(
-                [str(hemo), "driver", str(want_port)],
+                [str(odin), "driver", str(want_port)],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
             )
             try:
@@ -587,19 +587,19 @@ def run(ctx: RunContext) -> SuiteResult:
                 if st_orig == 403 and st_host == 403:
                     record_ok("WebDriver rejects evil Origin & Host with 403")
                 else:
-                    record_fail("E2E-DRV-SEC", "WebDriver Origin/Host security check", f"Origin={st_orig}, Host={st_host}", "Both 403", f"{hemo} driver", severity="Critical")
+                    record_fail("E2E-DRV-SEC", "WebDriver Origin/Host security check", f"Origin={st_orig}, Host={st_host}", "Both 403", f"{odin} driver", severity="Critical")
 
                 # Classic flow
                 st, body = _http_raw(dport, "GET", "/status", {})
                 assert st == 200 and json.loads(body)["value"]["ready"] is True
-                st, body = _http_raw(dport, "POST", "/session", {}, json.dumps({"capabilities": {"alwaysMatch": {"browserName": "hemo"}}}))
+                st, body = _http_raw(dport, "POST", "/session", {}, json.dumps({"capabilities": {"alwaysMatch": {"browserName": "odin"}}}))
                 assert st == 200, f"New session status={st} body={body}"
                 sid = json.loads(body)["value"]["sessionId"]
                 try:
                     st, _ = _http_raw(dport, "POST", f"/session/{sid}/url", {}, json.dumps({"url": base_url}))
                     assert st == 200
                     st, body = _http_raw(dport, "GET", f"/session/{sid}/title", {})
-                    assert st == 200 and json.loads(body)["value"] == "Hemo E2E App"
+                    assert st == 200 and json.loads(body)["value"] == "Odin E2E App"
                     st, body = _http_raw(dport, "POST", f"/session/{sid}/element", {}, json.dumps({"using": "css selector", "value": "#go"}))
                     assert st == 200
                     el_val = json.loads(body)["value"]
@@ -626,7 +626,7 @@ def run(ctx: RunContext) -> SuiteResult:
                     ctx_id = tree["contexts"][0]["context"]
                     ws.call("browsingContext.navigate", {"context": ctx_id, "url": base_url, "wait": "complete"})
                     ev = ws.call("script.evaluate", {"expression": "document.title", "target": {"context": ctx_id}, "awaitPromise": False})
-                    assert ev["result"]["value"] == "Hemo E2E App"
+                    assert ev["result"]["value"] == "Odin E2E App"
                     shot = ws.call("browsingContext.captureScreenshot", {"context": ctx_id})
                     assert base64.b64decode(shot["data"]).startswith(b"\x89PNG\r\n\x1a\n")
                     ws.call("session.end")
@@ -634,7 +634,7 @@ def run(ctx: RunContext) -> SuiteResult:
                 finally:
                     ws.close()
             except Exception as exc:
-                record_fail("E2E-DRV", "WebDriver Classic/BiDi E2E failed", str(exc), "Full Classic + BiDi flows succeed", f"{hemo} driver")
+                record_fail("E2E-DRV", "WebDriver Classic/BiDi E2E failed", str(exc), "Full Classic + BiDi flows succeed", f"{odin} driver")
             finally:
                 drv_proc.terminate()
                 try:
@@ -651,7 +651,7 @@ def run(ctx: RunContext) -> SuiteResult:
                 xvfb = subprocess.Popen(["Xvfb", disp, "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 x_sess = f"e2e-x11-{os.getpid()}"
-                x_env = _hemo_env(tmp, {"DISPLAY": disp, "HEMO_X11": "1"})
+                x_env = _odin_env(tmp, {"DISPLAY": disp, "ODIN_X11": "1"})
                 x_env.pop("WAYLAND_DISPLAY", None)
                 gui = None
                 try:
@@ -661,7 +661,7 @@ def run(ctx: RunContext) -> SuiteResult:
                     if not sock_path.exists():
                         details.append(f"SKIP Xvfb could not create {sock_path} in this environment")
                     else:
-                        gui = subprocess.Popen([str(hemo), "--session", x_sess, base_url],
+                        gui = subprocess.Popen([str(odin), "--session", x_sess, base_url],
                                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=x_env)
                         deadline = time.monotonic() + 12.0
                         title_ok = False
@@ -670,23 +670,23 @@ def run(ctx: RunContext) -> SuiteResult:
                             if gui.poll() is not None:
                                 last_out = f"gui exited early rc={gui.returncode}: {gui.stderr.read().decode('utf-8', 'replace')[:300]}"
                                 break
-                            chk = subprocess.run([str(hemo), "--session", x_sess, "eval", "document.title"],
+                            chk = subprocess.run([str(odin), "--session", x_sess, "eval", "document.title"],
                                                  capture_output=True, text=True, env=x_env, timeout=10)
                             last_out = (chk.stdout + chk.stderr).strip()
-                            if chk.returncode == 0 and "Hemo E2E App" in last_out:
+                            if chk.returncode == 0 and "Odin E2E App" in last_out:
                                 title_ok = True
                                 break
                             time.sleep(0.4)
                         if title_ok:
-                            q = subprocess.run([str(hemo), "--session", x_sess, "quit"],
+                            q = subprocess.run([str(odin), "--session", x_sess, "quit"],
                                                capture_output=True, text=True, env=x_env, timeout=10)
                             gui.wait(timeout=10)
                             if q.returncode == 0:
                                 record_ok(f"X11 GUI under Xvfb ({disp}) opened page, evaluated title, and quit cleanly")
                             else:
-                                record_fail("E2E-X11-QUIT", "X11 GUI quit failed", q.stdout + q.stderr, "rc=0", f"DISPLAY={disp} HEMO_X11=1 {hemo} --session {x_sess} quit")
+                                record_fail("E2E-X11-QUIT", "X11 GUI quit failed", q.stdout + q.stderr, "rc=0", f"DISPLAY={disp} ODIN_X11=1 {odin} --session {x_sess} quit")
                         else:
-                            record_fail("E2E-X11", "X11 GUI under Xvfb failed to load page", last_out[:300], "document.title == 'Hemo E2E App'", f"Xvfb {disp} && DISPLAY={disp} HEMO_X11=1 {hemo} --session {x_sess} {base_url}")
+                            record_fail("E2E-X11", "X11 GUI under Xvfb failed to load page", last_out[:300], "document.title == 'Odin E2E App'", f"Xvfb {disp} && DISPLAY={disp} ODIN_X11=1 {odin} --session {x_sess} {base_url}")
                 finally:
                     if gui is not None and gui.poll() is None:
                         gui.kill()
@@ -711,6 +711,6 @@ SUITE = SuiteSpec(
     id="s04_linux_e2e",
     name="Real-binary Linux E2E (CLI, orphan reap, TLS 1.3/1.2, MCP, WebDriver, Xvfb)",
     tiers=("B", "C", "D"),
-    description="Exercises the compiled `./hemo` binary with real `--page` children, live TLS servers, MCP, WebDriver Classic+BiDi, and Xvfb.",
+    description="Exercises the compiled `./odin` binary with real `--page` children, live TLS servers, MCP, WebDriver Classic+BiDi, and Xvfb.",
     run=run,
 )

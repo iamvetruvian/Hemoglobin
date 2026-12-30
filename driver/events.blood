@@ -1,6 +1,6 @@
 /// What suites hear of the browser without asking: the events of WebDriver BiDi. The browser notes what happens
 /// (`driver.note`), and the session tells it to whoever subscribed.
-namespace hemo.driver
+namespace odin.driver
 
 /// Something that happened, in the order it did.
 struct Event {
@@ -26,7 +26,7 @@ enum What {
     Moves
     Reaches(page.Stage)
     /// A dialog opened in the page, or was closed.
-    Asks(hemo.Dialog)
+    Asks(odin.Dialog)
     Answers { kind: page.DialogKind, text: Option<str> }
     /// Somebody is to choose files, more than one if it is true.
     Picks(bool)
@@ -37,16 +37,16 @@ enum What {
     /// Something that the page says itself, as JSON: `script/bidi.blood`.
     Says { name: str, text: str }
     /// Of a request.
-    Sees(hemo.net.Sighting)
+    Sees(odin.net.Sighting)
 }
 
 /// Notes an event about page `number`. `url`: where that is, if it isn't there yet.
-pub fn note(mut b: hemo.Browser, number: u32, url: str, move what: What) needs { std.sys.Clock } {
+pub fn note(mut b: odin.Browser, number: u32, url: str, move what: What) needs { std.sys.Clock } {
     if b.is_watched { note_way(mut b, number, if b.page(number) is .Some(i) { b.pages[i].way } else { 0 }, url, move what) }
 }
 
 /// The same for a way that no page has yet, since the one that is there may object. `number` is that one.
-pub fn note_way(mut b: hemo.Browser, number: u32, way: u32, url: str, move what: What) needs { std.sys.Clock } {
+pub fn note_way(mut b: odin.Browser, number: u32, way: u32, url: str, move what: What) needs { std.sys.Clock } {
     if !b.is_watched { return }
     let (found, of) = (place_at(b, number), way)
     if what is .Sees(s) {
@@ -67,7 +67,7 @@ pub fn note_way(mut b: hemo.Browser, number: u32, way: u32, url: str, move what:
 }
 
 /// Tells what happened since the last time.
-fn Driver.tell_events(mut d: Driver, mut b: hemo.Browser) needs { std.os.Libc } {
+fn Driver.tell_events(mut d: Driver, mut b: odin.Browser) needs { std.os.Libc } {
     let now = all_contexts(b, d.talk.known)
     for k in now {
         if d.talk.known.any({ x => x.place == k.place }) { continue }
@@ -103,11 +103,11 @@ priv fn created_text(k: Known, waits: bool) -> str {
 }
 
 /// Sends an event to whoever subscribed to it.
-fn Driver.tell(d: Driver, b: hemo.Browser, name: str, place: Place, user: u32, params: str) needs { std.os.Libc } {
+fn Driver.tell(d: Driver, b: odin.Browser, name: str, place: Place, user: u32, params: str) needs { std.os.Libc } {
     if d.is_heard(name, place, user) { say(0, event_text(name, params)) }
 }
 
-fn Driver.tell_event(mut d: Driver, b: hemo.Browser, move e: Event) needs { std.os.Libc } {
+fn Driver.tell_event(mut d: Driver, b: odin.Browser, move e: Event) needs { std.os.Libc } {
     if e.what is .Sees(s) { return d.tell_request(b, e, s) }
     // The empty document that a new window has at first is no news.
     if e.what is .Starts && e.place.around == 0 && e.url.starts_with("about:blank") && b.tab(e.place.tab) is .Some(t) && b.tabs[t].visits.len() <= 1 && (b.tabs[t].live == 0 || b.tabs[t].live == e.page) { d.talk.quiet.push(e.page) }
@@ -123,7 +123,7 @@ fn Driver.tell_event(mut d: Driver, b: hemo.Browser, move e: Event) needs { std.
         navigation = "\"n$number.$n\""
         d.talk.within = .None
     } else if e.what is .Fragment || e.way == 0 { navigation = "null" }
-    let about = "{\"context\":\"$name\",\"navigation\":$navigation,\"timestamp\":${e.time},\"url\":${hemo.quoted(e.url)},\"userContext\":\"$user\"}"
+    let about = "{\"context\":\"$name\",\"navigation\":$navigation,\"timestamp\":${e.time},\"url\":${odin.quoted(e.url)},\"userContext\":\"$user\"}"
     let is_failed = d.talk.failed.contains(e.way)
     match move e.what {
         .Starts => d.tell(b, "browsingContext.navigationStarted", e.place, e.user, about)
@@ -138,20 +138,20 @@ fn Driver.tell_event(mut d: Driver, b: hemo.Browser, move e: Event) needs { std.
         }
         .Aborts => if !is_failed { d.tell(b, "browsingContext.navigationAborted", e.place, e.user, about) }
         .Fragment => d.tell(b, "browsingContext.fragmentNavigated", e.place, e.user, about)
-        .Moves => d.tell(b, "browsingContext.historyUpdated", e.place, e.user, "{\"context\":\"$name\",\"timestamp\":${e.time},\"url\":${hemo.quoted(e.url)},\"userContext\":\"$user\"}")
+        .Moves => d.tell(b, "browsingContext.historyUpdated", e.place, e.user, "{\"context\":\"$name\",\"timestamp\":${e.time},\"url\":${odin.quoted(e.url)},\"userContext\":\"$user\"}")
         .Reaches(stage) => if !is_failed { d.tell(b, if stage is .Loaded { "browsingContext.load" } else { "browsingContext.domContentLoaded" }, e.place, e.user, about) }
         .Asks(x) => {
             let kind = name_of(x.kind)
-            let initial = if x.kind is .Prompt { ",\"defaultValue\":${hemo.quoted(x.initial)}" } else { "" }
-            d.tell(b, "browsingContext.userPromptOpened", e.place, e.user, "{\"context\":\"$name\",\"handler\":\"${d.handler_in(b, e.place.tab, prompt_name(x.kind))}\",\"message\":${hemo.quoted(x.message)},\"type\":\"$kind\",\"userContext\":\"$user\"$initial}")
+            let initial = if x.kind is .Prompt { ",\"defaultValue\":${odin.quoted(x.initial)}" } else { "" }
+            d.tell(b, "browsingContext.userPromptOpened", e.place, e.user, "{\"context\":\"$name\",\"handler\":\"${d.handler_in(b, e.place.tab, prompt_name(x.kind))}\",\"message\":${odin.quoted(x.message)},\"type\":\"$kind\",\"userContext\":\"$user\"$initial}")
         }
         .Answers { kind, text } => {
-            let typed = if kind is .Prompt && text is .Some(x) && x != "" { ",\"userText\":${hemo.quoted(x)}" } else { "" }
+            let typed = if kind is .Prompt && text is .Some(x) && x != "" { ",\"userText\":${odin.quoted(x)}" } else { "" }
             d.tell(b, "browsingContext.userPromptClosed", e.place, e.user, "{\"context\":\"$name\",\"accepted\":${text.is_some()},\"type\":\"${name_of(kind)}\",\"userContext\":\"$user\"$typed}")
         }
-        .Saves { id, name: file } => d.tell(b, "browsingContext.downloadWillBegin", e.place, e.user, "${about[..about.len() - 1]},\"download\":\"d$id\",\"suggestedFilename\":${hemo.quoted(file)}}")
+        .Saves { id, name: file } => d.tell(b, "browsingContext.downloadWillBegin", e.place, e.user, "${about[..about.len() - 1]},\"download\":\"d$id\",\"suggestedFilename\":${odin.quoted(file)}}")
         .Saved { id, path } => {
-            let end = if path is .Some(at) { "\"complete\",\"filepath\":${hemo.quoted(at)}" } else { "\"canceled\"" }
+            let end = if path is .Some(at) { "\"complete\",\"filepath\":${odin.quoted(at)}" } else { "\"canceled\"" }
             d.tell(b, "browsingContext.downloadEnd", e.place, e.user, "${about[..about.len() - 1]},\"download\":\"d$id\",\"status\":$end}")
         }
         .Picks(many) => d.talk.picks.push((e.page, many))
@@ -166,7 +166,7 @@ fn Driver.tell_event(mut d: Driver, b: hemo.Browser, move e: Event) needs { std.
             }
             "input.fileDialogOpened" => {
                 let v = said(text) ?? return
-                let element = hemo.quoted(text_at(member(v, "element") ?? return, "sharedId"))
+                let element = odin.quoted(text_at(member(v, "element") ?? return, "sharedId"))
                 d.tell(b, event, e.place, e.user, "{\"context\":\"$name\",\"element\":{\"sharedId\":$element},\"multiple\":${is_on(v, "multiple")},\"userContext\":\"$user\"}")
             }
             "log.entryAdded" | "script.message" => {
@@ -175,7 +175,7 @@ fn Driver.tell_event(mut d: Driver, b: hemo.Browser, move e: Event) needs { std.
                 if !v.is_object() { return }
                 let box = number_in(v, "box", 0.0).to_u32()
                 let source = "{\"source\":{\"realm\":\"${realm_name(e.page, box)}\",\"context\":\"$name\",\"userContext\":\"$user\"}"
-                for (key, x) in members(v) { if !(key is "box" | "source") { source.push(",${hemo.quoted(key)}:${x.encode()}") } }
+                for (key, x) in members(v) { if !(key is "box" | "source") { source.push(",${odin.quoted(key)}:${x.encode()}") } }
                 source.push("}")
                 if event == "log.entryAdded" && !d.is_heard(event, e.place, e.user) {
                     d.talk.log.push((e.place, e.page, source))
@@ -200,18 +200,18 @@ const MOST_BYTES: u64 = 16_000_000
 fn realm_name(number: u32, box: u32) -> str { if box == 0 { "r$number" } else { "r$number.$box" } }
 
 /// What suites hear of a realm: that of page `number`, or a sandbox in it.
-fn realm_text(b: hemo.Browser, number: u32, box: u32, name: str) -> str {
+fn realm_text(b: odin.Browser, number: u32, box: u32, name: str) -> str {
     let i = b.page(number) ?? return "{}"
-    let origin = hemo.quoted(if b.pages[i].kind is .Worker { b.pages[i].url } else { b.pages[i].origin })
+    let origin = odin.quoted(if b.pages[i].kind is .Worker { b.pages[i].url } else { b.pages[i].origin })
     let place = place_at(b, number) ?? return "{}"
     let user = user_name(user_at(b, place.tab))
     let more = if b.pages[i].kind is .Worker {
         ",\"type\":\"dedicated-worker\",\"owners\":[${if b.pages[i].role is .Child(around) { "\"${realm_name(around, 0)}\"" } else { "" }}]"
-    } else { ",\"type\":\"window\",\"context\":\"${place.name()}\",\"userContext\":\"$user\"${if box == 0 { "" } else { ",\"sandbox\":${hemo.quoted(name)}" }}" }
+    } else { ",\"type\":\"window\",\"context\":\"${place.name()}\",\"userContext\":\"$user\"${if box == 0 { "" } else { ",\"sandbox\":${odin.quoted(name)}" }}" }
     "{\"realm\":\"${realm_name(number, box)}\",\"origin\":$origin$more}"
 }
 
-priv fn Driver.tell_realm(mut d: Driver, b: hemo.Browser, place: Place, number: u32, box: u32, name: str) needs { std.os.Libc } {
+priv fn Driver.tell_realm(mut d: Driver, b: odin.Browser, place: Place, number: u32, box: u32, name: str) needs { std.os.Libc } {
     let (user, id) = (user_at(b, place.tab), realm_name(number, box))
     if b.page(number).is_none() || d.talk.realms.any({ x => x.2 == id }) { return }
     d.talk.realms.push((place, user, id))
@@ -219,7 +219,7 @@ priv fn Driver.tell_realm(mut d: Driver, b: hemo.Browser, place: Place, number: 
 }
 
 /// Tells someone who just subscribed what is there already: windows, realms, and the log so far.
-fn Driver.catch_up(mut d: Driver, b: hemo.Browser, w: Watched) needs { std.os.Libc } {
+fn Driver.catch_up(mut d: Driver, b: odin.Browser, w: Watched) needs { std.os.Libc } {
     if w.events.contains("browsingContext.contextCreated") {
         for k in all_contexts(b, d.talk.known) {
             if w.covers(k.place, k.user) && !d.is_heard("browsingContext.contextCreated", k.place, k.user) { say(0, event_text("browsingContext.contextCreated", created_text(k, false))) }
@@ -248,7 +248,7 @@ fn Driver.is_heard(d: Driver, name: str, place: Place, user: u32) -> bool { d.ta
 priv fn event_text(name: str, params: str) -> str { "{\"type\":\"event\",\"method\":\"$name\",\"params\":$params}" }
 
 /// Every realm there is: where, the page and its number for it, and the name of a sandbox.
-fn Driver.all_realms(d: Driver, b: hemo.Browser) -> Vec<(Place, u32, u32, str)> {
+fn Driver.all_realms(d: Driver, b: odin.Browser) -> Vec<(Place, u32, u32, str)> {
     let out: Vec<(Place, u32, u32, str)> = []
     for p in b.pages {
         if !p.is_open || !(p.role is .Tab(_) | .Child(_)) { continue }

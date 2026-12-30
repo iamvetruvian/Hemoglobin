@@ -483,7 +483,7 @@ priv fn own_folder() -> str needs { System } {
     let (into, room) = (Kit.calloc(261, 2), 260u64)
     let temporary = text_at(into, kernel(c"GetTempPathW", [room, into]) & 0x1FF)
     Kit.free(into)
-    "${temporary}hemo-dropped-${our_number()}"
+    "${temporary}odin-dropped-${our_number()}"
 }
 
 priv fn make_folder(path: str) -> bool needs { System } {
@@ -586,7 +586,7 @@ priv fn end_drag(w: u64) needs { System } {
 
 /// Whether it is one of what Windows asks for: something at all, what takes drags, or what gives them.
 @target(os: "windows")
-@c_fn("hemo_user32_interface")
+@c_fn("odin_user32_interface")
 priv fn on_interface(me: u64, wanted: u64, into: u64) -> u32 {
     provide { std.Unsafe } {
         let (first, second, no_such_interface) = (see<u64>(wanted), see<u64>(wanted + 8), 0x8000_4002u32)
@@ -598,11 +598,11 @@ priv fn on_interface(me: u64, wanted: u64, into: u64) -> u32 {
 
 /// How many want it. It lives as long as its window.
 @target(os: "windows")
-@c_fn("hemo_user32_count")
+@c_fn("odin_user32_count")
 priv fn on_count(_me: u64) -> u32 { 1 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_enter")
+@c_fn("odin_user32_enter")
 priv fn on_enter(me: u64, data: u64, _keys: u32, place: u64, effect: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         begin_drag(see<u64>(me + 8), data)
@@ -613,7 +613,7 @@ priv fn on_enter(me: u64, data: u64, _keys: u32, place: u64, effect: u64) -> u32
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_over")
+@c_fn("odin_user32_over")
 priv fn on_over(me: u64, _keys: u32, place: u64, effect: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         set(effect, show_drag(see<u64>(me + 8), place, see<u32>(effect), false))
@@ -623,7 +623,7 @@ priv fn on_over(me: u64, _keys: u32, place: u64, effect: u64) -> u32 {
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_leave")
+@c_fn("odin_user32_leave")
 priv fn on_leave(me: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         end_drag(see<u64>(me + 8))
@@ -634,7 +634,7 @@ priv fn on_leave(me: u64) -> u32 {
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_drop")
+@c_fn("odin_user32_drop")
 priv fn on_drop(me: u64, data: u64, _keys: u32, place: u64, effect: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         fetch_promised(see<u64>(me + 8), data)

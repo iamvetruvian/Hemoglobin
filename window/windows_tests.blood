@@ -1,4 +1,4 @@
-namespace hemo.window
+namespace odin.window
 
 /// A display on Windows with one window of 1000 by 600 points, and what it has said to its process so far.
 priv fn on_windows() -> (Display, Window) {
@@ -71,11 +71,11 @@ test "the mouse and the wheel on Windows" {
 
 test "a film lies below a window of Windows only where there is a graphics card" {
     let (d, w) = on_windows()
-    let spot = FilmSpot { left: 10.0, top: -20.0, width: 640.0, height: 360.0, seen: hemo.ui.Part.of(10, 0, 640, 340) }
+    let spot = FilmSpot { left: 10.0, top: -20.0, width: 640.0, height: 360.0, seen: odin.ui.Part.of(10, 0, 640, 340) }
     // The browser puts it into the window's picture itself, and the process hears nothing of it.
     d.place_film(w, .Some(spot))
     assert !d.shows_below() && !d.takes_planes() && d.outbox.len() == 0
     let _ = windows_says(mut d, .Is { id: w.id, about: desk.About { layers: true, ..d.desk.about } })
     d.place_film(w, .Some(spot))
-    assert d.shows_below() && d.takes_planes() && !d.shows_page(w, hemo.ui.Part.of(0, 0, 9, 9)) && d.outbox.len() > 0
+    assert d.shows_below() && d.takes_planes() && !d.shows_page(w, odin.ui.Part.of(0, 0, 9, 9)) && d.outbox.len() > 0
 }

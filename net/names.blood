@@ -1,7 +1,7 @@
 /// Where servers are. The system looks up both kinds of addresses in one go and says nothing before it has the last answer, and some networks give those for
 /// IPv6 seconds later or never. So when that takes long somebody asks for IPv4 alone, and whoever has those goes on with them (as in RFC 8305). It is
 /// always the system that is asked: it knows of files with hosts, `.local` and what a VPN calls its computers. What came is remembered for a minute.
-namespace hemo.net
+namespace odin.net
 
 /// So long the system may take before somebody asks for IPv4 alone.
 priv const FIRST_TIME: u64 = SECOND / 20
@@ -152,7 +152,7 @@ priv fn all_of(host: str) -> Vec<str> needs { Outside } fails { Error } {
     let all = take_turns(std.sys.Dns.resolve(host) catch {
         std.sys.DnsError.TemporaryFailure { .. } => fail .Failed("Could not look up $host: no name server answered")
         // Without a network macOS and Windows say of every name that there is none.
-        _ => fail .Failed(if !std.os.linux() && hemo.offline_now() == .Some(true) { "Could not look up $host: no name server answered" } else { "There is no server called $host" })
+        _ => fail .Failed(if !std.os.linux() && odin.offline_now() == .Some(true) { "Could not look up $host: no name server answered" } else { "There is no server called $host" })
     })
     all.truncate(MOST_ADDRESSES)
     all
@@ -183,7 +183,7 @@ priv fn Net.four_of(n: Net, mut h: Hand, host: str) -> Vec<str> needs { Outside 
 /// A thread for `ask_aside`, and our end of the socket that it has. A call of C keeps its place among those of `Tasks` for as long as it stands still,
 /// and once all have one, the whole network does. Nobody waits for this one, not even the browser when it ends.
 priv fn aside() -> std.os.Fd needs { Outside } fails { std.sys.IoError, std.os.Errno } {
-    if std.os.target() is .Windows { return std.os.from_raw(hemo.new_worker(Names.asker())?) }
+    if std.os.target() is .Windows { return std.os.from_raw(odin.new_worker(Names.asker())?) }
     let (ours, theirs) = std.os.unix_pair_nonblocking()?
     // Either may speak when the other is gone, and that must not end us with a signal.
     if std.os.macos() {
@@ -197,11 +197,11 @@ priv fn aside() -> std.os.Fd needs { Outside } fails { std.sys.IoError, std.os.E
     ours
 }
 
-@c_fn("hemo_ask_four")
+@c_fn("odin_ask_four")
 priv fn ask_aside(end: u64) -> u64 {
     provide { std.os.Libc } { provide { Names } {
         let line = std.os.from_raw(end.to_i32())
-        for x in ask_four(hemo.line_from(line)) { let _ = std.os.send(line, std.bytes.of_str("$x\n").view_of()) ?? 0 }
+        for x in ask_four(odin.line_from(line)) { let _ = std.os.send(line, std.bytes.of_str("$x\n").view_of()) ?? 0 }
         std.os.close_quiet(move line)
     } }
     0
@@ -214,7 +214,7 @@ shareable extern service Names {
     fn address(@ptr mut to: [u8], from: u64, bytes: u64) -> u64 = "memcpy"
     fn pthread_create(mut thread: u64, about: u64, run: std.ffi.CFn<u64>, with: u64) -> i32 = "pthread_create"
     fn pthread_detach(thread: u64) -> i32 = "pthread_detach"
-    @c_symbol("hemo_ask_four")
+    @c_symbol("odin_ask_four")
     fn asker() -> std.ffi.CFn<u64>
 }
 

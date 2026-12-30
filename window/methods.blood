@@ -1,6 +1,6 @@
 /// Input methods: programs that turn several keys into one character, as for Chinese, Japanese and Korean. They speak IBus over
 /// D-Bus (`bus.blood`), and Fcitx does so too.
-namespace hemo.window
+namespace odin.window
 
 /// The connection to the user's input method. Without one, `fd` is -1 and nothing here does anything.
 pub struct Method {
@@ -106,7 +106,7 @@ fn Method.hear(mut m: Method, letters: [Letter]) -> Vec<MethodNews> {
     let news: Vec<MethodNews> = []
     if m.bus.is_open && m.context == "" && m.asked.is_empty() {
         let name = std.bytes.Bytes.new()
-        put_text(mut name, "hemo")
+        put_text(mut name, "odin")
         m.asked.push((m.bus.call(BUS, "/org/freedesktop/IBus", BUS, "CreateInputContext", "s", name), .Context))
     }
     for x in letters { m.take(mut news, x) }

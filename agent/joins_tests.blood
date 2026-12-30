@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// The window of a user with one tab, where an agent asks for things. Answers the tab and its page.
 priv fn Browser.with_tab(mut b: Browser, address: str) -> (u32, u32) needs { Machine } {

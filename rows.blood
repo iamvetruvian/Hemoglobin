@@ -1,7 +1,7 @@
 /// Pages beside each other: two to four tabs of a window are one row at the side. When one of them shows, all of them do, from the left to the right, each with its
 /// part of the width. One has the keyboard, `Front.active`. Each is a tab like any other, with a process, a history and locks of its own. With the tabs above the
 /// page there are no rows, and only that one shows.
-namespace hemo
+namespace odin
 
 const MOST_BESIDE: u64 = 4
 /// How much is free between two of them, in CSS pixels, and how narrow somebody can make one.

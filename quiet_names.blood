@@ -8,7 +8,7 @@
 ///
 /// We chose them ourselves: from what 1,240 websites asked others for in December 2026, those that several of them had. Please add what you find like
 /// that, and take nothing from the lists of others, which have licenses of their own.
-namespace hemo
+namespace odin
 
 const QUIET_NAMES: str = r"1rx.io
 2cnt.net

@@ -4,7 +4,7 @@
 /// A thread has the queue and does nothing but wait for us, since with headphones that have no cable each call can take a while. Over a socket
 /// we hear of each buffer that is over, and send it back with the next frames. When we hang up, both end. The thread hangs up when the queue has lost its
 /// device for good.
-namespace hemo.sound
+namespace odin.sound
 
 /// How many buffers there are, and how many frames and bytes each has: 20 ms. Together they are `STORE`.
 priv const BUFFERS: u64 = 5
@@ -18,7 +18,7 @@ priv const UNASKED: u64 = 0xFFFF_FFFF_FFFF_FFFF
 shareable extern service CoreAudio {
     fn pthread_create(mut thread: u64, about: u64, run: std.ffi.CFn<u64>, with: u64) -> i32 = "pthread_create"
     fn pthread_detach(thread: u64) -> i32 = "pthread_detach"
-    @c_symbol("hemo_sound")
+    @c_symbol("odin_sound")
     fn keeper() -> std.ffi.CFn<u64>
 }
 
@@ -36,7 +36,7 @@ priv shareable extern service AudioToolbox {
     fn load(@ptr mut to: [u64], from: u64, bytes: u64) -> u64 = "memcpy"
     fn store(to: u64, @ptr from: [u64], bytes: u64) -> u64 = "memcpy"
     fn put(to: u64, from: [u8]) -> u64 = "memcpy"
-    @c_symbol("hemo_played")
+    @c_symbol("odin_played")
     fn listener() -> std.ffi.CFn<u64>
     @indirect fn new_output(f: u64, how: Format, listener: std.ffi.CFn<u64>, with: u64, run_loop: u64, mode: u64, flags: u32, mut queue: u64) -> i32
     @indirect fn allocate(f: u64, queue: u64, bytes: u32, mut buffer: u64) -> i32
@@ -91,7 +91,7 @@ fn Speaker.fill(mut s: Speaker, now: f64) {
 }
 
 /// The thread that has the queue.
-@c_fn("hemo_sound")
+@c_fn("odin_sound")
 priv fn keep(socket: u64) -> u64 {
     if !(std.os.target() is .MacOs) { return 0 }
     provide { std.Unsafe } { provide { AudioToolbox } {
@@ -165,7 +165,7 @@ priv fn read_all(fd: i32, mut into: [u8]) -> bool needs { AudioToolbox } {
 }
 
 /// The queue is through with a buffer. It says so in a thread of its own.
-@c_fn("hemo_played")
+@c_fn("odin_played")
 priv fn played(socket: u64, queue: u64, buffer: u64) {
     if !(std.os.target() is .MacOs) { return }
     provide { std.Unsafe } { provide { AudioToolbox } {
@@ -202,7 +202,7 @@ priv fn known(object: u64, name: u32, scope: u32, bytes: u32) -> u64 needs { Aud
 
 test "a queue takes sound at the pace of the ears" {
     if !(std.os.target() is .MacOs | .Windows) { return }
-    provide { std.sys.Host, std.os.Libc, CoreAudio, hemo.Win32 } {
+    provide { std.sys.Host, std.os.Libc, CoreAudio, odin.Win32 } {
         let s = Speaker.new()
         let begun = std.sys.Clock.now().to_f64() / 1.0e6
         let now = begun

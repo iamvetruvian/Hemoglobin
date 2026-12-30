@@ -13,7 +13,7 @@ priv const NEVER: u64 = 3
 fn tell_trusted(line: u32) needs { Kit } { Kit.soon(Kit.any_queue(0, 0), line.to_u64(), Kit.on_trust()) }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_trust")
+@c_fn("odin_cocoa_trust")
 priv fn on_trust(line: u64) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (pool, out) = (new(c"NSAutoreleasePool"), std.buf.new<u8>())
@@ -30,7 +30,7 @@ priv fn on_trust(line: u64) {
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_trusted")
+@c_fn("odin_cocoa_trusted")
 priv fn on_trusted(at: u64) {
     provide { Kit, std.Unsafe } {
         let head = Vec.zeroed_u8(8)

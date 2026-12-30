@@ -1,6 +1,6 @@
 /// Servers and proxies of companies that ask Windows who somebody is: `Negotiate` and `NTLM` (RFC 4559). What Windows says counts for the connection that it was said on, so it gets one of
 /// its own, which speaks HTTP/1.1, as nothing newer has this, and which goes to nobody else later. What Windows may say of its own accord, and to whom, is in `../signing.blood`.
-namespace hemo.net
+namespace odin.net
 
 /// The way in which Windows can answer that, if this is what somebody asks for: `Negotiate`, which is Kerberos or NTLM, or `NTLM`. Nothing on other systems.
 // shortcut: Linux and macOS don't say it, until somebody there needs it: the libraries of Kerberos have the same calls, and NTLM would be ours to write
@@ -37,10 +37,10 @@ fn binding_to(certificates: [u8]) -> Vec<u8> {
 pub fn Net.let_windows_say(n: Net) { std.sync.Shared.with_mutex(n.state, { mut s => s.windows_says = true }) }
 
 /// Somebody in Windows who says that, if it may be said: the line to them.
-fn Hand.signer(mut h: Hand, n: Net, i: hemo.Introduction) -> Option<i32> needs { Outside } fails { Error } {
-    let line = hemo.new_signer()
+fn Hand.signer(mut h: Hand, n: Net, i: odin.Introduction) -> Option<i32> needs { Outside } fails { Error } {
+    let line = odin.new_signer()
     if line < 0 { return .None }
-    let said = try h.hears<hemo.Introduction>(n, line, i)
+    let said = try h.hears<odin.Introduction>(n, line, i)
     if said is .Ok(.Some(_)) { return .Some(line) }
     std.sys.close_raw(line)
     let _ = said?
@@ -50,12 +50,12 @@ fn Hand.signer(mut h: Hand, n: Net, i: hemo.Introduction) -> Option<i32> needs {
 /// What they say to this, or nothing if they hung up or take longer than they ever should: for Kerberos Windows has to find a server first.
 fn Hand.hears<T: bind.Pack>(mut h: Hand, n: Net, line: i32, told: T) -> Option<Vec<u8>> needs { Outside } fails { Error } {
     let (letter, heard, end, until) = (std.buf.new<u8>(), std.bytes.Bytes.new(), std.os.from_raw(line), std.sys.Clock.now() + CONNECT_TIME)
-    hemo.add_letter(mut letter, told)
+    odin.add_letter(mut letter, told)
     let is_told = (try std.os.send_all(end, letter.view_of())).is_ok()
     let r: Result<Option<Vec<u8>>, Error> = try {
         loop {
-            if (hemo.next_letter<Vec<u8>>(mut heard) ?? .None) is .Some(said) { break Option<Vec<u8>>.Some(said) }
-            if !is_told || !h.wait_ready(n, end.borrow(), .Readable, until)? || (hemo.read_more(line, mut heard) ?? 0) == 0 { break Option<Vec<u8>>.None }
+            if (odin.next_letter<Vec<u8>>(mut heard) ?? .None) is .Some(said) { break Option<Vec<u8>>.Some(said) }
+            if !is_told || !h.wait_ready(n, end.borrow(), .Readable, until)? || (odin.read_more(line, mut heard) ?? 0) == 0 { break Option<Vec<u8>>.None }
         }
     }
     let _ = std.os.into_raw(move end)
@@ -69,13 +69,13 @@ fn Net.sign_in(n: Net, mut h: Hand, q: Quest, from: Space, sent: [(str, str)], a
     if way == "" || q.streams { return .None }
     let origin = q.to.origin()
     let (login, by_itself) = std.sync.Shared.with_mutex(n.state, { mut s => ([(l.name.clone(), l.password.clone()) for l in s.logins if l.user == q.who.user && l.origin == origin], s.windows_says) })
-    let i = hemo.Introduction { way: way.clone(), goal: "HTTP/${bare_host(q.to.host ?? "")}", place: "$origin/", is_near: !(space is .Public) }
+    let i = odin.Introduction { way: way.clone(), goal: "HTTP/${bare_host(q.to.host ?? "")}", place: "$origin/", is_near: !(space is .Public) }
     if login.try_pop() is .Some((name, password)) {
         // Servers that take a typed name as ever get it as ever.
         if Ask.of(asked).is_some() || name == "" { return .None }
         i.name = name
         i.password = password
-    } else if !by_itself || !hemo.is_ours(q.who.user) { return .None }
+    } else if !by_itself || !odin.is_ours(q.who.user) { return .None }
     let who = h.signer(n, i)? ?? return .None
     let r = try n.sign_on(mut h, q, from, space, sent, way, who)
     std.sys.close_raw(who)
@@ -185,7 +185,7 @@ priv fn Net.signer_at(n: Net, mut h: Hand, p: Proxy, way: str) -> Option<i32> ne
     })
     let (name, password) = login.try_pop() ?? (p.name.clone(), p.password.clone())
     if name == "" && p.by is .Environment { return .None }
-    h.signer(n, hemo.Introduction { way: way.clone(), goal: "HTTP/${p.host}", by_network: p.by is .Network, name, password })?
+    h.signer(n, odin.Introduction { way: way.clone(), goal: "HTTP/${p.host}", by_network: p.by is .Network, name, password })?
 }
 
 /// Has a proxy that asks for this lead a new connection on. `Net.pass`

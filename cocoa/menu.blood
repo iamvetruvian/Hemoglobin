@@ -5,18 +5,18 @@ namespace cocoa
 /// has, and otherwise `News.Pick` tells the browser. `menu` begins the next one, `services` is the one that the system fills, `speech` has two in itself, and an entry without a name is a line.
 /// Behind that with `list` stands what the browser says when the menu opens: `on_lists`. One that is called as the one before it does the same by another key, and shows only while that is held.
 priv const ENTRIES: [(str, str, str, u32); 81] = [
-    ("Hemoglobin", "menu", "", 0),
-    ("About Hemoglobin", "about", "", 0),
+    ("Odin", "menu", "", 0),
+    ("About Odin", "about", "", 0),
     ("", "", "", 0),
     ("Settings…", "settings", ",", COMMAND),
     ("", "", "", 0),
     ("Services", "services", "", 0),
     ("", "", "", 0),
-    ("Hide Hemoglobin", "hide:", "h", COMMAND),
+    ("Hide Odin", "hide:", "h", COMMAND),
     ("Hide Others", "hideOtherApplications:", "h", COMMAND | OPTION),
     ("Show All", "unhideAllApplications:", "", 0),
     ("", "", "", 0),
-    ("Quit Hemoglobin", "terminate:", "q", COMMAND),
+    ("Quit Odin", "terminate:", "q", COMMAND),
     ("File", "menu", "", 0),
     ("New Tab", "new tab", "t", COMMAND),
     ("New Window", "new window", "n", COMMAND),
@@ -84,7 +84,7 @@ priv const ENTRIES: [(str, str, str, u32); 81] = [
     ("", "list", "", 0),
     ("Bring All to Front", "arrangeInFront:", "", 0),
     ("Help", "menu", "", 0),
-    ("Hemoglobin Website", "website", "", 0),
+    ("Odin Website", "website", "", 0),
     ("Report a Problem", "report", "", 0),
 ]
 
@@ -153,7 +153,7 @@ priv fn sub_menu(around: Obj, name: str) -> Obj needs { Kit } {
 
 /// A menu is about to open, or somebody looks for a key in it.
 @target(os: "macos")
-@c_fn("hemo_cocoa_lists")
+@c_fn("odin_cocoa_lists")
 priv fn on_lists(me: Obj, _name: Sel, menu: Obj) {
     provide { Kit, std.Unsafe } { provide { Pointer } {
         for x in all_of(get(menu, c"itemArray")) { if number(x, c"tag") == LISTED { set(menu, c"removeItem:", .Some(x)) } }
@@ -189,7 +189,7 @@ priv fn on_lists(me: Obj, _name: Sel, menu: Obj) {
 
 fn add_item(menu: Obj, head: Obj, name: str, does: str, key: str, flags: u32) needs { Kit } {
     let (is_theirs, of_text) = (does.ends_with(":"), FOR_TEXT[..].find_index({ t => t.0 == does }))
-    let runs = if of_text is .Some(i) { Kit.sel(FOR_TEXT[i].1) } else { provide { std.mem.Arena } { Kit.sel(if is_theirs { std.ffi.CStr.from_str(does) ?? c"hemoPick:" } else { c"hemoPick:" }) } }
+    let runs = if of_text is .Some(i) { Kit.sel(FOR_TEXT[i].1) } else { provide { std.mem.Arena } { Kit.sel(if is_theirs { std.ffi.CStr.from_str(does) ?? c"odinPick:" } else { c"odinPick:" }) } }
     let item = sure(Kit.get_item(alloc(c"NSMenuItem"), Kit.sel(c"initWithTitle:action:keyEquivalent:"), text(name), .Some(runs), text(key)))
     set_number(item, c"setKeyEquivalentModifierMask:", flags.to_u64())
     if !is_theirs {

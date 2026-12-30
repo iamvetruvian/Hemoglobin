@@ -1,6 +1,6 @@
 """Suite s08: Monotonic web standards conformance ratchet.
 
-Runs 4 built-in conformance groups via `./hemo` against a local HTTP server:
+Runs 4 built-in conformance groups via `./odin` against a local HTTP server:
   - `ecmascript/*`: Test262-style core JS cases (`ecmascript_core.json`)
   - `wasm/*`: WebAssembly 3.0 MVP/bulk-memory/multi-value/SIMD/tail-call/exceptions/traps/invalid (`wasm_core.py`)
   - `html5lib/*`: Real `.dat` tree-construction parser & serializer (`html5lib_core.dat`)
@@ -108,7 +108,7 @@ def parse_html5lib_dat(text: str) -> list[Html5libCase]:
     return cases
 
 
-def _hemo_env(tmp: pathlib.Path) -> dict[str, str]:
+def _odin_env(tmp: pathlib.Path) -> dict[str, str]:
     env = dict(os.environ)
     for k, sub in (("XDG_RUNTIME_DIR", "run"), ("XDG_DATA_HOME", "data"), ("XDG_CACHE_HOME", "cache"), ("XDG_CONFIG_HOME", "config")):
         p = tmp / sub
@@ -134,9 +134,9 @@ def _start_server(directory: pathlib.Path):
     return srv, port
 
 
-def _eval_raw(hemo: pathlib.Path, env: dict[str, str], sess: str, expr: str, timeout: int = 30) -> tuple[str, str]:
+def _eval_raw(odin: pathlib.Path, env: dict[str, str], sess: str, expr: str, timeout: int = 30) -> tuple[str, str]:
     try:
-        proc = subprocess.run([str(hemo), "--session", sess, "eval", expr], capture_output=True, text=True, env=env, timeout=timeout)
+        proc = subprocess.run([str(odin), "--session", sess, "eval", expr], capture_output=True, text=True, env=env, timeout=timeout)
     except subprocess.TimeoutExpired:
         return ("TIMEOUT", "timed out")
     if proc.returncode != 0:
@@ -151,7 +151,7 @@ def _decode_eval_json(raw: str):
     return val
 
 
-def _run_ecmascript(hemo: pathlib.Path, env: dict[str, str], sess: str, base_url: str, results: dict[str, str], notes: dict[str, str]) -> None:
+def _run_ecmascript(odin: pathlib.Path, env: dict[str, str], sess: str, base_url: str, results: dict[str, str], notes: dict[str, str]) -> None:
     cases = json.loads((FIXTURES_DIR / "ecmascript_core.json").read_text(encoding="utf-8"))
     runner_js = (
         "(async () => {"
@@ -170,8 +170,8 @@ def _run_ecmascript(hemo: pathlib.Path, env: dict[str, str], sess: str, base_url
         "  return JSON.stringify(out);"
         "})()"
     )
-    subprocess.run([str(hemo), "--session", sess, "open", base_url + "blank.html"], capture_output=True, env=env, timeout=30)
-    st, raw = _eval_raw(hemo, env, sess, runner_js, timeout=60)
+    subprocess.run([str(odin), "--session", sess, "open", base_url + "blank.html"], capture_output=True, env=env, timeout=30)
+    st, raw = _eval_raw(odin, env, sess, runner_js, timeout=60)
     if st != "OK":
         for c in cases:
             tid = f"ecmascript/{c['id']}"
@@ -191,7 +191,7 @@ def _run_ecmascript(hemo: pathlib.Path, env: dict[str, str], sess: str, base_url
             notes[f"ecmascript/{c['id']}"] = f"bad runner output: {exc} raw={raw[:160]}"
 
 
-def _run_wasm(hemo: pathlib.Path, env: dict[str, str], sess: str, base_url: str, results: dict[str, str], notes: dict[str, str]) -> None:
+def _run_wasm(odin: pathlib.Path, env: dict[str, str], sess: str, base_url: str, results: dict[str, str], notes: dict[str, str]) -> None:
     cases = build_wasm_cases()
     payload = [
         {"id": c.id, "kind": c.kind, "b64": c.wasm_b64, "export": c.export, "args": list(c.args), "expect": c.expect}
@@ -228,8 +228,8 @@ def _run_wasm(hemo: pathlib.Path, env: dict[str, str], sess: str, base_url: str,
         "  return JSON.stringify(out);"
         "})()"
     )
-    subprocess.run([str(hemo), "--session", sess, "open", base_url + "blank.html"], capture_output=True, env=env, timeout=30)
-    st, raw = _eval_raw(hemo, env, sess, runner_js, timeout=60)
+    subprocess.run([str(odin), "--session", sess, "open", base_url + "blank.html"], capture_output=True, env=env, timeout=30)
+    st, raw = _eval_raw(odin, env, sess, runner_js, timeout=60)
     if st != "OK":
         for c in cases:
             results[f"wasm/{c.id}"] = st
@@ -249,7 +249,7 @@ def _run_wasm(hemo: pathlib.Path, env: dict[str, str], sess: str, base_url: str,
 
 
 def _run_html5lib(
-    hemo: pathlib.Path,
+    odin: pathlib.Path,
     env: dict[str, str],
     sess: str,
     site: pathlib.Path,
@@ -277,12 +277,12 @@ def _run_html5lib(
             tid = f"{prefix}/{c.index:03d}"
             fname = f"{dat_path.stem}_{c.index:03d}.html"
             (hdir / fname).write_text(c.data, encoding="utf-8")
-            proc = subprocess.run([str(hemo), "--session", sess, "open", f"{base_url}h5/{fname}"], capture_output=True, text=True, env=env, timeout=15)
+            proc = subprocess.run([str(odin), "--session", sess, "open", f"{base_url}h5/{fname}"], capture_output=True, text=True, env=env, timeout=15)
             if proc.returncode != 0:
                 results[tid] = "CRASH"
                 notes[tid] = (proc.stdout + proc.stderr).strip()[:200]
                 continue
-            st, raw = _eval_raw(hemo, env, sess, HTML5LIB_SERIALIZER_JS, timeout=15)
+            st, raw = _eval_raw(odin, env, sess, HTML5LIB_SERIALIZER_JS, timeout=15)
             if st != "OK":
                 results[tid] = st
                 notes[tid] = raw
@@ -298,9 +298,9 @@ def _run_html5lib(
                 notes[tid] = f"got={got_tree.splitlines()[:4]} want={c.expected_tree.splitlines()[:4]}"
 
 
-def _run_wpt(hemo: pathlib.Path, env: dict[str, str], sess: str, base_url: str, results: dict[str, str], notes: dict[str, str]) -> None:
-    subprocess.run([str(hemo), "--session", sess, "open", base_url + "wpt_core.html"], capture_output=True, env=env, timeout=30)
-    st, raw = _eval_raw(hemo, env, sess, "window.__runWptCore()", timeout=60)
+def _run_wpt(odin: pathlib.Path, env: dict[str, str], sess: str, base_url: str, results: dict[str, str], notes: dict[str, str]) -> None:
+    subprocess.run([str(odin), "--session", sess, "open", base_url + "wpt_core.html"], capture_output=True, env=env, timeout=30)
+    st, raw = _eval_raw(odin, env, sess, "window.__runWptCore()", timeout=60)
     if st != "OK":
         results["wpt/core_runner"] = st
         notes["wpt/core_runner"] = raw
@@ -376,29 +376,29 @@ def evaluate_conformance(
 
 def run(ctx: RunContext) -> SuiteResult:
     t0 = time.monotonic()
-    hemo = ctx.hemo_bin
-    if not hemo.exists():
-        return SuiteResult("s08_conformance", "FAIL", 0.0, f"Binary not found: {hemo}")
+    odin = ctx.odin_bin
+    if not odin.exists():
+        return SuiteResult("s08_conformance", "FAIL", 0.0, f"Binary not found: {odin}")
 
     results: dict[str, str] = {}
     notes: dict[str, str] = {}
-    with tempfile.TemporaryDirectory(prefix="hemo-conf-") as td:
+    with tempfile.TemporaryDirectory(prefix="odin-conf-") as td:
         tmp = pathlib.Path(td)
         site = tmp / "site"
         site.mkdir()
         (site / "blank.html").write_text("<!doctype html><title>Conf</title><body></body>", encoding="utf-8")
         (site / "wpt_core.html").write_text((FIXTURES_DIR / "wpt_core.html").read_text(encoding="utf-8"), encoding="utf-8")
-        env = _hemo_env(tmp)
+        env = _odin_env(tmp)
         srv, port = _start_server(site)
         base_url = f"http://127.0.0.1:{port}/"
         sess = f"s08-{os.getpid()}"
         try:
-            _run_ecmascript(hemo, env, sess, base_url, results, notes)
-            _run_wasm(hemo, env, sess, base_url, results, notes)
-            _run_wpt(hemo, env, sess, base_url, results, notes)
-            _run_html5lib(hemo, env, sess, site, base_url, results, notes, max_cases=None if ctx.tier in ("C", "D") else 30)
+            _run_ecmascript(odin, env, sess, base_url, results, notes)
+            _run_wasm(odin, env, sess, base_url, results, notes)
+            _run_wpt(odin, env, sess, base_url, results, notes)
+            _run_html5lib(odin, env, sess, site, base_url, results, notes, max_cases=None if ctx.tier in ("C", "D") else 30)
         finally:
-            subprocess.run([str(hemo), "--session", sess, "quit"], capture_output=True, env=env, timeout=15)
+            subprocess.run([str(odin), "--session", sess, "quit"], capture_output=True, env=env, timeout=15)
             srv.shutdown()
 
     status, summary, details, improvements, bugs, metrics = evaluate_conformance(

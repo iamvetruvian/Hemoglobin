@@ -88,7 +88,7 @@ priv fn shape_of(r: Rect) -> u64 needs { System } { gdi(c"CreateRectRgn", [n(r.l
 
 /// Windows calls this with each screen, whose part without the task bar joins the shape `all`.
 @target(os: "windows")
-@c_fn("hemo_user32_screen")
+@c_fn("odin_user32_screen")
 priv fn on_monitor(screen: u64, _dc: u64, _place: u64, all: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (s, either) = (lend(Screen {}), 2u64)
@@ -160,7 +160,7 @@ priv fn hook(from: u32, to: u32, process: u32) -> u64 needs { System } { user(c"
 
 /// Something happened to a window, or to a part of one, which doesn't matter here.
 @target(os: "windows")
-@c_fn("hemo_user32_change")
+@c_fn("odin_user32_change")
 priv fn on_change(_hook: u64, _what: u32, w: u64, of: u32, child: u32) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let the_whole: u64 = 2

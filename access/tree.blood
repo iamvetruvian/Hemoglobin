@@ -1,6 +1,6 @@
 /// The pages of the window as they told what is on them: `page.AccessNews`. Everything here comes from a page, so nothing of it is
 /// taken for granted: an item can be named twice, by itself, or not be there at all.
-namespace hemo.access
+namespace odin.access
 
 struct Tree {
     page: u32
@@ -70,7 +70,7 @@ fn Tree.take(mut t: Tree, move items: Vec<page.Item>) -> Vec<(page.Item, Option<
     old
 }
 
-priv fn shorten(mut text: str) { if text.len() > MOST_TEXT { text = hemo.cut(text, MOST_TEXT) } }
+priv fn shorten(mut text: str) { if text.len() > MOST_TEXT { text = odin.cut(text, MOST_TEXT) } }
 
 /// Goes through all from the first one on, and drops what it doesn't come to.
 priv fn Tree.settle(mut t: Tree, mut old: Vec<(page.Item, Option<(u64, u32)>)>) {

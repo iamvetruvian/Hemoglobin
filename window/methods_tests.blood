@@ -1,4 +1,4 @@
-namespace hemo.window
+namespace odin.window
 
 /// A message of the bus: an answer to the call `answers`, or a signal with this name.
 priv fn bus_message(kind: u8, answers: u32, name: str, body: [u8]) -> std.bytes.Bytes {

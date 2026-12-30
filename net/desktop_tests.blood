@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 test "Plasma names a proxy or a script, but can leave either switched off" {
     let settings = "[Other]\nProxyType=1\n[Proxy Settings]\nhttpProxy=http://web.example 8123\nhttpsProxy=http://tls.example 3128\nNoProxyFor=internal.example, *.near.example\nProxy Config Script=http://config.example/file.pac\n"

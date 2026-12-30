@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 @target(os: "windows")
 priv extern service WinTestSys {
@@ -11,7 +11,7 @@ priv extern service WinTestSys {
 }
 
 /// Processes that these tests start run the same test again, and see by this that they are the ones to be locked in.
-priv const ROLE: str = "HEMO_TEST_ROLE"
+priv const ROLE: str = "ODIN_TEST_ROLE"
 
 /// Starts the test that calls this once more, as a page process is started.
 priv fn start_locked(role: str, env: [str], sheet: i32) -> Process needs { Win32, std.sys.Env, std.os.Libc } fails { std.sys.IoError } {
@@ -48,7 +48,7 @@ priv fn try_the_container() -> Vec<str> needs { WinTestSys, Win32, Paper, std.os
     note(mut said, (try std.sys.Fs.read(kept)).is_ok(), "reads $kept")
     note(mut said, (try std.sys.Fs.remove(kept)).is_ok(), "removes $kept")
     for x in [folder.clone(), "C:\\", "C:\\Users", "C:\\Users\\Public"] { note(mut said, (try std.sys.Fs.list(x)).is_ok(), "lists $x") }
-    for x in [kept, "$folder\\escaped", "C:\\Users\\Public\\hemo-escaped", "C:\\Windows\\Temp\\hemo-escaped"] { note(mut said, (try std.sys.write_text(x, "x")).is_ok(), "writes $x") }
+    for x in [kept, "$folder\\escaped", "C:\\Users\\Public\\odin-escaped", "C:\\Windows\\Temp\\odin-escaped"] { note(mut said, (try std.sys.write_text(x, "x")).is_ok(), "writes $x") }
 
     // The network, and whoever else is there.
     let door = std.num.parse_u64(given("DOOR")) ?? 0
@@ -70,7 +70,7 @@ priv fn try_the_container() -> Vec<str> needs { WinTestSys, Win32, Paper, std.os
     let (input, output) = (WinTestSys.GetStdHandle(0xFFFF_FFF6), WinTestSys.GetStdHandle(0xFFFF_FFF5))
     note(mut said, WinTestSys.ImpersonateNamedPipeClient(input) != 0 || WinTestSys.ImpersonateNamedPipeClient(output) != 0, "acts as the browser")
     note(mut said, start_alone_on_windows("C:\\Windows\\System32\\cmd.exe", ["cmd", "/c", "exit"]).is_some(), "starts a program")
-    note(mut said, start_alone_on_windows(own_program(), ["hemo", "--version"]).is_some(), "starts itself")
+    note(mut said, start_alone_on_windows(own_program(), ["odin", "--version"]).is_some(), "starts itself")
 
     // Its own process: code, libraries, the registry, and windows with their clipboard, which are all in this library.
     let (make, read_write, read_run, all, before) = (0x3000u32, 4u32, 0x20u32, 0x40u32, 0u32)
@@ -111,7 +111,7 @@ test "on Windows a page process opens, reaches and starts nothing, and goes on" 
             let _ = std.os.write_raw_all(1, "tried: ${std.text.join(try_the_container(), ", ")}.") catch { std.os.Errno { .. } => () }
             std.sys.Process.exit(0)
         }
-        let folder = "${std.sys.temp_dir()}\\hemo-test-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let folder = "${std.sys.temp_dir()}\\odin-test-${hex(std.sys.Random.bytes(6) ?? [])}"
         let kept = "$folder\\kept"
         std.sys.Fs.make_dir_all(folder)?
         std.sys.write_text(kept, "x")?

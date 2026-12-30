@@ -25,7 +25,7 @@ fn spell(head: u64, order: desk.Order) needs { System } {
 priv struct Speller { makes: u64, all: Vec<(str, u64)> = [] }
 
 @target(os: "windows")
-@c_fn("hemo_user32_spell")
+@c_fn("odin_user32_spell")
 priv fn run_speller(_: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (m, stays_there, for_all_threads) = (lend(Message {}), 0u64, 0u64)

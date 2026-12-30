@@ -1,5 +1,5 @@
 /// What the user wants gone: where they were, and what sites keep on this computer.
-namespace hemo
+namespace odin
 
 /// Of what sites keep: all that the user has there, what changed since then in seconds since 1970, what one origin has, or all of another user.
 pub enum Share { All, Since(i64), Of(str), User(u32) }

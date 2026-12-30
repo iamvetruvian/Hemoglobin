@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// A window whose desktop has a keyring, and a page in it.
 priv fn Browser.at_page(mut b: Browser, address: str) -> (u32, u32) needs { Machine } {

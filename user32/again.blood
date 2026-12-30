@@ -2,11 +2,11 @@
 namespace user32
 
 /// When it broke before, in milliseconds since the computer started. Each process hands that on to the next.
-const BROKE: str = "HEMO_BROKE"
+const BROKE: str = "ODIN_BROKE"
 /// Whom the browser goes on for after an update: `newer.blood`.
-const AGAIN: str = "HEMO_AGAIN"
+const AGAIN: str = "ODIN_AGAIN"
 /// The job that this process is in: `start_on_windows`.
-const JOB: str = "HEMO_JOB"
+const JOB: str = "ODIN_JOB"
 
 /// Whoever breaks as soon as that would do so again.
 priv const LONG_ENOUGH: u64 = 20_000_000_000
@@ -46,14 +46,14 @@ fn begin_anew(head: u64) needs { System } {
     if !desk.is_breakdown(back(code)) || !has_ended { return }
     let .Some((broke, is_late)) = once_more(variable(BROKE), kernel(c"GetTickCount64", [])) else { return }
     // What is for this process alone would mislead that one.
-    for (name, value) in [(BROKE, broke), (AGAIN, ""), (JOB, ""), ("HEMO_SHEET", "")] {
+    for (name, value) in [(BROKE, broke), (AGAIN, ""), (JOB, ""), ("ODIN_SHEET", "")] {
         let (name, value) = (lend_text(name), if value == "" { 0 } else { lend_text(value) })
         let _ = kernel(c"SetEnvironmentVariableW", [name, value])
         for at in [name, value] { Kit.free(at) }
     }
     // `STARTUPINFOW` and `PROCESS_INFORMATION`, and the rest as in `launch_alone`.
     let (path, room, about, made) = (Kit.calloc(32768, 2), 32768u64, Kit.calloc(13, 8), Kit.calloc(3, 8))
-    let words = lend_text("hemo ${if is_late { "--calm " } else { "" }}${text_at(h.returns, kernel(c"lstrlenW", [h.returns]) & 0xFFFF)}")
+    let words = lend_text("odin ${if is_late { "--calm " } else { "" }}${text_at(h.returns, kernel(c"lstrlenW", [h.returns]) & 0xFFFF)}")
     let _ = kernel(c"GetModuleFileNameW", [0, path, room])
     set(about, 104u32)
     let (alone_without_a_console, out_of_job) = (0x208u64, 0x100_0000u64)

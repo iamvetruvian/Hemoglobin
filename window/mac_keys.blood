@@ -1,5 +1,5 @@
 /// The keys and pointers of a Mac: what `cocoa` calls them, and what the web does.
-namespace hemo.window
+namespace odin.window
 
 /// `KeyboardEvent.code` by the numbers that Apple has for keys.
 priv const MAC_PLACES: str = """

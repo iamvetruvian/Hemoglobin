@@ -1,6 +1,6 @@
 /// `caches`: answers that the scripts of an origin keep for later. What they are is in memory, and the bodies are in files if the
 /// profile has a name. Threads write and read those: `chores.blood`.
-namespace hemo
+namespace odin
 
 struct CacheStore {
     /// `Page.storage` of those who share it.

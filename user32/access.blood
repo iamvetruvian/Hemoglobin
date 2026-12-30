@@ -315,7 +315,7 @@ priv fn has(at: u64, k: u64) -> bool needs { System } {
 
 /// `IUnknown`: whether it is one of what somebody wants, and how many want it.
 @target(os: "windows")
-@c_fn("hemo_user32_query")
+@c_fn("odin_user32_query")
 priv fn on_query(me: u64, wanted: u64, into: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let ((_, at), name, anything) = (meant(me), see<[u64; 2]>(wanted), [0u64, 0x4600_0000_0000_00C0])
@@ -332,16 +332,16 @@ priv fn on_query(me: u64, wanted: u64, into: u64) -> u32 {
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_more")
+@c_fn("odin_user32_more")
 priv fn on_more(me: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { count(meant(me).1, true) } } }
 
 @target(os: "windows")
-@c_fn("hemo_user32_less")
+@c_fn("odin_user32_less")
 priv fn on_less(me: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { count(meant(me).1, false) } } }
 
 /// What is at a point of the screen. A function gets real numbers in another way than all others.
 @target(os: "windows")
-@c_fn("hemo_user32_point")
+@c_fn("odin_user32_point")
 priv fn on_point(me: u64, x: f64, y: f64, into: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let t = thing_of(me)
@@ -353,7 +353,7 @@ priv fn on_point(me: u64, x: f64, y: f64, into: u64) -> u32 {
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_number")
+@c_fn("odin_user32_number")
 priv fn on_number(me: u64, x: f64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let t = thing_of(me)
@@ -403,7 +403,7 @@ priv fn act_on_thing(at: u64, t: Thing, method: str, a: u64, b: u64, c: u64) -> 
             let (which, framework) = (a & 0xFFFF_FFFF, 30024u64)
             let name = if PROPERTIES[..].find_index({ p => p.0 == which }) is .Some(i) { PROPERTIES[i].1.clone() } else { "" }
             // Screen readers know by this name how web pages say what they are: `AriaProperties` and the like.
-            let f: desk.Fact = if which == framework { .Text(if is_window { "Hemoglobin" } else { "Chrome" }) } else if name == "" || is_window { .Nothing } else { named(facts_of(at), name) }
+            let f: desk.Fact = if which == framework { .Text(if is_window { "Odin" } else { "Chrome" }) } else if name == "" || is_window { .Nothing } else { named(facts_of(at), name) }
             put_variant(w, b, if name == "Culture" { language(f) } else { f })
         }
         "HostRawElementProvider" => {
@@ -506,58 +506,58 @@ priv fn act_on_text(at: u64, t: Thing, method: str, a: u64, b: u64, c: u64, d: u
 // Each place in a table needs a function of its own.
 
 @target(os: "windows")
-@c_fn("hemo_user32_slot0")
+@c_fn("odin_user32_slot0")
 priv fn slot0(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 0, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot1")
+@c_fn("odin_user32_slot1")
 priv fn slot1(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 1, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot2")
+@c_fn("odin_user32_slot2")
 priv fn slot2(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 2, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot3")
+@c_fn("odin_user32_slot3")
 priv fn slot3(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 3, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot4")
+@c_fn("odin_user32_slot4")
 priv fn slot4(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 4, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot5")
+@c_fn("odin_user32_slot5")
 priv fn slot5(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 5, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot6")
+@c_fn("odin_user32_slot6")
 priv fn slot6(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 6, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot7")
+@c_fn("odin_user32_slot7")
 priv fn slot7(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 7, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot8")
+@c_fn("odin_user32_slot8")
 priv fn slot8(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 8, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot9")
+@c_fn("odin_user32_slot9")
 priv fn slot9(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 9, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot10")
+@c_fn("odin_user32_slot10")
 priv fn slot10(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 10, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot11")
+@c_fn("odin_user32_slot11")
 priv fn slot11(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 11, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot12")
+@c_fn("odin_user32_slot12")
 priv fn slot12(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 12, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot13")
+@c_fn("odin_user32_slot13")
 priv fn slot13(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 13, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot14")
+@c_fn("odin_user32_slot14")
 priv fn slot14(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 14, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot15")
+@c_fn("odin_user32_slot15")
 priv fn slot15(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 15, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot16")
+@c_fn("odin_user32_slot16")
 priv fn slot16(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 16, a, b, c, d) } } }
 @target(os: "windows")
-@c_fn("hemo_user32_slot17")
+@c_fn("odin_user32_slot17")
 priv fn slot17(me: u64, a: u64, b: u64, c: u64, d: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { act(me, 17, a, b, c, d) } } }
 
 test "interfaces have their methods, and nothing is named twice" {

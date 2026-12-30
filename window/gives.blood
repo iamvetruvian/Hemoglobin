@@ -1,6 +1,6 @@
 /// What the user drags out of a window in X, by version 5 of XDND: https://www.freedesktop.org/wiki/Specifications/XDND/. We look for the window under the mouse
 /// that takes such things, ask what it thinks of each place, and hand it out like copied text. `drops.blood` is the other side of that.
-namespace hemo.window
+namespace odin.window
 
 /// Something on its way.
 priv struct Giving {

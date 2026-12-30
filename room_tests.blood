@@ -1,5 +1,5 @@
 /// Tabs that sleep because the memory of the computer runs short.
-namespace hemo
+namespace odin
 
 priv fn memory(left: u64, swap: u64) -> str { "MemTotal:        8000000 kB\nMemFree:          100000 kB\nMemAvailable:    $left kB\nSwapTotal:       2000000 kB\nSwapFree:        $swap kB\n" }
 

@@ -1,9 +1,9 @@
-# Hemoglobin 0.6.1 — Complete Architecture Guide
+# Odin 0.6.1 — Complete Architecture Guide
 
-**Hemoglobin** (`hemo`) is a full web browser built completely from scratch in [Blood](https://blood-lang.org) (`0.0.25`), targeting Linux (Wayland & X11), macOS, and Windows. Zero code is copied, translated, or linked from Blink, WebKit, Gecko, Servo, V8, SpiderMonkey, JSC, QuickJS, Skia, FreeType, or HarfBuzz. Its HTML/CSS/layout/font/paint/PDF/SVG/WebGL/JS/Wasm/media/audio/WebRTC/TLS/HTTP2/windowing/UI/accessibility stacks all compile into a single ~30 MB self-contained native binary (`./hemo`).
+**Odin** (`odin`) is a full web browser built completely from scratch in [Blood](https://blood-lang.org) (`0.0.25`), targeting Linux (Wayland & X11), macOS, and Windows. Zero code is copied, translated, or linked from Blink, WebKit, Gecko, Servo, V8, SpiderMonkey, JSC, QuickJS, Skia, FreeType, or HarfBuzz. Its HTML/CSS/layout/font/paint/PDF/SVG/WebGL/JS/Wasm/media/audio/WebRTC/TLS/HTTP2/windowing/UI/accessibility stacks all compile into a single ~30 MB self-contained native binary (`./odin`).
 
 > [!NOTE]
-> Scope and scale verified on this checkout (`3f518345`, `hemo 0.6.1`): **1,102 `.blood` files / 434,155 lines** across 5 workspace packages declared in [workspace.blood](workspace.blood) (`.`, `engine`, `desk`, `cocoa`, `user32`), plus 1 tiny Windows linker helper ([stack.c](stack.c)).
+> Scope and scale verified on this checkout (`3f518345`, `odin 0.6.1`): **1,102 `.blood` files / 434,155 lines** across 5 workspace packages declared in [workspace.blood](workspace.blood) (`.`, `engine`, `desk`, `cocoa`, `user32`), plus 1 tiny Windows linker helper ([stack.c](stack.c)).
 
 ---
 
@@ -11,19 +11,19 @@
 
 | Package / Folder | Namespace | Files | Lines | Responsibility |
 |---|---|---:|---:|---|
-| `.` (root) | `hemo` | 112 | 30,516 | Browser coordinator, tabs/frames/BFCache, OS sandboxes, IPC/shmem, persistence, ad blocker, hardware |
-| `net/` | `hemo.net` | 39 | 12,504 | HTTP/1.1, HTTP/2, TLS 1.3/1.2 + ML-KEM-768, AIA, CORS/CORP/CORB/SRI, partitioned cookies, disk cache |
-| `window/` | `hemo.window` | 41 | 12,426 | Native Linux Wayland & X11 wire clients, XKB/IME, D-Bus, PipeWire, keyring, MPRIS2, `desk` host |
-| `ui/` | `hemo.ui` | 6 | 9,588 | Self-hosted browser chrome (tabs/sidebar/spaces/split view/omnibox/settings/print) & DevTools |
-| `agent/` | `hemo` | 10 | 6,303 | CLI daemon/sessions, `hemo mcp`, diffing, stable `eN` refs, shared-tab & behind-window security |
-| `access/` | `hemo.access` | 11 | 3,833 | Unified chrome + page accessibility tree for AT-SPI2 (Linux), VoiceOver (macOS), UIA (Windows) |
-| `driver/` | `hemo.driver` | 16 | 3,780 | WebDriver Classic (HTTP), WebDriver BiDi (WS + CDDL), virtual WebAuthn authenticators |
-| `sound/` | `hemo.sound` | 6 | 2,181 | 48 kHz mixer & mic capture (PulseAudio, AudioToolbox, WASAPI) + SIMD Kalman echo canceller |
-| `fido/` | `hemo.fido` | 5 | 721 | Sandboxed USB CTAP2/CTAP1 FIDO2 security-key worker (`hemo --key`) |
-| `plugin/` | `hemo.plugin` | 1 | 177 | `plugin.json` + `page.js` + sandboxed `main.js` command/request hooks |
+| `.` (root) | `odin` | 112 | 30,516 | Browser coordinator, tabs/frames/BFCache, OS sandboxes, IPC/shmem, persistence, ad blocker, hardware |
+| `net/` | `odin.net` | 39 | 12,504 | HTTP/1.1, HTTP/2, TLS 1.3/1.2 + ML-KEM-768, AIA, CORS/CORP/CORB/SRI, partitioned cookies, disk cache |
+| `window/` | `odin.window` | 41 | 12,426 | Native Linux Wayland & X11 wire clients, XKB/IME, D-Bus, PipeWire, keyring, MPRIS2, `desk` host |
+| `ui/` | `odin.ui` | 6 | 9,588 | Self-hosted browser chrome (tabs/sidebar/spaces/split view/omnibox/settings/print) & DevTools |
+| `agent/` | `odin` | 10 | 6,303 | CLI daemon/sessions, `odin mcp`, diffing, stable `eN` refs, shared-tab & behind-window security |
+| `access/` | `odin.access` | 11 | 3,833 | Unified chrome + page accessibility tree for AT-SPI2 (Linux), VoiceOver (macOS), UIA (Windows) |
+| `driver/` | `odin.driver` | 16 | 3,780 | WebDriver Classic (HTTP), WebDriver BiDi (WS + CDDL), virtual WebAuthn authenticators |
+| `sound/` | `odin.sound` | 6 | 2,181 | 48 kHz mixer & mic capture (PulseAudio, AudioToolbox, WASAPI) + SIMD Kalman echo canceller |
+| `fido/` | `odin.fido` | 5 | 721 | Sandboxed USB CTAP2/CTAP1 FIDO2 security-key worker (`odin --key`) |
+| `plugin/` | `odin.plugin` | 1 | 177 | `plugin.json` + `page.js` + sandboxed `main.js` command/request hooks |
 | `desk/` | `desk` | 2 | 554 | Pure `caps: []` IPC protocol between browser process and isolated native window toolkits |
-| `cocoa/` | `cocoa` | 19 | 3,713 | Isolated macOS AppKit/`IOSurface`/AVFoundation/ScreenCaptureKit process (`hemo --cocoa`) |
-| `user32/` | `user32` | 17 | 3,901 | Isolated Windows USER32/DWM/OLE/WinRT/UIA process (`hemo --user32`) |
+| `cocoa/` | `cocoa` | 19 | 3,713 | Isolated macOS AppKit/`IOSurface`/AVFoundation/ScreenCaptureKit process (`odin --cocoa`) |
+| `user32/` | `user32` | 17 | 3,901 | Isolated Windows USER32/DWM/OLE/WinRT/UIA process (`odin --user32`) |
 | `engine/package.blood` | `engine` | 1 | 8 | Zero-capability (`caps: []`) pure engine package boundary |
 | `engine/web/` | `web` | 116 + 81 `script/` | 84,657 | Two-tier Web APIs: Blood builtins + 94 lazy embedded JS parts + 45 reverse hooks |
 | `engine/js/` | `js` | 118 + 10 `script/` | 44,655 | NaN-boxed register VM, generational+full GC, ICs, RegExp, Intl, Temporal, Iterator/`using` |
@@ -47,7 +47,7 @@
 
 ---
 
-## 2. The Blood Language & How It Enables Hemoglobin
+## 2. The Blood Language & How It Enables Odin
 
 Blood (`anomalyco/blood`) is a self-hosted, pre-alpha systems language compiling via LLVM/Clang to native code and WebAssembly.
 
@@ -59,7 +59,7 @@ Blood (`anomalyco/blood`) is a self-hosted, pre-alpha systems language compiling
 ### Ownership, Types & Error Semantics
 - **Zero-GC, lexical single ownership (no `'a` lifetimes):** Every value has one lexical owner dropped deterministically on scope exit (immediately after last use — hence `AGENTS.md` reminds keeping C-referenced values alive). Loans (`view T`, `view str`, slices) use lexical origin tracking; returned borrowed views declare `from { param }`.
 - **Call-site passing modes:** `x: T` (read borrow), `mut x: T` (exclusive mutable borrow, automatic on dot-call receivers), `move x: T` (ownership transfer). Values are moved out of mutable containers with `std.mem.take(mut x)` / `std.mem.replace`.
-- **Indexed pools instead of mutable enum payloads:** Because Blood enum payloads cannot be mutated in place, Hemoglobin keeps mutable objects in flat arena pools referenced by `Copy` ID enums (e.g., `js.Kind` → `js.Pool<T>`, `dom.NodeId`, `dom.Control`).
+- **Indexed pools instead of mutable enum payloads:** Because Blood enum payloads cannot be mutated in place, Odin keeps mutable objects in flat arena pools referenced by `Copy` ID enums (e.g., `js.Kind` → `js.Pool<T>`, `dom.NodeId`, `dom.Control`).
 - **Linear types (`linear`):** Resources like `Fd`, `Task<T, E>`, `Mutex<T>`, `Shared<T>`, and `Channel<T>` must be consumed exactly once (`Vec.new_linear()` stores spawned worker handles in [child.blood](child.blood)).
 - **Explicit capabilities (`needs`/`provide`/`caps`):** Side effects are resolved statically (zero vtable overhead). Root entrypoints in [main.blood](main.blood) construct a tailored `provide { ... }` block per process mode (`--page`, `--cocoa`, `--user32`, `--key`, browser). Tests swap in `std.sys.MemFs` and `std.sys.Env.Test` cleanly.
 - **Typed failures vs traps:** Checked arithmetic traps on overflow (hash/bit code uses `@overflow(wrap)`). Recoverable errors declare `fails { ... }` (e.g., `fails { js.Throw }` across JS/Web/Page functions, `fails { Bad }` in CSS), handled via `?`, `??`, `try`, `try { ... } catch`, `defer`/`errdefer`. Function pointers cannot declare `fails` or capture, so dispatch uses `Copy` enums + `match` (`web.Fn`, `js.Native`).
@@ -67,19 +67,19 @@ Blood (`anomalyco/blood`) is a self-hosted, pre-alpha systems language compiling
 - **Metaprogramming & serialization:** `@derive(bind.Pack)` generates nameless binary codecs for both IPC (`page.In`/`page.Out`, `desk`) and on-disk profile formats (guarded by [kept_tests.blood](kept_tests.blood)). Custom BIR-VM `@deriver`s generate CSS property inheritance (`css.Held` in [apply.blood](engine/css/apply.blood)) and JS builtin tables (`js.derive_builtins` in [builtins.blood](engine/js/builtins.blood)).
 - **Structured concurrency:** `std.tasks` provides `scope { fork { ... } }`, `par_map_dynamic`, `par_for_chunks_mut`, `Channel<T>`, `Mutex<T>`, `Shared<T>`, and cooperative cancellation.
 
-### Why Blood Uniquely Fits Hemoglobin
+### Why Blood Uniquely Fits Odin
 In [engine/package.blood](engine/package.blood), `caps: []` combined with zero `needs { ... }` and zero `ffi` means **the compiler itself** guarantees the entire 344k-line browser engine (HTML, CSS, JS, Wasm, fonts, layout, paint, PDF, media, WebRTC) is pure bytes-in / messages-out — adding a compile-time security boundary directly inside the OS-level process sandbox. Similarly, [desk/package.blood](desk/package.blood) is `caps: []`, and [cocoa/package.blood](cocoa/package.blood) and [user32/package.blood](user32/package.blood) declare `caps: []` with minimal audited `ffi.symbols` allowlists.
 
 ---
 
 ## 3. Multi-Process Topology, OS Sandboxing & IPC
 
-Hemoglobin compiles to a single binary (`hemo`) that re-execs itself into specialized process roles based on `args[0]` in [main.blood](main.blood).
+Odin compiles to a single binary (`odin`) that re-execs itself into specialized process roles based on `args[0]` in [main.blood](main.blood).
 
 ```mermaid
 flowchart LR
     CLI["CLI / MCP / Driver Client"] <-->|"Unix socket / Named pipe / stdin"| B
-    subgraph Browser["hemo (Trusted Browser Process)"]
+    subgraph Browser["odin (Trusted Browser Process)"]
         B["Browser Coordinator\n(browser.blood / hear.blood)"]
         NET["net/ (HTTP/2, TLS, Cookies, Cache)"]
         DISK["Profile, IDB WAL, Cache, Vaults"]
@@ -120,14 +120,14 @@ flowchart LR
 
 | Platform | File | Key Mechanisms Applied Before Reading Untrusted Input |
 |---|---|---|
-| **Linux** | [sandbox.blood](sandbox.blood) | `PR_SET_PDEATHSIG(SIGKILL)`, `PR_SET_DUMPABLE(0)`, `RLIMIT_AS = 8 GiB`, `RLIMIT_STACK = 64 MiB`, `PR_SET_NO_NEW_PRIVS`, **seccomp-BPF**: checks native arch (`x86_64`/`aarch64`, else `KILL`), **W^X** (`mmap`/`mprotect` with `PROT_EXEC` → `KILL`), blocks `write`/`writev`/`sendto` to `fd 3` (`SHEET`) & `fd 4` (`TRAYS`), `clone` restricted to exact glibc thread flags `0x3D_0F00` (`clone3` → `ENOSYS`), **strict 29-syscall allowlist** (default `EPERM`). Also reused by `hemo --key`. |
-| **macOS** | [seatbelt.blood](seatbelt.blood) | `pthread` `kqueue` `EVFILT_PROC`/`NOTE_EXIT` parent-death watcher (`_exit(0)`), `RLIMIT_CORE = 0`, `RLIMIT_AS + 8 GiB` + `100 ms` `ITIMER_PROF`/`SIGPROF` RSS watchdog (`hemo_weigh`), `csops` `CS_HARD\|CS_KILL\|CS_ENFORCEMENT`, Seatbelt SBPL `(deny default)` + explicit deny rules for every Unix syscall in `1..=557` outside a 56-call allowlist. |
+| **Linux** | [sandbox.blood](sandbox.blood) | `PR_SET_PDEATHSIG(SIGKILL)`, `PR_SET_DUMPABLE(0)`, `RLIMIT_AS = 8 GiB`, `RLIMIT_STACK = 64 MiB`, `PR_SET_NO_NEW_PRIVS`, **seccomp-BPF**: checks native arch (`x86_64`/`aarch64`, else `KILL`), **W^X** (`mmap`/`mprotect` with `PROT_EXEC` → `KILL`), blocks `write`/`writev`/`sendto` to `fd 3` (`SHEET`) & `fd 4` (`TRAYS`), `clone` restricted to exact glibc thread flags `0x3D_0F00` (`clone3` → `ENOSYS`), **strict 29-syscall allowlist** (default `EPERM`). Also reused by `odin --key`. |
+| **macOS** | [seatbelt.blood](seatbelt.blood) | `pthread` `kqueue` `EVFILT_PROC`/`NOTE_EXIT` parent-death watcher (`_exit(0)`), `RLIMIT_CORE = 0`, `RLIMIT_AS + 8 GiB` + `100 ms` `ITIMER_PROF`/`SIGPROF` RSS watchdog (`odin_weigh`), `csops` `CS_HARD\|CS_KILL\|CS_ENFORCEMENT`, Seatbelt SBPL `(deny default)` + explicit deny rules for every Unix syscall in `1..=557` outside a 56-call allowlist. |
 | **Windows** | [appcontainer.blood](appcontainer.blood), [win32.blood](win32.blood), [stack.c](stack.c) | **Job Object** (1 active proc, 8 GiB cap, kill-on-close, full UI restrictions `0xFF`), unique zero-capability **LPAC** (Less-Privileged AppContainer, `ALL APPLICATION PACKAGES` removed, deleted immediately after spawn), **Restricted Token** (`DISABLE_MAX_PRIVILEGE`, strips user/group SIDs), strict handle allowlist, no child processes, **13 process mitigation policies** (`0x1111_1111_1111_1105`: DEP, HEASLR, ACG dynamic-code prohibit, CFG, Win32k disable, MS-signed-only, non-system font block, strict handles). Child self-verifies (`find_locks`). `stack.c` sets `/STACK:67108864`. |
 
 ### IPC & Shared-Memory Buffers
-- **Transport ([process.blood](process.blood), [pipes.blood](pipes.blood)):** Length-prefixed `bind.Pack` frames (`MAX_MESSAGE = 256 MiB`). Unix uses nonblocking `AF_UNIX` `socketpair` (1 MiB buffers); Windows bridges 3 anonymous-security unidirectional named pipes to a port-verified localhost TCP socketpair via two Win32 carry threads (`hemo_carry_in`/`out`) so `Poller` works uniformly. Session IPC pipes use strict user/integrity SDDLs verified via `GetSecurityInfo`.
-- **Page Pixel Surface ([sheet.blood](sheet.blood), [coast.blood](coast.blood)):** ~3 GiB virtual reservation (`WHOLE_SHEET`, `fd 3` / `HEMO_SHEET`: Linux `memfd_create` + `F_SEAL_SHRINK`; macOS unlinked `shm_open`; Windows `SEC_RESERVE` section committed via `VirtualAlloc`). Uses a circular row buffer (`Lies { across, high, from, first, spare }`) so vertical scrolling shifts `first` without copying pixels; old buffers are reclaimed via `MADV_REMOVE` / `MADV_FREE_REUSABLE` / `MEM_RESET` after `In.Taken`. `coast.blood` continues scrolling against pre-painted `spare` rows for up to 3s if JS stalls > 30 ms.
-- **Video Overlay Ring ([below.blood](below.blood)):** 512 MiB virtual reservation (`fd 4` / `HEMO_TRAYS`) with 16 `page.Tray` slots (RGBA or planar YUV) decoded directly by child threads, composited beneath a page `Hole` or software-blitted.
+- **Transport ([process.blood](process.blood), [pipes.blood](pipes.blood)):** Length-prefixed `bind.Pack` frames (`MAX_MESSAGE = 256 MiB`). Unix uses nonblocking `AF_UNIX` `socketpair` (1 MiB buffers); Windows bridges 3 anonymous-security unidirectional named pipes to a port-verified localhost TCP socketpair via two Win32 carry threads (`odin_carry_in`/`out`) so `Poller` works uniformly. Session IPC pipes use strict user/integrity SDDLs verified via `GetSecurityInfo`.
+- **Page Pixel Surface ([sheet.blood](sheet.blood), [coast.blood](coast.blood)):** ~3 GiB virtual reservation (`WHOLE_SHEET`, `fd 3` / `ODIN_SHEET`: Linux `memfd_create` + `F_SEAL_SHRINK`; macOS unlinked `shm_open`; Windows `SEC_RESERVE` section committed via `VirtualAlloc`). Uses a circular row buffer (`Lies { across, high, from, first, spare }`) so vertical scrolling shifts `first` without copying pixels; old buffers are reclaimed via `MADV_REMOVE` / `MADV_FREE_REUSABLE` / `MEM_RESET` after `In.Taken`. `coast.blood` continues scrolling against pre-painted `spare` rows for up to 3s if JS stalls > 30 ms.
+- **Video Overlay Ring ([below.blood](below.blood)):** 512 MiB virtual reservation (`fd 4` / `ODIN_TRAYS`) with 16 `page.Tray` slots (RGBA or planar YUV) decoded directly by child threads, composited beneath a page `Hole` or software-blitted.
 - **Off-screen RLE Compression ([packed.blood](packed.blood)):** Compresses hidden/resting tabs after 60s idle (or 2s under pressure) with RLE + identical-row deduplication (~44 MiB 5K → ~2 MiB), returning OS pages and decompressing on up to 8 threads on tab switch.
 - **Cross-Process Web State ([ports.blood](ports.blood), [windows.blood](windows.blood), [shared.blood](shared.blood)):** Routes `MessagePort`s (`MAX_LINES = 10k`/page, `MAX_MAIL = 64 MiB`), opaque window handles (`FAR`/`ELSEWHERE`, COOP enforcement), `BroadcastChannel`, Web Locks, `SharedWorker`s, cross-page `blob:` URLs, and opaque client UUIDs.
 
@@ -155,7 +155,7 @@ Because `engine` has zero ambient capabilities, the host supplies `now: f64` on 
 
 ### Two-Tier Web APIs (`engine/web/` — 197 files), `engine/crypto/` & `engine/spell/`
 - **Tier 1 (116 Blood files):** Hot-path DOM/CSSOM/Events/Layout/Canvas/WebGL/Audio/Wasm/Storage/Timers/Observers/Ranges/structuredClone, dispatched via `Copy` enum `web.Fn` (no function pointers) with identity-preserving `Node.wrapper: u32` → `js.Kind.Host` cells across ~190 `Interface` prototypes.
-- **Tier 2 (81 `engine/web/script/*.blood` files, 94 `PARTS`):** Async/Promise-heavy/callback-reentrant APIs (`fetch`, `xhr`, `streams`, `indexeddb`, `caches`, `files`/OPFS, `rtc`, `media`, `animate`, `navigation`, `temporal`, `act`, `driver`, `bidi`, `hemo`, etc.) written in strict JS inside Blood raw strings so scripts can pause for `Atomics`/sync-XHR/modals/fuel preemption and be GC'd safely. Only `events` and `base` load eagerly; the other 92 install lazy stubs filled on first access via private `$` helpers.
+- **Tier 2 (81 `engine/web/script/*.blood` files, 94 `PARTS`):** Async/Promise-heavy/callback-reentrant APIs (`fetch`, `xhr`, `streams`, `indexeddb`, `caches`, `files`/OPFS, `rtc`, `media`, `animate`, `navigation`, `temporal`, `act`, `driver`, `bidi`, `odin`, etc.) written in strict JS inside Blood raw strings so scripts can pause for `Atomics`/sync-XHR/modals/fuel preemption and be GC'd safely. Only `events` and `base` load eagerly; the other 92 install lazy stubs filled on first access via private `$` helpers.
 - **45 reverse `Hook`s** let Blood invoke JS handlers; `came_too_early` transparently pauses and retries layout-metric JS calls while system fonts arrive. Full GC integration traces detached DOM trees to fixpoint (`trace_detached`) and frees native pool cells on collection.
 - **[engine/crypto/](engine/crypto/aes.blood):** Constant-time bitsliced 16-block SIMD AES-128/192/256 (CBC/CTR/GCM/KW), constant-time Montgomery math, projective NIST P-256/P-384/P-521 ECDH/ECDSA, and RSA (up to 2048 B).
 - **[engine/spell/](engine/spell/dictionary.blood):** Pure-Blood Hunspell `.aff`/`.dic` spellchecker with compound/affix rules, bounded edit-distance suggestions (`TRIES = 40_000`), and URL/acronym-skipping word extraction.
@@ -218,24 +218,24 @@ Because `engine` has zero ambient capabilities, the host supplies `now: f64` on 
 
 ### Windowing & Platform Isolation (`window/`, `desk/`, `cocoa/`, `user32/`)
 - **Linux Native ([wayland.blood](window/wayland.blood), [window.blood](window/window.blood), [bus.blood](window/bus.blood), [pipewire.blood](window/pipewire.blood)):** Zero-dependency Wayland wire client (21 globals, fractional scaling, `text-input-v3` IME, CSD 8-strip subsurface shadows, zero-copy `through.blood` circular-buffer subsurfaces, `below.blood` YUV420 video underlays) + X11 wire client (9 extensions, MIT-SHM probe, XWayland PiP sidecar on Wayland, XDND v5, IBus/Fcitx D-Bus IME). Pure-Blood D-Bus client/server powering Secret Service keyring, notifications, MPRIS2, portals (`--files`, `--place`, `--share` native PipeWire + SPA PODs).
-- **macOS & Windows Isolation ([desk/protocol.blood](desk/protocol.blood), [window/desk.blood](window/desk.blood)):** All windowing decisions stay in cross-platform `window/desk.blood`. **`cocoa/`** (`hemo --cocoa`) links only `libobjc`, `dlopen`s AppKit/Security/AVFoundation/ScreenCaptureKit, locks itself in Seatbelt (no network/exec/user-file access), renders triple-buffered `IOSurface`s on `CADisplayLink`, and passes private-browser FDs via `SCM_RIGHTS`. **`user32/`** (`hemo --user32`) links zero GUI DLLs (keeps page processes free of `user32.dll`), dynamically loads Win32/WinRT/COM, handles Per-Monitor V2 DPI, Snap Layouts, occlusion, RawInput, OLE DnD, SMTC, Toasts, `webauthn.dll`, Geolocator, GDI printing, and UIA.
+- **macOS & Windows Isolation ([desk/protocol.blood](desk/protocol.blood), [window/desk.blood](window/desk.blood)):** All windowing decisions stay in cross-platform `window/desk.blood`. **`cocoa/`** (`odin --cocoa`) links only `libobjc`, `dlopen`s AppKit/Security/AVFoundation/ScreenCaptureKit, locks itself in Seatbelt (no network/exec/user-file access), renders triple-buffered `IOSurface`s on `CADisplayLink`, and passes private-browser FDs via `SCM_RIGHTS`. **`user32/`** (`odin --user32`) links zero GUI DLLs (keeps page processes free of `user32.dll`), dynamically loads Win32/WinRT/COM, handles Per-Monitor V2 DPI, Snap Layouts, occlusion, RawInput, OLE DnD, SMTC, Toasts, `webauthn.dll`, Geolocator, GDI printing, and UIA.
 
 ### Self-Hosted Chrome (`ui/`) & Accessibility (`access/`)
-- **`ui/` ([shell.blood](ui/shell.blood), [interface.blood](ui/interface.blood), [compose.blood](ui/compose.blood), [tools.blood](ui/tools.blood)):** Every window spawns a transparent trusted `about:interface` `--page` process rendering all chrome (top strip or collapsible vertical sidebar, favourites, pinned folders, isolated-jar **Spaces**, up to 4-pane **split views**, centered command palette, New Tab, Settings, Bookmarks bar, History, Downloads, Passwords/Passkeys, Find, custom date/color pickers, Print Preview) via `hemo.run("ui.*", ...)` / `hemo.on(...)`. `compose.blood` merges chrome + page rows with non-transparent span fast paths and forces alpha `0xFF` outside approved video/through holes. **DevTools** (`tools.blood`) injects lazily and reuses structured agent commands (`data: true`) with `textContent`-only insertion (Elements virtual tree + live CSS/box editor, Console REPL + `$0`, Network waterfall + JSON viewer).
+- **`ui/` ([shell.blood](ui/shell.blood), [interface.blood](ui/interface.blood), [compose.blood](ui/compose.blood), [tools.blood](ui/tools.blood)):** Every window spawns a transparent trusted `about:interface` `--page` process rendering all chrome (top strip or collapsible vertical sidebar, favourites, pinned folders, isolated-jar **Spaces**, up to 4-pane **split views**, centered command palette, New Tab, Settings, Bookmarks bar, History, Downloads, Passwords/Passkeys, Find, custom date/color pickers, Print Preview) via `odin.run("ui.*", ...)` / `odin.on(...)`. `compose.blood` merges chrome + page rows with non-transparent span fast paths and forces alpha `0xFF` outside approved video/through holes. **DevTools** (`tools.blood`) injects lazily and reuses structured agent commands (`data: true`) with `textContent`-only insertion (Elements virtual tree + live CSS/box editor, Console REPL + `$0`, Network waterfall + JSON viewer).
 - **`access/` ([access.blood](access/access.blood), [tree.blood](access/tree.blood), [mac.blood](access/mac.blood), [windows.blood](access/windows.blood)):** Dormant until a screen reader connects; merges chrome + page + nested iframe trees into one sanitized tree (`PAGE_STATES` stripped, reachability verified, 128 MiB cap). Cross-element `Flow` (`marks.blood`) backs both macOS `AXTextMarker` and Windows UIA `ITextRangeProvider`; Linux serves 13 AT-SPI2 interfaces / 91 roles directly over D-Bus; macOS implements `NSAccessibility` + VoiceOver rotor; Windows serves 18 hand-crafted COM UIA vtables (`FrameworkId = "Chrome"`).
 
 ### Persistence, Ad Blocker, Plugins & Hardware
 - **Versioned Persistence ([profile.blood](profile.blood), [kept_tests.blood](kept_tests.blood), [past.blood](past.blood), [databases.blood](databases.blood)):** Nameless `bind.Pack` files carry explicit format headers and golden hex compatibility tests from v0.4.0+ in `kept_tests.blood`. IndexedDB uses an append-only WAL with crash-tail truncation safety and auto-compaction (200 MiB/origin, 1 GiB global). Cache API + OPFS share `caches/<owner>/` (512 MiB/origin, 4 GiB global). Passwords & passkeys use **ChaCha20-Poly1305** keyed by OS keyring (DPAPI on Windows) + **Argon2id** (19 MiB) PIN lockout (`logins.blood`, `own_keys.blood`). Plain-text bookmarks/spaces include Chrome/Firefox(`mozLz40`)/Safari/Arc (`arcs.blood`) importers.
 - **Ad/Tracker Blocking ([quiet.blood](quiet.blood), [quiet_names.blood](quiet_names.blood), [quiet_scripts.blood](quiet_scripts.blood)):** Zero-allocation binary search over ~600 `LC_ALL=C`-sorted domains + path rules (user windows only; off for agents/WebDriver; first-party never blocked), with surrogate JS shims for `gpt.js`/`analytics.js`/`gtm.js` and empty ad-box collapsing.
-- **Plugins ([plugin/plugins.blood](plugin/plugins.blood)):** `plugin.json` globs, `page.js` injection, and sandboxed `main.js` exposing `hemo.command` and `hemo.on('request', ...)` (fail-open on crash).
-- **Audio, Camera, Screen, FIDO2 & Fonts:** 48 kHz adaptive mixer + mic capture over PulseAudio/AudioToolbox/WASAPI with pure-Blood **SIMD FFT + GCC-PHAT + 12-partition Kalman AEC + noise suppression** (`sound/echo.blood`); V4L2 / MediaFoundation / `hemo --sense` cameras; PipeWire / ScreenCaptureKit screen share; sandboxed Linux USB **CTAP2/U2F** security keys (`fido/`, `cbor.blood`); opt-in non-persisted geolocation; system Hunspell spellcheck; parallel-cached OpenType system fonts (`system_fonts.blood`).
+- **Plugins ([plugin/plugins.blood](plugin/plugins.blood)):** `plugin.json` globs, `page.js` injection, and sandboxed `main.js` exposing `odin.command` and `odin.on('request', ...)` (fail-open on crash).
+- **Audio, Camera, Screen, FIDO2 & Fonts:** 48 kHz adaptive mixer + mic capture over PulseAudio/AudioToolbox/WASAPI with pure-Blood **SIMD FFT + GCC-PHAT + 12-partition Kalman AEC + noise suppression** (`sound/echo.blood`); V4L2 / MediaFoundation / `odin --sense` cameras; PipeWire / ScreenCaptureKit screen share; sandboxed Linux USB **CTAP2/U2F** security keys (`fido/`, `cbor.blood`); opt-in non-persisted geolocation; system Hunspell spellcheck; parallel-cached OpenType system fonts (`system_fonts.blood`).
 
 ---
 
 ## 8. Agent-First Interface & WebDriver/BiDi
 
-### CLI Daemon, `hemo mcp` & Snapshots (`agent/`)
-- **Modes ([cli.blood](agent/cli.blood), [session.blood](agent/session.blood), [script.blood](agent/script.blood)):** `--once` (in-process), default persistent `--serve` daemon (30 min idle exit, `--session NAME`), `--window` (shared user tab), `--behind` (hidden agent tabs in user browser, `--as-user` for consented user jar), `then` command chaining with output deduplication. **`hemo mcp`** ([mcp.blood](agent/mcp.blood)) exposes just **4 compact tools** (`open`, `do`, `look`, `eval`) to save context tokens.
+### CLI Daemon, `odin mcp` & Snapshots (`agent/`)
+- **Modes ([cli.blood](agent/cli.blood), [session.blood](agent/session.blood), [script.blood](agent/script.blood)):** `--once` (in-process), default persistent `--serve` daemon (30 min idle exit, `--session NAME`), `--window` (shared user tab), `--behind` (hidden agent tabs in user browser, `--as-user` for consented user jar), `then` command chaining with output deduplication. **`odin mcp`** ([mcp.blood](agent/mcp.blood)) exposes just **4 compact tools** (`open`, `do`, `look`, `eval`) to save context tokens.
 - **Snapshots & diffs ([snapshot.blood](engine/page/snapshot.blood), [telling.blood](agent/telling.blood)):** Walks composed tree collapsing tables/cards/lists into `row:`/`item:` lines, quotes spoofed page text containing control prefixes or `eN` tokens, strips bidi/control chars, assigns **3-layer stable `eN` refs** (DOM identity → LCS anchor → unique semantic signature, with auto-retry on `web.GONE`), and computes LCS `+`/`-`/`~` diffs, `meanwhile:` transient states, previously-seen landmark/dialog collapsing, and cross-page return diffs.
 - **Diagnostics & real input ([audit.blood](engine/page/audit.blood), [styles.blood](engine/page/styles.blood), [act.blood](engine/web/script/act.blood)):** `audit` runs 12 layout/a11y/WCAG checks (occlusions, overlaps, sticky bars, overflow, stretched canvas, contrast, target size, zoom); `styles` explains cascade winners, `(lost)` decls, and transitive `--vars`; all actions synthesize real pointer/touch/keyboard/drag events and settle automatically (up to 5s).
 
@@ -246,7 +246,7 @@ Because `engine` has zero ambient capabilities, the host supplies `now: f64` on 
 - **Redaction & jar isolation:** Passwords always mask as `***`; user-typed inputs carry `BY_HAND` and redact as `(filled in by the user)` (matching network request/WS bodies redacted too). Behind-agent cookie/storage/SW jars (`!is_ours(user)`) stay **strictly in memory** and vanish when the agent exits.
 
 ### WebDriver Classic, BiDi & Virtual Authenticators (`driver/`)
-- **Launchers ([front.blood](driver/front.blood)):** `hemo driver [PORT]` (Selenium/WebdriverIO HTTP + BiDi upgrade) and `hemo --remote-debugging-port=PORT` (Playwright/Puppeteer BiDi WS). Rejects non-localhost `Host` and browser `Origin`/`Sec-Fetch-Site`; spawns one isolated `hemo --driver` child per session.
+- **Launchers ([front.blood](driver/front.blood)):** `odin driver [PORT]` (Selenium/WebdriverIO HTTP + BiDi upgrade) and `odin --remote-debugging-port=PORT` (Playwright/Puppeteer BiDi WS). Rejects non-localhost `Host` and browser `Origin`/`Sec-Fetch-Site`; spawns one isolated `odin --driver` child per session.
 - **Classic ([routes.blood](driver/routes.blood)):** 70 routes / 65 verbs (sessions, navigation, windows/frames/shadow roots, 5 locators, elements, Actions API, prompts, screenshots, PDF print).
 - **BiDi ([bidi.blood](driver/bidi.blood), [shapes.blood](driver/shapes.blood)):** RFC 6455 WS, 139 CDDL validation shapes, concurrent tasks, 24 events, covering `session`, `browsingContext`, `script` (sandboxes + preload + channels), `input`, `network` (intercepts/data collectors/extra headers/cache), `storage`, `emulation` (UA/locale/TZ/touch/offline/screen/30 media features/geo), `permissions`, and `browser` (`userContexts`).
 - **Virtual Authenticators ([authenticators.blood](driver/authenticators.blood)):** All 8 W3C WebAuthn endpoints (`ctap1/u2f`, `ctap2`, `ctap2_1`), real ES256/EdDSA keygen & assertion signing, PKCS#8 import/export.
@@ -262,10 +262,10 @@ Environment: `Linux x86_64` (kernel `7.4.0-6-cachyos`), `clang 23.1.7`, `lld`, `
 | **1. Install Blood `0.0.25`** | Downloaded `blood-0.0.25-linux-x86_64.tar.gz`, verified SHA-256 `0c5e9087...17fd7e84`, extracted to `~/.blood/0.0.25`, symlinked `~/.local/bin/blood` | `blood 0.0.25 (store vintage #e480e909)`, `blood guide list` OK |
 | **2. Fetch dependencies** | `blood pkg fetch` | `pkg: 7 verified dependencies` (13s) |
 | **3. Check & unit tests** | `blood check` && `blood test engine/url` | `ok: check` (2m28s); `10 passed, 0 failed` (incl. fuzz test) |
-| **4. Build binary** | `blood build hemo.main -o ./hemo` (no `--lto thin`) | `ok: built hemo.main -> ./hemo` (4m12s, **30 MB**) |
-| **5. Version & git status** | `./hemo --version && git status --short` | `hemo 0.6.1`, clean working tree (`/hemo` is gitignored) |
-| **6. Interactive JS test** | `./hemo --once open 'data:text/html,...' then click 'button "Click me"'` | Passed inside nested Linux seccomp-BPF `--page` sandbox; returned diff `- Ready` / `+ Clicked from JS!` |
-| **7. Render & screenshot** | `./hemo --once --size 640x360 open 'data:text/html,...' then screenshot hemo-test.png` | Saved & visually verified (gradient, flexbox centering, crimson heading, typography) |
+| **4. Build binary** | `blood build odin.main -o ./odin` (no `--lto thin`) | `ok: built odin.main -> ./odin` (4m12s, **30 MB**) |
+| **5. Version & git status** | `./odin --version && git status --short` | `odin 0.6.1`, clean working tree (`/odin` is gitignored) |
+| **6. Interactive JS test** | `./odin --once open 'data:text/html,...' then click 'button "Click me"'` | Passed inside nested Linux seccomp-BPF `--page` sandbox; returned diff `- Ready` / `+ Clicked from JS!` |
+| **7. Render & screenshot** | `./odin --once --size 640x360 open 'data:text/html,...' then screenshot odin-test.png` | Saved & visually verified (gradient, flexbox centering, crimson heading, typography) |
 
 > [!TIP]
 > In `data:text/html,...` URLs, encode CSS hex `#` as `%23` so the URL parser does not treat the rest of the document as a fragment.
@@ -275,7 +275,7 @@ Environment: `Linux x86_64` (kernel `7.4.0-6-cachyos`), `clang 23.1.7`, `lld`, `
 
 A modular, offline-first, memory-safe testing harness lives under [harness/](harness/README.md) with entry point [harness/verify.py](harness/verify.py):
 
-- **12 auto-discovered suites (`s01`–`s12`):** Blood lint monotonic ratchet (`s01_lint`), memory-capped chunked unit/integration tests (`s02_blood_unit`), `bind.Pack` persistence format & `// shortcut:` guard (`s03_kept_guard`), live Linux E2E incl. `Xvfb` & TLS 1.3/1.2 (`s04_linux_e2e`), 6 low-RAM engine microbenchmarks gating `min_ns`/`allocs`/`heap_bytes`/`buffer_copies` (`s05_microbench`), binary/cold-start/memory/crawl-parity/JS-DOM perf (`s06_perf_memory`), `hemo mcp` token & recall budgets (`s07_agent_mcp`), ECMAScript/Wasm 3.0/html5lib/WPT conformance (`s08_conformance`), WebDriver Classic+BiDi capability passlist (`s09_driver_compat`), bundled-font visual reftests & PNG goldens (`s10_visual_reftest`), sequential ASan/UBSan/Guard/TSan + 5 VM `std.Tape` & 3 native `(seed: u64)` fuzzers (`s11_sanitizers_fuzz`), and a 12-site replay/adblock corpus (`s12_replay_corpus`).
+- **12 auto-discovered suites (`s01`–`s12`):** Blood lint monotonic ratchet (`s01_lint`), memory-capped chunked unit/integration tests (`s02_blood_unit`), `bind.Pack` persistence format & `// shortcut:` guard (`s03_kept_guard`), live Linux E2E incl. `Xvfb` & TLS 1.3/1.2 (`s04_linux_e2e`), 6 low-RAM engine microbenchmarks gating `min_ns`/`allocs`/`heap_bytes`/`buffer_copies` (`s05_microbench`), binary/cold-start/memory/crawl-parity/JS-DOM perf (`s06_perf_memory`), `odin mcp` token & recall budgets (`s07_agent_mcp`), ECMAScript/Wasm 3.0/html5lib/WPT conformance (`s08_conformance`), WebDriver Classic+BiDi capability passlist (`s09_driver_compat`), bundled-font visual reftests & PNG goldens (`s10_visual_reftest`), sequential ASan/UBSan/Guard/TSan + 5 VM `std.Tape` & 3 native `(seed: u64)` fuzzers (`s11_sanitizers_fuzz`), and a 12-site replay/adblock corpus (`s12_replay_corpus`).
 - **Monotonic baselines:** Stored under `harness/baselines/` (`lint.json`, `microbench.json`, `perf_memory.json`, `agent_mcp.json`, `conformance.json`, `driver_compat.json`, `visual_goldens.json` + PNGs, `replay_corpus.json`). Passing `--ratchet` promotes strict improvements only when zero regressions occur.
 - **Fault-injection self-tests & findings:** Run `python3 harness/verify.py --self-test` to validate the harness gates (11/11), and pass `--write-bugs` to regenerate deduplicated findings in [Bugs.md](Bugs.md).
 - **Memory-safe defaults:** All `blood` runs default to `BLOOD_JOBS=1 BLOOD_THREADS=2` inside `systemd-run --user --scope -p MemoryMax=5G`, skipping heavy `page.Page.new()` / `with_lab` chunks unless `MemAvailable >= 12 GiB` or `--include-heavy` is passed.

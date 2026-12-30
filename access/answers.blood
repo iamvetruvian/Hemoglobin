@@ -1,5 +1,5 @@
 /// What assistive programs ask, interface by interface: https://gitlab.gnome.org/GNOME/at-spi2-core/-/tree/main/xml
-namespace hemo.access
+namespace odin.access
 
 enum Reply {
     /// The values are there, and of these types.
@@ -12,7 +12,7 @@ enum Reply {
 
 priv const OURS: str = "org.a11y.atspi."
 
-fn Access.answer(mut a: Access, mut b: hemo.Browser, x: Thing, m: hemo.window.Letter, mut v: hemo.window.Values) -> Reply needs { hemo.Machine } {
+fn Access.answer(mut a: Access, mut b: odin.Browser, x: Thing, m: odin.window.Letter, mut v: odin.window.Values) -> Reply needs { odin.Machine } {
     let g = m.given()
     if m.interface == "org.freedesktop.DBus.Peer" { return .Says("") }
     if m.interface == "org.freedesktop.DBus.Properties" {
@@ -76,28 +76,28 @@ fn Access.answer(mut a: Access, mut b: hemo.Browser, x: Thing, m: hemo.window.Le
     }
 }
 
-priv fn said(mut v: hemo.window.Values, text: str) -> Reply {
+priv fn said(mut v: odin.window.Values, text: str) -> Reply {
     v.text(text)
     .Says("s")
 }
 
-priv fn counted(mut v: hemo.window.Values, n: u64) -> Reply {
+priv fn counted(mut v: odin.window.Values, n: u64) -> Reply {
     v.int(n.to_i32())
     .Says("i")
 }
 
-priv fn yes(mut v: hemo.window.Values, x: bool) -> Reply {
+priv fn yes(mut v: odin.window.Values, x: bool) -> Reply {
     v.yes(x)
     .Says("b")
 }
 
-priv fn Access.refer_all(a: Access, mut v: hemo.window.Values, all: [Thing]) {
+priv fn Access.refer_all(a: Access, mut v: odin.window.Values, all: [Thing]) {
     let list = v.begin(8)
     for x in all { a.refer(mut v, x) }
     v.end(list, 8)
 }
 
-priv fn pairs(mut v: hemo.window.Values, all: [(str, str)]) -> Reply {
+priv fn pairs(mut v: odin.window.Values, all: [(str, str)]) -> Reply {
     let list = v.begin(8)
     for (name, value) in all {
         v.group()
@@ -159,7 +159,7 @@ priv fn properties_of(interface: str) -> Vec<str> {
 }
 
 /// Puts a property there as a `v`. Answers whether there is such a one.
-priv fn Access.property(mut a: Access, b: hemo.Browser, x: Thing, interface: str, name: str, mut v: hemo.window.Values) -> bool {
+priv fn Access.property(mut a: Access, b: odin.Browser, x: Thing, interface: str, name: str, mut v: odin.window.Values) -> bool {
     match "$interface.$name" {
         "Accessible.Name" => put_text(mut v, a.name(x))
         "Accessible.Description" | "Accessible.HelpText" => put_text(mut v, if name == "Description" && a.item(x) is .Some(i) { i.about.clone() } else { "" })
@@ -174,8 +174,8 @@ priv fn Access.property(mut a: Access, b: hemo.Browser, x: Thing, interface: str
         "Accessible.ChildCount" => put_number(mut v, a.child(b, x, 0).1.to_i32())
         "Accessible.Locale" => put_text(mut v, a.language(x))
         "Accessible.AccessibleId" => put_text(mut v, if a.item(x) is .Some(i) { trait_of(i, "id") } else { "" })
-        "Application.ToolkitName" => put_text(mut v, "Hemoglobin")
-        "Application.Version" | "Application.ToolkitVersion" => put_text(mut v, hemo.VERSION)
+        "Application.ToolkitName" => put_text(mut v, "Odin")
+        "Application.Version" | "Application.ToolkitVersion" => put_text(mut v, odin.VERSION)
         "Application.AtspiVersion" => put_text(mut v, "2.1")
         "Application.Id" => put_number(mut v, a.number)
         "Action.NActions" | "Hyperlink.NAnchors" => put_number(mut v, 1)
@@ -231,19 +231,19 @@ priv fn Access.property(mut a: Access, b: hemo.Browser, x: Thing, interface: str
     true
 }
 
-priv fn put_text(mut v: hemo.window.Values, text: str) {
+priv fn put_text(mut v: odin.window.Values, text: str) {
     v.of("s")
     v.text(text)
 }
 
-priv fn put_number(mut v: hemo.window.Values, n: i32) {
+priv fn put_number(mut v: odin.window.Values, n: i32) {
     v.of("i")
     v.int(n)
 }
 
 fn Access.name(a: Access, x: Thing) -> str {
     match x {
-        .App => "Hemoglobin"
+        .App => "Odin"
         .Window => a.sight.title.clone()
         // The bar and the menus are just there.
         .Item(number, page.FIRST_ITEM) if number == a.sight.face => ""
@@ -264,7 +264,7 @@ fn Access.language(a: Access, x: Thing) -> str {
 
 // --- Accessible ---------------------------------------------------------------------------------
 
-priv fn Access.answer_accessible(a: Access, b: hemo.Browser, x: Thing, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply {
+priv fn Access.answer_accessible(a: Access, b: odin.Browser, x: Thing, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply {
     match member {
         "GetChildAtIndex" => {
             let i = g.int()
@@ -351,7 +351,7 @@ fn Access.states(a: Access, x: Thing) -> u64 {
 }
 
 /// What a thing has to do with others: the kind, by the number of `AtspiRelationType`, and the other one.
-priv fn Access.ties(a: Access, b: hemo.Browser, x: Thing) -> Vec<(u32, Thing)> {
+priv fn Access.ties(a: Access, b: odin.Browser, x: Thing) -> Vec<(u32, Thing)> {
     let embeds: u32 = 13
     if x == .Window && a.sight.shown != 0 { return [(embeds, .Item(a.sight.shown, page.FIRST_ITEM))] }
     let .Item(number, id) = x else { return [] }
@@ -380,7 +380,7 @@ priv struct Rule {
     inverts: bool
 }
 
-priv fn Rule.read(mut g: hemo.window.Given) -> Rule {
+priv fn Rule.read(mut g: odin.window.Given) -> Rule {
     let r = Rule { states: 0, how_states: 0, traits: [], how_traits: 0, roles: [], how_roles: 0, interfaces: [], how_interfaces: 0, inverts: false }
     g.group()
     let end = g.list(4)
@@ -429,7 +429,7 @@ priv fn Access.fits(a: Access, x: Thing, r: Rule) -> bool {
 }
 
 /// Everything in `x` that fits, in the order of the page, up to `most` things if that isn't 0. `deep`: also what is further inside.
-priv fn Access.matches(a: Access, b: hemo.Browser, x: Thing, r: Rule, most: i32, deep: bool) -> Vec<Thing> {
+priv fn Access.matches(a: Access, b: odin.Browser, x: Thing, r: Rule, most: i32, deep: bool) -> Vec<Thing> {
     let out: Vec<Thing> = []
     let work = a.inside(b, x)
     work.reverse()
@@ -465,9 +465,9 @@ priv fn Access.point(a: Access, x: i32, y: i32, kind: u32) -> (f32, f32) {
     ((x.to_f32() - left) / a.sight.scale, (y.to_f32() - top) / a.sight.scale)
 }
 
-priv fn put_area(mut v: hemo.window.Values, r: (i32, i32, i32, i32)) { for n in [r.0, r.1, r.2, r.3] { v.int(n) } }
+priv fn put_area(mut v: odin.window.Values, r: (i32, i32, i32, i32)) { for n in [r.0, r.1, r.2, r.3] { v.int(n) } }
 
-priv fn Access.answer_component(mut a: Access, mut b: hemo.Browser, x: Thing, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply needs { hemo.Machine } {
+priv fn Access.answer_component(mut a: Access, mut b: odin.Browser, x: Thing, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply needs { odin.Machine } {
     match member {
         "GetExtents" | "GetPosition" | "GetSize" => {
             let kind = if member == "GetSize" { 1 } else { g.word() }
@@ -523,7 +523,7 @@ priv fn Access.answer_component(mut a: Access, mut b: hemo.Browser, x: Thing, me
     }
 }
 
-priv fn Access.answer_action(mut a: Access, mut b: hemo.Browser, i: u64, id: u64, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply needs { hemo.Machine } {
+priv fn Access.answer_action(mut a: Access, mut b: odin.Browser, i: u64, id: u64, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply needs { odin.Machine } {
     let item = a.trees[i].at(id) ?? return .Never
     let name = action_of(item)
     let is_first = member == "GetActions" || g.int() == 0
@@ -550,7 +550,7 @@ priv fn Access.answer_action(mut a: Access, mut b: hemo.Browser, i: u64, id: u64
 
 // --- Text ---------------------------------------------------------------------------------------
 
-priv fn Access.answer_text(mut a: Access, mut b: hemo.Browser, i: u64, id: u64, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply needs { hemo.Machine } {
+priv fn Access.answer_text(mut a: Access, mut b: odin.Browser, i: u64, id: u64, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply needs { odin.Machine } {
     let number = a.trees[i].page
     let item = a.trees[i].at(id) ?? return .Never
     let count = item.text.char_count().to_u32()
@@ -655,7 +655,7 @@ priv fn Access.look_of(a: Access, x: Thing) -> Vec<(str, str)> {
 priv fn place(at: i32, count: u32) -> u32 { if at < 0 { count } else { std.num.min(at.to_u32(), count) } }
 
 /// Selects characters, or puts the caret there. Whoever asks next hears of that already.
-fn Access.choose(mut a: Access, mut b: hemo.Browser, i: u64, id: u64, from: u32, to: u32) needs { hemo.Machine } {
+fn Access.choose(mut a: Access, mut b: odin.Browser, i: u64, id: u64, from: u32, to: u32) needs { odin.Machine } {
     b.send(a.trees[i].page, .Access(.Select { item: id, from, to }))
     let was = a.trees[i].from
     let now: Option<(u64, u32)> = if from == to { .None } else { .Some((id, from)) }
@@ -706,7 +706,7 @@ priv fn comes_before(a: [u32], b: [u32]) -> bool {
     a.len < b.len
 }
 
-priv fn Access.answer_editing(mut a: Access, mut b: hemo.Browser, i: u64, id: u64, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply needs { hemo.Machine } {
+priv fn Access.answer_editing(mut a: Access, mut b: odin.Browser, i: u64, id: u64, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply needs { odin.Machine } {
     let number = a.trees[i].page
     let count = (a.trees[i].at(id) ?? return .Never).text.char_count().to_u32()
     match member {
@@ -730,7 +730,7 @@ priv fn Access.answer_editing(mut a: Access, mut b: hemo.Browser, i: u64, id: u6
 
 // --- Links, choices, tables, documents ----------------------------------------------------------
 
-priv fn Access.answer_links(a: Access, b: hemo.Browser, i: u64, id: u64, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply {
+priv fn Access.answer_links(a: Access, b: odin.Browser, i: u64, id: u64, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply {
     let t: view Tree = a.trees[i]
     let item = t.at(id) ?? return .Never
     match member {
@@ -779,7 +779,7 @@ fn Tree.choices(t: Tree, id: u64) -> Vec<u64> {
     out
 }
 
-priv fn Access.answer_selection(mut a: Access, mut b: hemo.Browser, i: u64, id: u64, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply needs { hemo.Machine } {
+priv fn Access.answer_selection(mut a: Access, mut b: odin.Browser, i: u64, id: u64, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply needs { odin.Machine } {
     let t: view Tree = a.trees[i]
     let k = g.int()
     let all = if member is "GetSelectedChild" | "DeselectSelectedChild" { t.chosen(id) } else { t.choices(id) }
@@ -800,7 +800,7 @@ priv fn Access.answer_selection(mut a: Access, mut b: hemo.Browser, i: u64, id: 
     }
 }
 
-priv fn Access.answer_table(a: Access, i: u64, id: u64, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply {
+priv fn Access.answer_table(a: Access, i: u64, id: u64, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply {
     let t: view Tree = a.trees[i]
     let item = t.at(id) ?? return .Never
     if item.cell is .Some(c) {
@@ -867,7 +867,7 @@ priv fn Access.answer_table(a: Access, i: u64, id: u64, member: str, mut g: hemo
     }
 }
 
-priv fn Access.answer_document(a: Access, b: hemo.Browser, i: u64, member: str, mut g: hemo.window.Given, mut v: hemo.window.Values) -> Reply {
+priv fn Access.answer_document(a: Access, b: odin.Browser, i: u64, member: str, mut g: odin.window.Given, mut v: odin.window.Values) -> Reply {
     let x: Thing = .Item(a.trees[i].page, page.FIRST_ITEM)
     let address = if b.page(a.trees[i].page) is .Some(k) { b.pages[k].url.clone() } else { "" }
     let all = [("DocURL", address), ("Title", a.name(x)), ("MimeType", "text/html")]

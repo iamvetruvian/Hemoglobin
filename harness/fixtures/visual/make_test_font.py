@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate a minimal, OS-independent TrueType font from the OpenType spec.
 
-Builds `HemoTestFont` (1000 UPM, ascent=800, descent=-200) with exact square
+Builds `OdinTestFont` (1000 UPM, ascent=800, descent=-200) with exact square
 1em-wide glyphs for ASCII 0x20..0x7E (space has empty outline, others are
 distinct crisp blocks/bars) so visual reftests never depend on host fonts.
 """
@@ -40,7 +40,7 @@ def _rect_glyph(x0: int, y0: int, x1: int, y1: int) -> bytes:
     return struct.pack("!hhhhh", 1, x0, y0, x1, y1) + struct.pack("!HH", 3, 0) + flags + x_bytes + y_bytes
 
 
-def build_font_bytes(family: str = "HemoTestFont") -> bytes:
+def build_font_bytes(family: str = "OdinTestFont") -> bytes:
     upm = 1000
     ascent = 800
     descent = -200
@@ -140,7 +140,7 @@ def build_font_bytes(family: str = "HemoTestFont") -> bytes:
         1, upm, 400, 5, 0,
         650, 600, 0, 75, 650, 600, 0, 140, 50, -100, 50,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        1, 0, 0, 0, b"HEMO", 0x0040, 0x20, 0x7E,
+        1, 0, 0, 0, b"ODIN", 0x0040, 0x20, 0x7E,
         ascent, descent, 0, 800, 200, 0, 0,
     )
     assert len(os2) == 86
@@ -210,7 +210,7 @@ def build_font_bytes(family: str = "HemoTestFont") -> bytes:
 
 def main() -> None:
     out = pathlib.Path(__file__).resolve().parent / "ahem_minimal.ttf"
-    data = build_font_bytes("HemoTestFont")
+    data = build_font_bytes("OdinTestFont")
     out.write_bytes(data)
     print(f"Wrote {out} ({len(data)} bytes)")
 

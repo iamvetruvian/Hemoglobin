@@ -1,8 +1,8 @@
-namespace hemo
+namespace odin
 
 test "only who wants that lets the search engine hear what they type" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        let dir = std.r#test.TempDir.with_prefix("hemo-guess")?
+        let dir = std.r#test.TempDir.with_prefix("odin-guess")?
         with_lab(true) { mut b =>
             b.profile.own = dir.path().clone()
             b.guess("weather")

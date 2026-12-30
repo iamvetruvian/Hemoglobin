@@ -1,6 +1,6 @@
-# Hemoglobin
+# Odin
 
-A web browser written from scratch in [Blood](https://blood-lang.org), for Linux, macOS and Windows. The command is `hemo`. It has to be small, secure, easy to build on, and as good for agents that test web apps as for people. Language docs: `blood guide list`, and the `references/` in the `share/skill` folder of the toolchain.
+A web browser written from scratch in [Blood](https://blood-lang.org), for Linux, macOS and Windows. The command is `odin`. It has to be small, secure, easy to build on, and as good for agents that test web apps as for people. Language docs: `blood guide list`, and the `references/` in the `share/skill` folder of the toolchain.
 
 ## Rules
 
@@ -31,12 +31,12 @@ A web browser written from scratch in [Blood](https://blood-lang.org), for Linux
 | `engine/url/` | `url` | Web addresses |
 | `engine/web/` | `web` | What scripts see of the page: `document`, events, `fetch` |
 | `engine/page/` | `page` | One page as a whole, its event loop, and the protocol with the browser |
-| `access/` | `hemo.access` | The window and its pages for screen readers, over D-Bus |
-| `ui/` | `hemo.ui` | Tabs, menus and Settings (a tab without an address). For a checkbox follow `name="places"` in `interface.blood` through `describe_settings` and `change_setting` in `shell.blood`. Test it with `settings_shown` in `ui_tests.blood` |
+| `access/` | `odin.access` | The window and its pages for screen readers, over D-Bus |
+| `ui/` | `odin.ui` | Tabs, menus and Settings (a tab without an address). For a checkbox follow `name="places"` in `interface.blood` through `describe_settings` and `change_setting` in `shell.blood`. Test it with `settings_shown` in `ui_tests.blood` |
 | `cocoa/` | `cocoa` | The windows on macOS: AppKit, in a process of its own that decides nothing. `window/desk.blood` does |
 | `user32/` | `user32` | The same on Windows: USER32 and its neighbours |
 | `desk/` | `desk` | What the two of them say to each other |
-| everything else | `hemo` | The browser process: network, storage, window, agents, one process per page |
+| everything else | `odin` | The browser process: network, storage, window, agents, one process per page |
 
 `page.Page` holds everything a page is. Functions that can run a script take `mut p: page.Page` and `fails { js.Throw }`.
 
@@ -44,7 +44,7 @@ A web browser written from scratch in [Blood](https://blood-lang.org), for Linux
 
 - `blood test engine/css`: the inner loop, for what you are working on.
 - `blood check && blood lint && blood test`: before you call work done. Lint advice counts when it is right.
-- `blood build hemo.main --lto thin -o ./hemo`: the release build. Without `--lto thin` it is ready a bit sooner and up to a quarter slower.
+- `blood build odin.main --lto thin -o ./odin`: the release build. Without `--lto thin` it is ready a bit sooner and up to a quarter slower.
 
 ## Blood, as we learned it
 

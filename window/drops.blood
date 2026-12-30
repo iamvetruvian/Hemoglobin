@@ -1,5 +1,5 @@
 /// Files or a text that the user drags here from another program, by version 5 of XDND; for Wayland `offers.blood` brings them.
-namespace hemo.window
+namespace odin.window
 
 /// A drag over one of our windows.
 priv struct Drag {
@@ -64,7 +64,7 @@ priv fn take_drag(mut d: Display, mut events: Vec<Event>, m: [u8]) {
 }
 
 priv fn ask_files(mut d: Display, g: Drag) {
-    let words = [d.hidden, atom(d, "XdndSelection"), atom(d, if g.is_text { "UTF8_STRING" } else { "text/uri-list" }), atom(d, "HEMO_DROP"), g.time]
+    let words = [d.hidden, atom(d, "XdndSelection"), atom(d, if g.is_text { "UTF8_STRING" } else { "text/uri-list" }), atom(d, "ODIN_DROP"), g.time]
     request(mut d, CONVERT_SELECTION, 0, words, [])
 }
 
@@ -73,7 +73,7 @@ priv fn hear_files(mut d: Display, mut events: Vec<Event>, m: [u8]) {
     if word_at(m, 20) == 0 { return know_files(mut d, mut events, []) }
     let remove: u8 = 1
     // shortcut: 1 MB, INCR when somebody drags thousands of files or a book
-    ask(mut d, .DragFiles, GET_PROPERTY, remove, [d.hidden, atom(d, "HEMO_DROP"), 0, 0, PASTE_WORDS], [])
+    ask(mut d, .DragFiles, GET_PROPERTY, remove, [d.hidden, atom(d, "ODIN_DROP"), 0, 0, PASTE_WORDS], [])
 }
 
 priv fn know_files(mut d: Display, mut events: Vec<Event>, list: [u8]) {

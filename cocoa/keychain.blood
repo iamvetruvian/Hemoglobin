@@ -20,7 +20,7 @@ fn want_secret(line: u32, new: Vec<u8>) needs { Kit, std.Unsafe } {
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_asked")
+@c_fn("odin_cocoa_asked")
 priv fn on_asked(at: u64) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         if chain() is .Some(c) {
@@ -40,7 +40,7 @@ priv fn on_asked(at: u64) {
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_key")
+@c_fn("odin_cocoa_key")
 priv fn on_key(at: u64) {
     provide { Kit, std.Unsafe } {
         let all = Vec.zeroed_u8(KEY + 5)
@@ -50,7 +50,7 @@ priv fn on_key(at: u64) {
     }
 }
 
-/// `hemo --keep-key`: we have just taken the place of an older version, and it gives us the key at the standard input.
+/// `odin --keep-key`: we have just taken the place of an older version, and it gives us the key at the standard input.
 pub fn keep_key() -> u8 needs { Kit, Pointer } {
     let (key, got) = (Vec.zeroed_u8(KEY), 0u64)
     while got < KEY {
@@ -82,7 +82,7 @@ priv fn chain() -> Option<Chain> needs { Kit } {
 }
 
 /// What the key is called there, and whose it is.
-priv fn names() -> (Vec<u8>, Vec<u8>) { (std.bytes.of_str("Hemoglobin: the key for saved passwords"), std.bytes.of_str("Hemoglobin")) }
+priv fn names() -> (Vec<u8>, Vec<u8>) { (std.bytes.of_str("Odin: the key for saved passwords"), std.bytes.of_str("Odin")) }
 
 /// Puts the key to this address, or says why not.
 priv fn Chain.find(c: Chain, at: u64) -> i32 needs { Kit, Pointer } {

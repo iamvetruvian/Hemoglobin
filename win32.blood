@@ -1,5 +1,5 @@
 /// What Windows does for us that `std` has no words for, but for the memory of `sheet.blood`. Handles and addresses are numbers here.
-namespace hemo
+namespace odin
 
 /// A handle or an address where there may also be none.
 @derive(Copy)
@@ -35,41 +35,41 @@ shareable extern service Win32 {
     fn GetProcAddress(library: u64, name: std.ffi.CStr) -> Option<Spot> = "GetProcAddress"
 
     // Threads of `pipes.blood`, `routes.blood`, `sound/device.blood`, `sound/capture.blood`, `windows_camera.blood`, `pads.blood` and `signing.blood`, and five of this file.
-    @c_symbol("hemo_carry_in")
+    @c_symbol("odin_carry_in")
     fn into_pipe() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_carry_out")
+    @c_symbol("odin_carry_out")
     fn out_of_pipe() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_keep_door")
+    @c_symbol("odin_keep_door")
     fn doorkeeper() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_listener")
+    @c_symbol("odin_listener")
     fn listener() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_ear")
+    @c_symbol("odin_ear")
     fn ear() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_ears")
+    @c_symbol("odin_ears")
     fn ears() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_eye")
+    @c_symbol("odin_eye")
     fn eye() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_find_eyes")
+    @c_symbol("odin_find_eyes")
     fn eye_finder() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_find_zone")
+    @c_symbol("odin_find_zone")
     fn zone_finder() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_find_ways")
+    @c_symbol("odin_find_ways")
     fn way_finder() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_run_script")
+    @c_symbol("odin_run_script")
     fn script_runner() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_seek_script")
+    @c_symbol("odin_seek_script")
     fn script_seeker() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_on_script")
+    @c_symbol("odin_on_script")
     fn on_script() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_find_network")
+    @c_symbol("odin_find_network")
     fn network_finder() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_watch_routes")
+    @c_symbol("odin_watch_routes")
     fn route_watcher() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_on_route")
+    @c_symbol("odin_on_route")
     fn on_route() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_watch_pads")
+    @c_symbol("odin_watch_pads")
     fn pad_watcher() -> std.ffi.CFn<u64>
-    @c_symbol("hemo_sign_in")
+    @c_symbol("odin_sign_in")
     fn signer() -> std.ffi.CFn<u64>
 
     // Pipes and sockets.
@@ -179,7 +179,7 @@ fn let_come_forward() needs { Win32 } {
     call_alone("user32.dll", c"AllowSetForegroundWindow", anybody)
 }
 
-/// Whoever starts hemo.exe from a folder and not from a terminal gets a terminal that nobody needs. It goes once nobody else is in there.
+/// Whoever starts odin.exe from a folder and not from a terminal gets a terminal that nobody needs. It goes once nobody else is in there.
 fn leave_own_console() needs { Win32 } {
     let ids: Vec<u32> = [0, 0]
     if Win32.GetConsoleProcessList(mut ids, 2) == 1 { let _ = Win32.FreeConsole() }
@@ -305,7 +305,7 @@ fn ways_on_windows() -> (str, str, str, bool) needs { Win32 } {
 /// So much room is there for each, in letters.
 priv const WAY: u64 = 8192
 
-@c_fn("hemo_find_ways")
+@c_fn("odin_find_ways")
 priv fn find_ways(into: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com } {
@@ -345,14 +345,14 @@ fn way_by_script(script: str, address: str) -> Option<str> needs { Win32 } {
 /// Looks whether the network names a script, in a thread that nobody has to wait for. Answers where it says so by a byte, or hangs up without one.
 fn seek_script() -> i32 needs { Win32, std.os.Libc } { new_worker(Win32.script_seeker()) ?? -1 }
 
-@c_fn("hemo_run_script")
+@c_fn("odin_run_script")
 priv fn choose_by_script(into: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com } { ask_script(into) } }
     0
 }
 
-@c_fn("hemo_seek_script")
+@c_fn("odin_seek_script")
 priv fn seek_for_script(socket: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com, std.os.Libc } {
@@ -401,7 +401,7 @@ priv fn ask_script(at: u64) needs { Win32, Com, std.Unsafe } {
 }
 
 /// Windows has an answer, or none: it says that to whoever waits for `event`.
-@c_fn("hemo_on_script")
+@c_fn("odin_on_script")
 priv fn on_script(_asker: u64, event: u64, _what: u32, _about: u64, _bytes: u32) {
     if !(std.os.target() is .Windows) { return }
     provide { std.Unsafe } { provide { Win32, Com } { let _ = call_in("kernel32.dll", c"SetEvent", [event]) } }
@@ -424,7 +424,7 @@ priv shareable extern service Icu {
 /// Blood calls something by its address only where `std.Unsafe` is given, which the first function of a thread can do. `into` has room for 128 letters.
 /// The usual question gets the zone of our start for ever, and the one for that of now is only in Windows 11. Before that the registry has the name that Windows gives
 /// the zone, and the region of the user says which of its cities is theirs.
-@c_fn("hemo_find_zone")
+@c_fn("odin_find_zone")
 priv fn find_zone(into: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Icu } {

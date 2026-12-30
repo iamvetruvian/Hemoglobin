@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// The files below a folder, with their contents.
 priv fn files_below(folder: str) -> Vec<(str, Vec<u8>)> needs { std.sys.Fs } {

@@ -1,7 +1,7 @@
 /// `emulation` of WebDriver BiDi: what pages believe of this computer, and of the person in front of it.
-namespace hemo.driver
+namespace odin.driver
 
-fn Driver.emulation_command(d: Driver, mut b: hemo.Browser, t: Task) -> str fails { Failure } {
+fn Driver.emulation_command(d: Driver, mut b: odin.Browser, t: Task) -> str fails { Failure } {
     let p: view std.json.Value = t.params
     // These are about somebody. The others can also be about everybody.
     let is_for_some = t.name is "emulation.setLocaleOverride" | "emulation.setScreenSettingsOverride" | "emulation.setScreenOrientationOverride" | "emulation.setScriptingEnabled" | "emulation.setTimezoneOverride"
@@ -9,17 +9,17 @@ fn Driver.emulation_command(d: Driver, mut b: hemo.Browser, t: Task) -> str fail
     match t.name {
         "emulation.setUserAgentOverride" => {
             let agent = text_or_none(p, "userAgent")
-            if agent is .Some(x) && (x.trim() != x || std.bytes.of_str(x).any({ c => c < 0x20 || c >= 0x7F })) { fail bad("${hemo.quoted(x)} is no user agent") }
+            if agent is .Some(x) && (x.trim() != x || std.bytes.of_str(x).any({ c => c < 0x20 || c >= 0x7F })) { fail bad("${odin.quoted(x)} is no user agent") }
             d.dress(mut b, p, { mut g => g.agent = agent.clone() })?
         }
         "emulation.setLocaleOverride" => {
             let locale = text_or_none(p, "locale")
-            if locale is .Some(x) && js.locale_parse(x).is_none() { fail bad("${hemo.quoted(x)} is no language") }
+            if locale is .Some(x) && js.locale_parse(x).is_none() { fail bad("${odin.quoted(x)} is no language") }
             d.dress(mut b, p, { mut g => g.language = locale.clone() })?
         }
         "emulation.setTimezoneOverride" => {
             let zone = text_or_none(p, "timezone")
-            if zone is .Some(x) && js.zone_named(x).is_none() { fail bad("${hemo.quoted(x)} is no time zone") }
+            if zone is .Some(x) && js.zone_named(x).is_none() { fail bad("${odin.quoted(x)} is no time zone") }
             d.dress(mut b, p, { mut g => g.zone = zone.clone() })?
         }
         "emulation.setTouchOverride" => {
@@ -71,7 +71,7 @@ fn Driver.emulation_command(d: Driver, mut b: hemo.Browser, t: Task) -> str fail
         // https://w3c.github.io/permissions/#webdriver-bidi-command-permissions-setPermission
         "permissions.setPermission" => {
             let name = text_at(member(p, "descriptor") ?? std.json.Value.Null, "name")
-            if !PERMISSIONS.any({ x => x == name }) { fail bad("There is no permission ${hemo.quoted(name)}") }
+            if !PERMISSIONS.any({ x => x == name }) { fail bad("There is no permission ${odin.quoted(name)}") }
             let user = if member(p, "userContext") is .Some(v) { user_of(b, v.as_str() ?? "")? } else { 0 }
             let origin = text_at(p, if member(p, "embeddedOrigin").is_some() { "embeddedOrigin" } else { "origin" })
             b.grants.retain({ g => g.0 != user || g.1 != origin || g.2 != name })

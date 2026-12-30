@@ -1,6 +1,6 @@
 /// Copy and paste between programs on Wayland, and what is dragged here. Whoever has something offers it by its kinds, and
 /// writes it into a pipe for whoever wants it.
-namespace hemo.window
+namespace odin.window
 
 /// What another program has for us, as long as it is selected there or dragged over our window.
 priv struct Offer {
@@ -34,7 +34,7 @@ const FILES: str = "text/uri-list"
 /// The address of a link and in the next line what it says, in UTF-16. Programs of KDE and other browsers take links so.
 const LINK: str = "text/x-moz-url"
 /// A tab that the user carries from one of our windows to another.
-const TAB: str = "application/x-hemoglobin-tab"
+const TAB: str = "application/x-odin-tab"
 /// For programs that write down what was copied. The name comes from KDE, but others know it, too.
 const HINT: str = "x-kde-passwordManagerHint"
 
@@ -44,7 +44,7 @@ const MOST_OFFERS: u64 = 64
 
 /// `Display.give`: the desktop has the mouse from here on, and this picture goes along with it. `EventKind.Carried` tells where a tab is, and `EventKind.Files` where
 /// anything else is, as long as that is over a window of ours. `EventKind.LetGo` comes when it is over.
-fn give_way(mut d: Display, w: Window, move what: desk.Load, at: desk.Spot, across: u32, pixels: [u32]) -> bool needs { hemo.Paper, std.os.Libc } {
+fn give_way(mut d: Display, w: Window, move what: desk.Load, at: desk.Spot, across: u32, pixels: [u32]) -> bool needs { odin.Paper, std.os.Libc } {
     let kinds = kinds_of(what)
     if d.way.seat.data == 0 || kinds.is_empty() || !d.way.seat.carried.is_empty() { return false }
     let source = get_from(mut d, global(d, "wl_data_device_manager"), 0, .Source, [])
@@ -91,7 +91,7 @@ priv fn given_as(what: desk.Load, kind: str) -> Vec<u8> {
         for x in std.sys.utf8_to_utf16_nul("${what.url}\n${what.name}") { if x != 0 { out.push_u16_le(x) } }
         return out
     }
-    std.bytes.of_str(if kind == HTML { "$HTML_HEAD${what.html}" } else if kind == FILES { std.text.join(["${hemo.file_address(f)}\r\n" for f in what.files], "") } else { what.text.clone() })
+    std.bytes.of_str(if kind == HTML { "$HTML_HEAD${what.html}" } else if kind == FILES { std.text.join(["${odin.file_address(f)}\r\n" for f in what.files], "") } else { what.text.clone() })
 }
 
 /// The user let go of it.
@@ -256,7 +256,7 @@ priv fn receive(mut d: Display, id: u32, kinds: [str], drag: u32) -> bool needs 
     if d.way.seat.pipes.len() >= MOST_PIPES { return false }
     let _ = std.sys.ProcSys.pipe2(mut pipe, std.os.O_CLOEXEC) catch { std.os.Errno { .. } => return false }
     // Only ours: the other program may count on it that writing waits.
-    hemo.set_nonblocking(pipe.read) ?? ()
+    odin.set_nonblocking(pipe.read) ?? ()
     d.way.goes.push((pipe.write, true))
     say_text(mut d, id, if d.way.seat.offers[i].is_primary { 0 } else { 1 }, [], kinds[k], [])
     d.way.seat.pipes.push(Pipe { fd: pipe.read, drag, data: std.bytes.Bytes.new() })

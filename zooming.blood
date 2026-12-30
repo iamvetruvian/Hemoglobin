@@ -1,7 +1,7 @@
 /// How large each site shows, and whether it is dark, as the user left it. The profile has the percentage in `default-zoom`, the exceptions
 /// in `zoom`, with a size and a host in each line, and `dark`, with `on` or `off` and a host.
 /// Only for the user's own tabs in a window: whoever gives commands wants every page in the size that they said.
-namespace hemo
+namespace odin
 
 /// What the sizes go by: the host, and for files that they are some.
 priv fn zoom_key(address: str) -> str {

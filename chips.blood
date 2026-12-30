@@ -1,8 +1,8 @@
 /// Films by a chip of this computer that does nothing else: `engine/page/chip.blood` is the page's side of it. Each page with such a film has a process for that,
-/// `hemo --films`, which gets the packets and the memory with the trays of that page, and nothing else of anybody. So what breaks it breaks one film, and that goes
+/// `odin --films`, which gets the packets and the memory with the trays of that page, and nothing else of anybody. So what breaks it breaks one film, and that goes
 /// on in the page. macOS has the chip behind what it calls VideoToolbox.
 // shortcut: only on Macs; Media Foundation on Windows and VA-API on Linux can take the place of `cocoa.Chip`, once somebody writes that
-namespace hemo
+namespace odin
 
 /// What starts it.
 const FILMS: str = "--films"

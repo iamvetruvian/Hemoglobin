@@ -1,5 +1,5 @@
 /// What the browser makes of security keys, also of those that somebody built to do harm.
-namespace hemo
+namespace odin
 
 /// A window with a page that wants a signature or a new key, and one security key with this path that is ready.
 priv fn Browser.wants_key(mut b: Browser, w: page.CredentialWish, paths: [str]) -> (u32, u32) needs { Machine } {

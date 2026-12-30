@@ -1,8 +1,8 @@
-namespace hemo
+namespace odin
 
 test "a file of fonts that an older version could not read is looked at again, and nothing at all as long as the folders stay as they are" {
     provide { std.sys.Host, std.os.Libc, std.tasks.PoolTasks } {
-        let home = "${std.sys.temp_dir()}/hemo-fonts-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let home = "${std.sys.temp_dir()}/odin-fonts-${hex(std.sys.Random.bytes(6) ?? [])}"
         std.sys.Fs.make_dir_all(home) ?? ()
         std.sys.Fs.write("$home/a.ttf", layout.even_font(500, 900)) ?? ()
         let s = std.sys.Fs.stat("$home/a.ttf")?
@@ -26,7 +26,7 @@ test "a file of fonts that an older version could not read is looked at again, a
 
 test "a sign that isn't meant as a picture is one only where no other font has it" {
     provide { std.sys.Host, std.os.Libc } {
-        let path = "${std.sys.temp_dir()}/hemo-font-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let path = "${std.sys.temp_dir()}/odin-font-${hex(std.sys.Random.bytes(6) ?? [])}"
         std.sys.Fs.write(path, layout.even_font(500, 900)) ?? ()
         let f = fonts_called(["some color emoji", "some signs"])
         for i in 0..2 { f.files[i].path = path.clone() }
@@ -41,7 +41,7 @@ test "a sign that isn't meant as a picture is one only where no other font has i
 test "a font for one script comes before those that have a little of everything" {
     if !std.os.linux() { return }
     provide { std.sys.Host, std.os.Libc } {
-        let path = "${std.sys.temp_dir()}/hemo-font-${hex(std.sys.Random.bytes(6) ?? [])}"
+        let path = "${std.sys.temp_dir()}/odin-font-${hex(std.sys.Random.bytes(6) ?? [])}"
         std.sys.Fs.write(path, layout.even_font(500, 900)) ?? ()
         let (names, found) = (["noto sans cjk tc", "noto sans symbols", "dejavu sans", "noto sans math", "noto sans arabic", "noto sans"], Vec<Option<u64>>.new())
         let f = fonts_called(names)
@@ -59,7 +59,7 @@ test "a font for one script comes before those that have a little of everything"
 test "a page that asked before all fonts were known isn't told afterwards that it has a file already which is another one" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
         with_lab(true) { mut b =>
-            let path = "${std.sys.temp_dir()}/hemo-font-${hex(std.sys.Random.bytes(6) ?? [])}"
+            let path = "${std.sys.temp_dir()}/odin-font-${hex(std.sys.Random.bytes(6) ?? [])}"
             std.sys.Fs.write(path, layout.even_font(500, 900)) ?? ()
             let (_, one) = b.pretend_tab("https://a.example/")
             // What another thread finds on this machine comes at any time, and would take the place of these.
@@ -82,7 +82,7 @@ test "a page that asked before all fonts were known isn't told afterwards that i
 test "a page gets a large font without its outlines, and then those that it asks for" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
         with_lab(true) { mut b =>
-            let (path, file) = ("${std.sys.temp_dir()}/hemo-font-${hex(std.sys.Random.bytes(6) ?? [])}", font.large_font())
+            let (path, file) = ("${std.sys.temp_dir()}/odin-font-${hex(std.sys.Random.bytes(6) ?? [])}", font.large_font())
             std.sys.Fs.write(path, file) ?? ()
             assert faces_of(path)[0].is_small
             // As in the test above.

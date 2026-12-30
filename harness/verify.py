@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified verification CLI for Hemoglobin.
+"""Unified verification CLI for Odin.
 
 Examples:
     python3 harness/verify.py --list
@@ -27,11 +27,11 @@ from harness.registry import BugRecord, RunContext, SuiteResult, discover_suites
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Hemoglobin zero-regression testing harness")
+    ap = argparse.ArgumentParser(description="Odin zero-regression testing harness")
     ap.add_argument("--tier", choices=("A", "B", "C", "D"), default="B", help="Execution cadence tier")
     ap.add_argument("--suite", nargs="*", default=None, help="Run only suites matching these ids or substrings")
     ap.add_argument("--target", default=None, help="Optional scoped Blood target (used by Tier A s02_blood_unit)")
-    ap.add_argument("--hemo", default=str(REPO_ROOT / "hemo"), help="Path to compiled hemo binary")
+    ap.add_argument("--odin", default=str(REPO_ROOT / "odin"), help="Path to compiled odin binary")
     ap.add_argument("--init-baseline", action="store_true", help="Create missing baselines (never overwrites existing)")
     ap.add_argument("--ratchet", action="store_true", help="Promote strict improvements to baselines if zero regressions")
     ap.add_argument("--self-test", action="store_true", help="Run fault-injection self-tests on the harness itself")
@@ -39,11 +39,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bugs-file", default=str(REPO_ROOT / "Bugs.md"), help="Output path for --write-bugs")
     ap.add_argument("--list", action="store_true", help="List discovered suites and tiers")
     ap.add_argument("--json", action="store_true", help="Emit JSON summary")
-    ap.add_argument("--max-mem", default=os.environ.get("HEMO_HARNESS_MAX_MEM", "5G"), help="systemd MemoryMax cap for blood commands (e.g. 5G, or 'none')")
-    ap.add_argument("--jobs", type=int, default=int(os.environ.get("HEMO_HARNESS_JOBS", "1")), help="BLOOD_JOBS worker limit")
-    ap.add_argument("--threads", type=int, default=int(os.environ.get("HEMO_HARNESS_THREADS", "2")), help="BLOOD_THREADS runtime worker limit")
+    ap.add_argument("--max-mem", default=os.environ.get("ODIN_HARNESS_MAX_MEM", "5G"), help="systemd MemoryMax cap for blood commands (e.g. 5G, or 'none')")
+    ap.add_argument("--jobs", type=int, default=int(os.environ.get("ODIN_HARNESS_JOBS", "1")), help="BLOOD_JOBS worker limit")
+    ap.add_argument("--threads", type=int, default=int(os.environ.get("ODIN_HARNESS_THREADS", "2")), help="BLOOD_THREADS runtime worker limit")
     ap.add_argument("--include-heavy", action="store_true", help="Run page.Page.new()-reaching Blood test/bench chunks (~10-12 GiB RAM)")
-    ap.add_argument("--heavy-mem", default=os.environ.get("HEMO_HARNESS_HEAVY_MEM", "11G"), help="MemoryMax cap for heavy Blood chunks when enabled")
+    ap.add_argument("--heavy-mem", default=os.environ.get("ODIN_HARNESS_HEAVY_MEM", "11G"), help="MemoryMax cap for heavy Blood chunks when enabled")
     ap.add_argument("-v", "--verbose", action="store_true", help="Print detailed per-suite output")
     args = ap.parse_args(argv)
 
@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ctx = RunContext(
         repo_root=REPO_ROOT,
-        hemo_bin=pathlib.Path(args.hemo).resolve(),
+        odin_bin=pathlib.Path(args.odin).resolve(),
         tier=args.tier,
         target=args.target,
         init_baseline=args.init_baseline,

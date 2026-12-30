@@ -1,5 +1,5 @@
 /// What changes, for whoever listens: the signals of `org.a11y.atspi.Event`.
-namespace hemo.access
+namespace odin.access
 
 /// What a signal carries besides its numbers.
 enum Any { Nothing, Text(str), Number(f64), Role(u32), Thing(Thing) }
@@ -20,7 +20,7 @@ fn Access.tell(mut a: Access, x: Thing, kind: str, member: str, detail: str, fir
     // A bus that takes nothing any more hangs.
     if !a.is_known || x == .Nothing || a.bus.outbox.len() > MOST_WAITING { return }
     if a.window != 0 { return if a.on_windows { a.tell_windows(x, member, detail, first, any) } else { a.tell_mac(x, member, detail, first, any) } }
-    let v = hemo.window.Values.new()
+    let v = odin.window.Values.new()
     v.text(detail)
     v.int(first)
     v.int(second)
@@ -186,7 +186,7 @@ fn Access.tell_part(mut a: Access, x: Thing, member: str, detail: str) -> bool {
 }
 
 /// Finds what has the focus now: an item of the page that has the keyboard, or of a frame in there. Tells if that is another than before.
-fn Access.tell_focus(mut a: Access, b: hemo.Browser) {
+fn Access.tell_focus(mut a: Access, b: odin.Browser) {
     let now: Thing = .Nothing
     let at = if a.sight.is_active { a.sight.typed_into } else { 0 }
     while a.tree(at) is .Some(i) && a.trees[i].is_there {

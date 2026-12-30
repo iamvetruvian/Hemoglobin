@@ -1,5 +1,5 @@
 /// Pages that are left, and what they still get done.
-namespace hemo
+namespace odin
 
 test "a page may object to being left, and the user decides" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {

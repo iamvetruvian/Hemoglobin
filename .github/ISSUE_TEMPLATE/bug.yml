@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Can a website do something it must not, such as read files or the data of another site? Please [report that privately](https://github.com/G-man3207/Hemoglobin/security/advisories/new) instead.
+        Can a website do something it must not, such as read files or the data of another site? Please [report that privately](https://github.com/iamvetruvian/odin/security/advisories/new) instead.
   - type: textarea
     id: what
     attributes:
@@ -17,8 +17,8 @@ body:
     id: how
     attributes:
       label: How can we see it?
-      description: The address and the steps. Even better is a small piece of HTML, or a `hemo` command with what it printed.
-      placeholder: hemo --once open https://example.com then click "text=Sign in"
+      description: The address and the steps. Even better is a small piece of HTML, or a `odin` command with what it printed.
+      placeholder: odin --once open https://example.com then click "text=Sign in"
       render: text
     validations:
       required: true

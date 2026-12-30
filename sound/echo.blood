@@ -6,7 +6,7 @@
 // Measured with 90 recordings of other people's devices, a third of each kind, by Microsoft's AECMOS, where 5 is the best. Echo while only the others speak
 // 4.2, and while both do 4.5; the own voice meanwhile 3.5, and alone 4.0. What WebRTC has gets 4.2, 4.4, 2.6 and 3.3 there.
 // shortcut: what comes from two loudspeakers counts as one sound; learn a filter for each once somebody hears music in calls
-namespace hemo.sound
+namespace odin.sound
 
 /// So many samples come at a time, 10 ms, and it looks at twice as many. That has so many pitches, 50 Hz apart.
 pub const BIT: u64 = 480

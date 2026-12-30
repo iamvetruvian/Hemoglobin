@@ -1,5 +1,5 @@
 /// Spaces, as somebody in front of a window has them.
-namespace hemo
+namespace odin
 
 test "spaces are lines of a text file, whoever wrote them" {
     let text = "0 sand shared Home\n2 sky apart Work and more\n1 moss shared apart\n"

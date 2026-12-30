@@ -1,6 +1,6 @@
 /// Structured fields, the form that some headers have: https://www.rfc-editor.org/rfc/rfc9651. One that isn't whole says nothing at all, however
 /// much of it could be read: websites send such ones, and other browsers leave them out.
-namespace hemo.net
+namespace odin.net
 
 /// A value in one.
 @derive(Eq, Show)

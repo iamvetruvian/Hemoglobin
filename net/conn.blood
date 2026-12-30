@@ -1,8 +1,8 @@
-namespace hemo.net
+namespace odin.net
 
 /// What the network needs from the system.
 pub bundle Outside = {
-    std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.os.Libc, hemo.Win32, Names
+    std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Fs, std.os.Libc, odin.Win32, Names
 }
 
 /// The thread that does a job, and its way of waiting: for the server, a deadline, or the loop.
@@ -648,10 +648,10 @@ fn Conn.bound(c: Conn, time: i32) needs { std.os.Libc } {
 }
 
 /// A failed lookup or an address of another family is not evidence that the line is gone.
-priv fn local_ip(fd: std.os.BorrowedFd) -> Option<u32> needs { std.os.Libc, hemo.Win32 } {
+priv fn local_ip(fd: std.os.BorrowedFd) -> Option<u32> needs { std.os.Libc, odin.Win32 } {
     let (who, bytes) = (std.os.sockaddr_in(0, 0), std.os.SockLen { len: 128 })
     if std.os.target() is .Windows {
-        if (std.os.with_win32_socket(fd, { s => hemo.Win32.getsockname(s, mut who, mut bytes) }) ?? -1) != 0 { return .None }
+        if (std.os.with_win32_socket(fd, { s => odin.Win32.getsockname(s, mut who, mut bytes) }) ?? -1) != 0 { return .None }
     } else {
         let _ = std.os.Libc.getsockname(fd.raw_fd(), mut who, mut bytes) ?? return .None
     }
@@ -890,13 +890,13 @@ fn tls_error(e: tls.Error) -> str {
             .UnknownIssuer => UNKNOWN_ISSUER
             .CaAsLeaf => "its certificate is for signing other certificates, not for a server"
             .NameMismatch => "its certificate is for another name"
-            .BadEncoding | .NotVersion3 => "Hemoglobin can't read its certificate"
-            .UnsupportedKey => "its certificate uses a key that Hemoglobin doesn't support"
-            .UnsupportedSignature => "its certificate uses a signature that Hemoglobin doesn't support"
+            .BadEncoding | .NotVersion3 => "Odin can't read its certificate"
+            .UnsupportedKey => "its certificate uses a key that Odin doesn't support"
+            .UnsupportedSignature => "its certificate uses a signature that Odin doesn't support"
             .BadSignature => "a signature in its certificate chain is wrong"
             .KeyUsage | .ExtendedKeyUsage => "its certificate isn't valid for this use"
             .NotCa | .NameConstraints => "the signer of its certificate isn't allowed to vouch for it"
-            .UnknownCriticalExtension => "its certificate requires a check that Hemoglobin doesn't support"
+            .UnknownCriticalExtension => "its certificate requires a check that Odin doesn't support"
             .PathLenExceeded | .ChainTooDeep => "its certificate chain is too long"
             .ConstraintBudget | .SignatureBudget => "its certificate chain is too complex to check"
         }

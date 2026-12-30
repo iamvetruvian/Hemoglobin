@@ -1,6 +1,6 @@
 /// Libraries and objects of Windows, for sound and cameras. The program isn't linked with them, or each page process would have to load them: they are called by
 /// address. That takes `std.Unsafe`, which the first function of a thread can give itself, so whoever needs them has a thread.
-namespace hemo
+namespace odin
 
 @target(os: "windows")
 shareable extern service Com {

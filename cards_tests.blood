@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// The user clicked into a field, and it and others beside it are for this. Answers the lines of the list that opens.
 priv fn Browser.click_card(mut b: Browser, number: u32, kinds: Vec<str>) -> str needs { Machine } {

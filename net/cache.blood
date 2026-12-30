@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// Responses in memory, for as long as the browser runs, and for one that keeps things in files, too.
 struct Cache {

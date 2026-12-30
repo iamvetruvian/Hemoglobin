@@ -1,6 +1,6 @@
 /// What pages may do once the user agreed: show notifications, see what is on the clipboard, and hear and see the user (`capturing.blood`). The profile has
 /// the answers in the text file `grants`, with a word, a permission and an origin in each line.
-namespace hemo
+namespace odin
 
 /// A page wants something that takes the user's word: one of `WISHES`, or two of them with a space between.
 struct Wish {

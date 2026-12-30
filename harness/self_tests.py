@@ -1,4 +1,4 @@
-"""Fault-injection self-tests for the Hemoglobin test harness itself.
+"""Fault-injection self-tests for the Odin test harness itself.
 
 Proves every gate genuinely catches regressions instead of silently passing.
 Run with: `python3 harness/verify.py --self-test`

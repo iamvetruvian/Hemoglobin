@@ -1,7 +1,7 @@
 /// The film below a page, as the browser has it: which of its pictures shows. They are in memory that the page fills by itself, so that they come in
 /// time however busy it is. It can write there what it likes and when it likes, so whatever is read there is checked, and the pixels are only for
 /// the screen. `engine/page/below.blood` is the other side of it.
-namespace hemo
+namespace odin
 
 /// Which descriptor of a page process that memory is, and how many pixels there is room for. It only takes what somebody wrote to.
 const TRAYS: i32 = 4

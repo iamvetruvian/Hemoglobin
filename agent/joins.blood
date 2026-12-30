@@ -2,7 +2,7 @@
 /// it was at: they are signed in elsewhere, and a page could talk an agent into going there. So the browser looks where the tab is each time
 /// that a page is to hear of a command (`Browser.ask`) and that an answer goes out (`Browser.finish`), whoever led it there. What an agent
 /// does there is not what the user did, so it opens no tabs and sees no clipboard. Nothing of this is kept on the disk.
-namespace hemo
+namespace odin
 
 struct Joined {
     /// What the user said: a tab, a site, and whether the agent that has the tab may be there. Of their own tabs only one has a yes. The tab 0 has

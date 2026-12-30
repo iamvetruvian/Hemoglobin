@@ -1,5 +1,5 @@
 /// What a test suite wants of a session: its capabilities, and what this browser makes of them.
-namespace hemo.driver
+namespace odin.driver
 
 struct Wants {
     /// How long scripts, pages and the search for an element may take, in milliseconds; `None` for as long as they like.
@@ -85,7 +85,7 @@ priv fn check(v: Option<view std.json.Value>) -> Vec<(str, std.json.Value)> fail
                 let _ = read_prompts(x)?
                 true
             }
-            "hemo:options" => x.is_object()
+            "odin:options" => x.is_object()
             _ => name.contains(":")
         }
         if !fits { fail bad("The capability \"$name\" can't be ${x.encode()}") }
@@ -162,8 +162,8 @@ priv fn mismatch(all: Vec<(str, std.json.Value)>) -> str {
     for (name, x) in all {
         let text = x.as_str() ?? ""
         match name {
-            "browserName" => if text != "hemo" { return "This browser is \"hemo\", not \"$text\"" }
-            "browserVersion" => if !fits_version(text) { return "This browser is version ${hemo.VERSION}, not \"$text\"" }
+            "browserName" => if text != "odin" { return "This browser is \"odin\", not \"$text\"" }
+            "browserVersion" => if !fits_version(text) { return "This browser is version ${odin.VERSION}, not \"$text\"" }
             "platformName" => if text != PLATFORM { return "This platform is \"$PLATFORM\", not \"$text\"" }
             "proxy" => {
                 let kind = if x.get_view("proxyType") is .Some(k) { k.as_str() ?? "" } else { "" }
@@ -181,7 +181,7 @@ priv fn fits_version(text: str) -> bool {
     let digits = text.trim()
     while digits != "" && digits.byte(0) is '<' | '>' | '=' { digits = digits[1..].clone() }
     let sign = text.trim().replace(digits, "")
-    let (want, have) = (digits.trim().split("."), hemo.VERSION.split("."))
+    let (want, have) = (digits.trim().split("."), odin.VERSION.split("."))
     let order = 0i64
     for i in 0..std.num.min(want.len(), have.len()) {
         let (a, b) = (std.num.parse_i64(have[i]) ?? 0, std.num.parse_i64(want[i]) ?? return false)
@@ -202,20 +202,20 @@ priv fn accept(all: Vec<(str, std.json.Value)>, id: str, address: str, is_bidi: 
             "unhandledPromptBehavior" => w.prompts = read_prompts(x)?
             "proxy" => proxy = x.encode()
             "webSocketUrl" => w.speaks = w.speaks || x.as_bool() == .Some(true)
-            "hemo:options" => read_options(x, mut w)?
+            "odin:options" => read_options(x, mut w)?
             _ => {}
         }
     }
-    let prompts = if w.prompts.len() == 1 && w.prompts[0].0 == "" { hemo.quoted(w.prompts[0].1) }
-        else if all.any({ x => x.0 == "unhandledPromptBehavior" }) { "{${std.text.join([("${hemo.quoted(x.0)}:${hemo.quoted(x.1)}") for x in w.prompts], ",")}}" }
+    let prompts = if w.prompts.len() == 1 && w.prompts[0].0 == "" { odin.quoted(w.prompts[0].1) }
+        else if all.any({ x => x.0 == "unhandledPromptBehavior" }) { "{${std.text.join([("${odin.quoted(x.0)}:${odin.quoted(x.1)}") for x in w.prompts], ",")}}" }
         else { "\"dismiss and notify\"" }
     let strategy = match w.strategy { .None => "none", .Eager => "eager", .Normal => "normal" }
-    let socket = if w.speaks { ",\"webSocketUrl\":${hemo.quoted(address)}" } else { "" }
-    let answer = "{\"sessionId\":${hemo.quoted(id)},\"capabilities\":{\"browserName\":\"hemo\",\"browserVersion\":\"${hemo.VERSION}\",\"platformName\":\"$PLATFORM\",\"acceptInsecureCerts\":${w.trusts_here},\"pageLoadStrategy\":\"$strategy\",\"proxy\":$proxy,\"setWindowRect\":true,\"webauthn:virtualAuthenticators\":true,\"timeouts\":${timeouts_text(w)},\"strictFileInteractability\":${w.strict_files},\"unhandledPromptBehavior\":$prompts,\"userAgent\":${hemo.quoted(hemo.USER_AGENT)}$socket}}"
+    let socket = if w.speaks { ",\"webSocketUrl\":${odin.quoted(address)}" } else { "" }
+    let answer = "{\"sessionId\":${odin.quoted(id)},\"capabilities\":{\"browserName\":\"odin\",\"browserVersion\":\"${odin.VERSION}\",\"platformName\":\"$PLATFORM\",\"acceptInsecureCerts\":${w.trusts_here},\"pageLoadStrategy\":\"$strategy\",\"proxy\":$proxy,\"setWindowRect\":true,\"webauthn:virtualAuthenticators\":true,\"timeouts\":${timeouts_text(w)},\"strictFileInteractability\":${w.strict_files},\"unhandledPromptBehavior\":$prompts,\"userAgent\":${odin.quoted(odin.USER_AGENT)}$socket}}"
     (w, answer)
 }
 
-/// `hemo:options`: `{ window, width, height, scale, dark, touch }`
+/// `odin:options`: `{ window, width, height, scale, dark, touch }`
 priv fn read_options(v: std.json.Value, mut w: Wants) fails { Failure } {
     for (name, x) in members(v) {
         let on = x.as_bool()
@@ -227,7 +227,7 @@ priv fn read_options(v: std.json.Value, mut w: Wants) fails { Failure } {
             "width" if n >= 50.0 && n <= 10000.0 => w.view.width = n
             "height" if n >= 50.0 && n <= 10000.0 => w.view.height = n
             "scale" if n >= 0.25 && n <= 8.0 => w.view.scale = n
-            _ => fail bad("\"hemo:options\" can have window, dark and touch (true or false), width and height (50 to 10000) and scale (0.25 to 8), but not \"$name\": ${x.encode()}")
+            _ => fail bad("\"odin:options\" can have window, dark and touch (true or false), width and height (50 to 10000) and scale (0.25 to 8), but not \"$name\": ${x.encode()}")
         }
     }
 }
@@ -239,7 +239,7 @@ test "what a session can be" {
     assert of("{\"capabilities\":{}}").contains("\"unhandledPromptBehavior\":\"dismiss and notify\"") && of("{\"capabilities\":{}}").contains("\"acceptInsecureCerts\":false")
     assert of("{\"capabilities\":{\"alwaysMatch\":{\"acceptInsecureCerts\":true}}}").contains("\"acceptInsecureCerts\":true")
     assert of("{\"capabilities\":{\"alwaysMatch\":{\"timeouts\":{\"script\":null,\"pageLoad\":2.0}}}}").contains("{\"script\":null,\"pageLoad\":2,\"implicit\":0}")
-    assert of("{\"capabilities\":{\"firstMatch\":[{\"browserName\":\"chrome\"},{\"browserName\":\"hemo\",\"pageLoadStrategy\":\"eager\"}]}}").contains("\"eager\"")
+    assert of("{\"capabilities\":{\"firstMatch\":[{\"browserName\":\"chrome\"},{\"browserName\":\"odin\",\"pageLoadStrategy\":\"eager\"}]}}").contains("\"eager\"")
     assert of("{\"capabilities\":{\"alwaysMatch\":{\"webSocketUrl\":true}}}").contains("\"webSocketUrl\":\"ws://x\"") && !of("{\"capabilities\":{\"alwaysMatch\":{\"webSocketUrl\":false}}}").contains("ws:")
     for (caps, want) in [
         ("{\"alwaysMatch\":{\"browserName\":\"firefox\"}}", "session not created"),
@@ -248,9 +248,9 @@ test "what a session can be" {
         ("{\"alwaysMatch\":{\"webauthn:virtualAuthenticators\":1}}", "invalid argument"), ("{\"alwaysMatch\":{\"webauthn:extension:prf\":true}}", "session not created"),
         ("{\"alwaysMatch\":{\"proxy\":{\"proxyType\":\"manual\"}}}", "session not created"), ("{\"alwaysMatch\":{\"proxy\":{\"proxyType\":\"SYSTEM\"}}}", "invalid argument"),
     ] { assert of("{\"capabilities\":$caps}") == want }
-    let parts = hemo.VERSION.split(".")
+    let parts = odin.VERSION.split(".")
     let short = "${parts[0]}.${parts[1]}"
-    for (version, fits) in [(hemo.VERSION, true), (short.clone(), true), (">=0.1", true), ("<0.1", false), ("<= $short", true), ("159", false), ("x", false)] { assert fits_version(version) == fits }
+    for (version, fits) in [(odin.VERSION, true), (short.clone(), true), (">=0.1", true), ("<0.1", false), ("<= $short", true), ("159", false), ("x", false)] { assert fits_version(version) == fits }
     let w = Wants { prompts: [("default", "accept"), ("alert", "ignore")] }
     assert w.handler("alert") == ("ignore", true) && w.handler("prompt") == ("accept", false) && (Wants {}).handler("alert") == ("dismiss", true)
 }

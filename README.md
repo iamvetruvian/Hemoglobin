@@ -1,8 +1,8 @@
-<h1><img src="docs/assets/hero.svg" alt="Hemoglobin"></h1>
+<h1><img src="docs/assets/hero.svg" alt="Odin"></h1>
 
-**A browser that you can share with your agent**, written from scratch in [Blood](https://blood-lang.org). The command is `hemo`.
+**A browser that you can share with your agent**, written from scratch in [Blood](https://blood-lang.org). The command is `odin`.
 
-<img src="docs/assets/joined.png" alt="A shopping cart in the Hemoglobin window whose total says NaN. The toolbar says that an agent clicks Pay now, and a red ring shows where. Beside it is what the agent reads: the page as text, that the user has selected NaN, the error in the console, and the answer of the server to the click.">
+<img src="docs/assets/joined.png" alt="A shopping cart in the Odin window whose total says NaN. The toolbar says that an agent clicks Pay now, and a red ring shows where. Beside it is what the agent reads: the page as text, that the user has selected NaN, the error in the console, and the answer of the server to the click.">
 
 You are on a page, and something about it is wrong. Tell Claude Code or Codex to look at it. Usually the agent then starts a browser of its own, which isn't signed in and isn't where you are. Here it comes into the tab that you have open, once you said yes. It sees what you see and clicks along, while you watch and go on using the page.
 
@@ -14,33 +14,33 @@ Nothing in it comes from another browser. The HTML and CSS engines, layout, font
 
 ## Install
 
-    curl -fsSL https://raw.githubusercontent.com/G-man3207/Hemoglobin/main/install.sh | sh
+    curl -fsSL https://raw.githubusercontent.com/iamvetruvian/odin/main/install.sh | sh
 
-This puts the [newest release](https://github.com/G-man3207/Hemoglobin/releases/latest) into `~/.local`, and the same line again updates it. It is for Linux with glibc 2.34, from 2021, or later, on arm64 or on x86-64 with AVX2. The AppImage there runs as it is, and in the archive it is `bin/hemo`. To remove the program and launcher, delete `~/.local/bin/hemo` and `~/.local/share/applications/hemoglobin.desktop`. Bookmarks, cookies, passwords and other data stay in `~/.local/share/hemo` and `~/.cache/hemo` until you delete those, too.
+This puts the [newest release](https://github.com/iamvetruvian/odin/releases/latest) into `~/.local`, and the same line again updates it. It is for Linux with glibc 2.34, from 2021, or later, on arm64 or on x86-64 with AVX2. The AppImage there runs as it is, and in the archive it is `bin/odin`. To remove the program and launcher, delete `~/.local/bin/odin` and `~/.local/share/applications/odin.desktop`. Bookmarks, cookies, passwords and other data stay in `~/.local/share/odin` and `~/.cache/odin` until you delete those, too.
 
-On a Mac with a chip of Apple and macOS 15 or later the same line puts the app into `~/Applications`, and the command into `~/.local/bin`. With Homebrew it is `brew install --cask g-man3207/tap/hemoglobin`. The window is new there. VoiceOver reads it. For films Hemoglobin can use the chip to play H.264, VP9, HEVC and, on Macs that support it, AV1. HDR colours still look flat.
+On a Mac with a chip of Apple and macOS 15 or later the same line puts the app into `~/Applications`, and the command into `~/.local/bin`. With Homebrew it is `brew install --cask iamvetruvian/tap/odin`. The window is new there. VoiceOver reads it. For films Odin can use the chip to play H.264, VP9, HEVC and, on Macs that support it, AV1. HDR colours still look flat.
 
 On Windows 10 and 11 it is one line in PowerShell, and again for an update:
 
-    irm https://raw.githubusercontent.com/G-man3207/Hemoglobin/main/install.ps1 | iex
+    irm https://raw.githubusercontent.com/iamvetruvian/odin/main/install.ps1 | iex
 
-This puts Hemoglobin into the start menu and into `%LOCALAPPDATA%\Programs\Hemoglobin`, and `hemo` into your `Path`, without administrator rights. It is for x86-64 with AVX2. Windows 11 on ARM, as on laptops with a Snapdragon, translates it while it runs, so it is slower there. The window is new, too. Narrator and NVDA read it. "Installed apps" in the settings removes it again, but for what it kept for you: `%LOCALAPPDATA%\Hemoglobin`.
+This puts Odin into the start menu and into `%LOCALAPPDATA%\Programs\Odin`, and `odin` into your `Path`, without administrator rights. It is for x86-64 with AVX2. Windows 11 on ARM, as on laptops with a Snapdragon, translates it while it runs, so it is slower there. The window is new, too. Narrator and NVDA read it. "Installed apps" in the settings removes it again, but for what it kept for you: `%LOCALAPPDATA%\Odin`.
 
 Then it opens like any other program, or in a terminal:
 
-    hemo                            # opens a window
-    hemo news.ycombinator.com       # opens a page in it
+    odin                            # opens a window
+    odin news.ycombinator.com       # opens a page in it
 
-If the terminal doesn't know `hemo` yet, use the path the installer printed. On Windows, open a new terminal.
+If the terminal doesn't know `odin` yet, use the path the installer printed. On Windows, open a new terminal.
 
 ## Share a tab with your agent
 
-Tell your agent about it once. From then on it starts `hemo mcp` by itself:
+Tell your agent about it once. From then on it starts `odin mcp` by itself:
 
-    claude mcp add --scope user hemo -- hemo mcp    # Claude Code
-    codex mcp add hemo -- hemo mcp                  # Codex
+    claude mcp add --scope user odin -- odin mcp    # Claude Code
+    codex mcp add odin -- odin mcp                  # Codex
 
-Then open a page in Hemoglobin, and tell your agent something like "Use hemo. I'm on this page, and the total is wrong. Could you look?" Your window asks whether the agent may come in. Once you allow it, both of you are on the same page, signed in as you are:
+Then open a page in Odin, and tell your agent something like "Use odin. I'm on this page, and the total is wrong. Could you look?" Your window asks whether the agent may come in. Once you allow it, both of you are on the same page, signed in as you are:
 
     = The user has selected "NaN" in e6 <span id="total">
     = The user has the mouse on button "Pay now" e5
@@ -49,7 +49,7 @@ Then open a page in Hemoglobin, and tell your agent something like "Use hemo. I'
 - What you allow is this one tab, at this one website. If it goes elsewhere, whoever led it there, the agent only hears where that is, and you are asked again. Your other tabs, your cookies for other websites and the settings of your browser are out of its reach.
 - The toolbar says what it does right now, a ring shows where it clicks and types, and `End` sends it away. So does closing the tab. Until then every program that runs as you could use your yes, as the window can't tell them apart.
 - Let in only an agent that you trust. Its actions wait while you type or click in the page, and it leaves the keyboard in the address bar if you are there. Its network log omits what forms sent, but scripts can read fields on the page.
-- At a terminal, `hemo --window snapshot` does the same, and so do most of the commands below.
+- At a terminal, `odin --window snapshot` does the same, and so do most of the commands below.
 
 ### Or let it work behind your window
 
@@ -59,12 +59,12 @@ Say "Fill in that form behind my window, and show it to me when I have to sign."
 - Where only a person can go on, it runs `show "Please sign in here"`. Your window tells you once and leaves the keyboard to you. The agent waits up to 45 seconds by default. When you give the tab back, its answer leaves out what you typed and what the page sent.
 - Those tabs start with cookies and storage of their own, not your sign-ins. When the agent ends, its hidden tabs go away. A tab that you have in front of you stays yours.
 - Where it needs your sign-in it asks for a tab as you, and your window says which agent wants to work at which website. Nothing loads before you allow it. Your yes is for that one tab at that one website, also when a page or a server leads it on, and the toolbar says "as you" for as long as there is such a tab. It never gets your saved passwords, and can't read out your cookies.
-- At a terminal that is `hemo --behind open localhost:3000`, with tabs of its own for each `--session NAME`.
-- You don't have to use Hemoglobin yourself for that. An agent in a browser of its own, without a window, opens one with `show`, and goes on without it once you close it.
+- At a terminal that is `odin --behind open localhost:3000`, with tabs of its own for each `--session NAME`.
+- You don't have to use Odin yourself for that. An agent in a browser of its own, without a window, opens one with `show`, and goes on without it once you close it.
 
 ## Next to Chrome
 
-| | Hemoglobin | Chrome 158 |
+| | Odin | Chrome 158 |
 |---|---:|---:|
 | The program on the disk | 38 MB | 481 MB |
 | Start, read a page, end | 80 ms | 415 ms |
@@ -79,16 +79,16 @@ We also visited 100 websites in turns, each with a new profile and all of its ad
 
 Twelve news sites in tabs of a window, each with a yes to its question about cookies, take 3.2 GB of memory and 59 seconds of processor time here, where ads are left out from the start, and 4.0 GB and 253 seconds in Chrome 159. With all their ads they take 9.5 GB and 194 seconds here, so then Chrome needs much less memory.
 
-| For agents | `hemo mcp` | Playwright MCP |
+| For agents | `odin mcp` | Playwright MCP |
 |---|---:|---:|
 | A first look at 17 well-known pages | 75,000 tokens | 187,000 tokens |
 | Share of the page's words in the answer, on average | 95% | 100% |
 | The description of the tools, once | 1,100 tokens | 4,700 tokens |
 | Sign in, edit tasks and download a ZIP in Vikunja | 8,200 tokens | 24,900 tokens |
 
-We counted what the agent reads, not what it writes. Playwright MCP gives more of a long page. We left three of the 20 pages out of this table because `hemo` stopped at its limit. In Vikunja we took the middle of three runs with a fresh agent each time.
+We counted what the agent reads, not what it writes. Playwright MCP gives more of a long page. We left three of the 20 pages out of this table because `odin` stopped at its limit. In Vikunja we took the middle of three runs with a fresh agent each time.
 
-We hid ten bugs in each of three web apps. With three testers per app and tool, agents found 88 out of 90 with `hemo mcp` and 89 with Playwright MCP. With `hemo mcp` they took about two thirds of the time and read half as much text again.
+We hid ten bugs in each of three web apps. With three testers per app and tool, agents found 88 out of 90 with `odin mcp` and 89 with Playwright MCP. With `odin mcp` they took about two thirds of the time and read half as much text again.
 
 [`bench/`](bench) has the scripts, the pages one by one, how we chose them, the job in Vikunja and the hunt for bugs.
 
@@ -98,18 +98,18 @@ The keys here are for Linux and Windows. On a Mac the menu bar shows yours.
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/window-dark.png">
-    <img src="docs/assets/window-light.png" alt="An empty tab in the Hemoglobin window: the logo, the address bar in the middle, and below it five sites that the user often goes to.">
+    <img src="docs/assets/window-light.png" alt="An empty tab in the Odin window: the logo, the address bar in the middle, and below it five sites that the user often goes to.">
 </picture>
 
-An empty tab lists your bookmarks and where you often go. After a start it can bring back your last tabs. If others see your screen, turn off "Show bookmarks and where I often go" in the settings. "Bookmarks" in the menu has all of them, and imports those of Safari, Chrome, Firefox and others. The window draws the empty tab and the settings (`Ctrl+,`, or in the menu), so no website can open or read them. PDF files open like pages, with their contents, the page number and buttons to save and print at the top. What you print shows as sheets first. Forms in them can be filled in, printed and saved, so that other programs show what you wrote. Scripts in such a file never run, so sums are yours to work out. Searches go to DuckDuckGo, or wherever you choose in the settings. There you can also have it offer words while you type, which is off at first: the search engine then hears what you type. The disk cache for what websites sent has a budget of 256 MiB and goes with the history. Drag a tab out of the strip to give it a window of its own, or drop it in another window. A private window (`hemo --private`) forgets where you went. Downloads, bookmarks and some settings stay. At startup and every few hours, a window asks GitHub for the address of the newest release, without cookies. An empty tab and the menu say if a newer one is out. The settings have a switch for it. Where offered, choose "Update" to fetch it, then "Restart" to go on with your tabs. The button at the front of the address says what a site keeps on your computer, and deletes it. A site that wants to show notifications or to see what you copied has to ask. The same button takes that back, as do the settings, which list all sites with an answer of yours. A router or printer at home with a certificate of its own can be opened anyway, if you say so. Files and text from other programs can be dropped on pages. On Linux the middle button pastes the last selection where enabled. Input methods for Chinese, Japanese and Korean work through IBus or Fcitx. The window speaks both Wayland and X11 by itself. Under Wayland it follows the scale of each screen. `HEMO_X11=1` takes the X server all the same. The strip of tabs is its title bar and has the buttons where the desktop has them, but not where the desktop lays the windows out itself, as sway and i3 do. Where only a proxy leads out, `https_proxy`, `http_proxy`, `all_proxy` and `no_proxy` say which, as for curl: HTTP or SOCKS 5.
+An empty tab lists your bookmarks and where you often go. After a start it can bring back your last tabs. If others see your screen, turn off "Show bookmarks and where I often go" in the settings. "Bookmarks" in the menu has all of them, and imports those of Safari, Chrome, Firefox and others. The window draws the empty tab and the settings (`Ctrl+,`, or in the menu), so no website can open or read them. PDF files open like pages, with their contents, the page number and buttons to save and print at the top. What you print shows as sheets first. Forms in them can be filled in, printed and saved, so that other programs show what you wrote. Scripts in such a file never run, so sums are yours to work out. Searches go to DuckDuckGo, or wherever you choose in the settings. There you can also have it offer words while you type, which is off at first: the search engine then hears what you type. The disk cache for what websites sent has a budget of 256 MiB and goes with the history. Drag a tab out of the strip to give it a window of its own, or drop it in another window. A private window (`odin --private`) forgets where you went. Downloads, bookmarks and some settings stay. At startup and every few hours, a window asks GitHub for the address of the newest release, without cookies. An empty tab and the menu say if a newer one is out. The settings have a switch for it. Where offered, choose "Update" to fetch it, then "Restart" to go on with your tabs. The button at the front of the address says what a site keeps on your computer, and deletes it. A site that wants to show notifications or to see what you copied has to ask. The same button takes that back, as do the settings, which list all sites with an answer of yours. A router or printer at home with a certificate of its own can be opened anyway, if you say so. Files and text from other programs can be dropped on pages. On Linux the middle button pastes the last selection where enabled. Input methods for Chinese, Japanese and Korean work through IBus or Fcitx. The window speaks both Wayland and X11 by itself. Under Wayland it follows the scale of each screen. `ODIN_X11=1` takes the X server all the same. The strip of tabs is its title bar and has the buttons where the desktop has them, but not where the desktop lays the windows out itself, as sway and i3 do. Where only a proxy leads out, `https_proxy`, `http_proxy`, `all_proxy` and `no_proxy` say which, as for curl: HTTP or SOCKS 5.
 
 When your computer runs short of memory, tabs that you haven't looked at for ten minutes can let go of theirs, the oldest first, and load again when you return. A tab stays awake if it plays something, downloads a file, can notify you, is pinned, has an agent in it or holds something you wrote. So does one where you are in a call.
 
-If the environment names no proxy, Hemoglobin follows the settings of Windows, macOS, GNOME or Plasma. On Linux the desktop portal can also choose a proxy by script. If such a script names several ways and the first proxy can't be reached, the next one leads on, and the first is asked again after five minutes. When an HTTP proxy asks you to sign in with a name and a password (Basic), the window names the proxy and remembers your answer only until you quit. The connection to the proxy itself is not encrypted.
+If the environment names no proxy, Odin follows the settings of Windows, macOS, GNOME or Plasma. On Linux the desktop portal can also choose a proxy by script. If such a script names several ways and the first proxy can't be reached, the next one leads on, and the first is asked again after five minutes. When an HTTP proxy asks you to sign in with a name and a password (Basic), the window names the proxy and remembers your answer only until you quit. The connection to the proxy itself is not encrypted.
 
 On Windows, servers and proxies of your company can hear from Windows who you are (Kerberos and NTLM), and nobody asks you: proxies that the settings of Windows name, and websites that Windows counts as local intranet. Those that count only by a rule, such as every name without a dot, also have to be in a private network, and this computer in that of your company. Others you add in the internet options, under "Security", "Local intranet", "Sites", and "Custom level", "Logon" there turns it off. Private windows and agents tell no website. Everywhere else the window asks you for a name and a password, and the password stays in this computer.
 
-<a href="https://www.hemoglobin.io/#side"><img src="docs/assets/side.webp" alt="The Hemoglobin window with its tabs at the side: a favourite, a pinned tab and the tabs of today beside an article about salt marshes. At the bottom an agent that works at a tea shop asks: All filled in. Please check it, and pay. Below that are the buttons Not now and Show."></a>
+<a href="https://github.com/iamvetruvian/odin"><img src="docs/assets/side.webp" alt="The Odin window with its tabs at the side: a favourite, a pinned tab and the tabs of today beside an article about salt marshes. At the bottom an agent that works at a tea shop asks: All filled in. Please check it, and pay. Below that are the buttons Not now and Show."></a>
 
 If you like your tabs at the side, one below the other, `Ctrl+Shift+S` puts them there, and so do the menu and the settings. The page is a sheet beside them then and has the whole height of the window. The same keys put the side away: it comes back over the page while the mouse is at the left edge. Its edge can be pulled to make it wider. Below your tabs it lists the agents that work in this browser, each with what it does right now, and one that needs you says so there. "Above the page" in the settings leads back. In narrow windows the tabs stay above the page.
 
@@ -119,7 +119,7 @@ Work, home and a journey can each have a space: a name, a colour, pinned tabs an
 
 Two, three or four pages can stand side by side in one window. Drag a tab to the left or the right of the page, take "Side by side with this page" from its menu, or "Open link side by side" from that of a link. They are one row in the list, and come and go together. The one that you click in has a frame and the keyboard, and the line between two of them can be pulled. "Alone again" in the menu of the row takes one out. The tab of an agent can stand there as well: drag its row there, or take "Show beside this page" from its menu, and you read on while you see what it does.
 
-<img src="docs/assets/beside.webp" alt="The Hemoglobin window with two pages side by side: at the left an article of Wikipedia about tide pools, at the right the checkout of a tea shop, which an agent has filled in. At the bottom of the side it asks: All filled in. Please check it, and pay.">
+<img src="docs/assets/beside.webp" alt="The Odin window with two pages side by side: at the left an article of Wikipedia about tide pools, at the right the checkout of a tea shop, which an agent has filled in. At the bottom of the side it asks: All filled in. Please check it, and pay.">
 
 `Ctrl+T` doesn't open an empty tab there. It asks in the middle of the window where to go. As you type it finds open tabs, what is pinned, bookmarks and the history, and available commands by name: "Print", "Dark mode". `Ctrl+L` is the same for the address of the tab that you are in. `Enter` opens what is chosen, and `Escape` leaves everything as it was.
 
@@ -137,11 +137,11 @@ A misspelled word gets a red line while you write, in your own languages and tha
 
 A website can use your camera and your microphone, once you allow it for that website. As long as it does, its tab and the toolbar have a red sign. Click the sign in the toolbar and choose what to stop. On a Mac macOS asks about the camera and microphone separately, for all websites. A website can show others your screen or one of your windows, too: your system asks you which, and "Stop sharing" ends it. Calls go from browser to browser, or over a server as in Jitsi, LiveKit and apps built on mediasoup, with sound, pictures and messages. Others hear Opus and see VP8 or H.264 of you, and you see VP8, VP9 and H.264 of them. Without the camera or the microphone you still hear and see the others. In the same way a website learns where you are, once you allow it, for "Use my location" at a map or a shop, and has the sign while it follows you. Your system looks for your location if that is on in its settings. macOS and Windows 11 may ask for the browser as well. We write it down nowhere, and agents never hear it.
 
-Hemoglobin leaves out what websites want from companies that show ads or follow people from one website to the next. Uncheck "Block ads and trackers" in the settings to turn that off. With blocking on, the middle of 58 news sites, shops and forums whose question about cookies got a yes asks for 178 files instead of 384, is through after 2.5 seconds instead of 7.3, and takes 344 MB instead of 679. Many of the empty places that ads leave behind close, too. Some websites ask you to allow their ads again: "Allow ads and trackers on" with the name of the website, in the menu, does that for this one alone, and the settings list those that you allowed. The button at the front of the address says how many requests were left out. Which companies these are stands in [`quiet_names.blood`](quiet_names.blood), a list of our own: we looked at whom 1,240 websites ask. Test suites and agents browsing on their own see it all.
+Odin leaves out what websites want from companies that show ads or follow people from one website to the next. Uncheck "Block ads and trackers" in the settings to turn that off. With blocking on, the middle of 58 news sites, shops and forums whose question about cookies got a yes asks for 178 files instead of 384, is through after 2.5 seconds instead of 7.3, and takes 344 MB instead of 679. Many of the empty places that ads leave behind close, too. Some websites ask you to allow their ads again: "Allow ads and trackers on" with the name of the website, in the menu, does that for this one alone, and the settings list those that you allowed. The button at the front of the address says how many requests were left out. Which companies these are stands in [`quiet_names.blood`](quiet_names.blood), a list of our own: we looked at whom 1,240 websites ask. Test suites and agents browsing on their own see it all.
 
 When you sign in somewhere, it asks whether to save the password. From then on a click into the field offers it, at exactly that site; nothing fills itself in. Where you sign up, it offers a new password and keeps it. Passwords lie encrypted on your disk, with their key in the keyring of your desktop. The menu lists them and takes in the files of other browsers, and no agent gets at them. Passkeys are kept the same way, behind a PIN that you make up for them, and on Linux security keys on USB work, too. Windows asks for either one itself. Names and addresses that you sent with a form are offered in the next one that asks for them, with all that it would get.
 
-On Linux screen readers such as Orca read the pages and the window itself over AT-SPI. The browser builds the trees they read on demand. For the keys with which Orca goes through websites, and to hear what changes on them by itself, copy `packaging/Hemoglobin.py` to `~/.local/share/orca/orca-scripts`, or from version 49 on to `orca/scripts` where Python has Orca; 50 and later have most of the keys without.
+On Linux screen readers such as Orca read the pages and the window itself over AT-SPI. The browser builds the trees they read on demand. For the keys with which Orca goes through websites, and to hear what changes on them by itself, copy `packaging/Odin.py` to `~/.local/share/orca/orca-scripts`, or from version 49 on to `orca/scripts` where Python has Orca; 50 and later have most of the keys without.
 
 `F7` puts a caret in the page. Move it with the arrows, `Home`, `End`, `Page Up` and `Page Down`. Hold `Shift` as you go to select text. `Enter` opens the link at the caret. `F7` again turns it off. The first time it asks, and your profile remembers the choice.
 
@@ -157,7 +157,7 @@ Two fingers on a touchpad, or on a touch screen, bring a page as near as they go
 
 Commands answer with what an agent, or a person at a terminal, wants to know next:
 
-    $ hemo open localhost:3000 then fill "#new" "Buy bread" then press Enter
+    $ odin open localhost:3000 then fill "#new" "Buy bread" then press Enter
     > open localhost:3000
     Todos  http://localhost:3000/
 
@@ -180,12 +180,12 @@ Commands answer with what an agent, or a person at a terminal, wants to know nex
 - Commands wait until the page is at rest, and answers tell what is new since the last one: `+` came, `-` went, `~` is different now, `=` is a word of the browser.
 - `e1` is a reference, which never means another thing later. Commands also take a name, a text, a CSS selector or a point of a screenshot.
 - Actions go the way of a real mouse and keyboard. What a person couldn't click, because it is hidden, disabled or covered, is refused with the reason.
-- Lines with `!` say what went wrong meanwhile: errors in the console, failed requests, a page that scrolls sideways, crashes. `hemo audit` finds what the text can't show: things that are covered, cut off, hard to read, too small, broken or without a name. `hemo styles e5` says why something looks as it does: its box, and the CSS rules that apply to it with their files and lines.
-- `hemo mcp` offers the same over MCP: `claude mcp add --scope user hemo -- hemo mcp`, or `codex mcp add hemo -- hemo mcp`.
-- Selenium and WebdriverIO use `hemo driver`. Playwright, from 1.57 on, and Puppeteer start `hemo` themselves. Give its path, here `./hemo`:
+- Lines with `!` say what went wrong meanwhile: errors in the console, failed requests, a page that scrolls sideways, crashes. `odin audit` finds what the text can't show: things that are covered, cut off, hard to read, too small, broken or without a name. `odin styles e5` says why something looks as it does: its box, and the CSS rules that apply to it with their files and lines.
+- `odin mcp` offers the same over MCP: `claude mcp add --scope user odin -- odin mcp`, or `codex mcp add odin -- odin mcp`.
+- Selenium and WebdriverIO use `odin driver`. Playwright, from 1.57 on, and Puppeteer start `odin` themselves. Give its path, here `./odin`:
 
-      use: { browserName: 'firefox', channel: 'moz-firefox', launchOptions: { executablePath: './hemo' } }    // playwright.config.js
-      puppeteer.launch({ browser: 'firefox', executablePath: './hemo' })
+      use: { browserName: 'firefox', channel: 'moz-firefox', launchOptions: { executablePath: './odin' } }    // playwright.config.js
+      puppeteer.launch({ browser: 'firefox', executablePath: './odin' })
 
   Suites that others wrote run like that, too: of those of SvelteKit, Astro, Django, Vue and Turbo we ran 121 tests with this one line changed, and all pass.
 
@@ -193,9 +193,9 @@ Commands answer with what an agent, or a person at a terminal, wants to know nex
 
 ## Plugins
 
-A plugin is a folder in `~/.config/hemo/plugins`, on Windows in `%LOCALAPPDATA%\Hemoglobin\plugins`, with a `plugin.json` that says which pages and requests it is about. `page.js` runs in those pages. `main.js` runs on its own and gets `hemo`: `hemo.command(name, help, f)` adds a command to the command line and to MCP, and `hemo.on('request', f)` can block or redirect requests. `plugin/plugins.blood` has the details.
+A plugin is a folder in `~/.config/odin/plugins`, on Windows in `%LOCALAPPDATA%\Odin\plugins`, with a `plugin.json` that says which pages and requests it is about. `page.js` runs in those pages. `main.js` runs on its own and gets `odin`: `odin.command(name, help, f)` adds a command to the command line and to MCP, and `odin.on('request', f)` can block or redirect requests. `plugin/plugins.blood` has the details.
 
-One to use and to learn from is `plugin/examples/others`: copied there, or with `--plugin`, it adds `hemo others`, which says whom pages asked besides their own website.
+One to use and to learn from is `plugin/examples/others`: copied there, or with `--plugin`, it adds `odin others`, which says whom pages asked besides their own website.
 
 ## How it is built
 
@@ -210,7 +210,7 @@ One to use and to learn from is `plugin/examples/others`: copied there, or with 
 - For an `http:` link to a public website the window tries `https:` first. It goes back to `http:` if that fails, but never when the site asked for HTTPS only: the profile remembers that even after a restart.
 - Some servers forget to send a certificate between their own and the root. Then the browser asks the address that their certificate names for it, as Chrome does: over plain HTTP and without cookies. What comes only counts if the whole chain holds with it.
 - The interface of the window is itself a page, drawn by the engine.
-- The usual user agent is that of Chrome with `Hemoglobin/` and its version in the first brackets: many sites turn away names they don't know, or send them old fonts. `navigator.vendor` and `productSub` are what the HTML standard asks of browsers with such a name.
+- The usual user agent is that of Chrome with `Odin/` and its version in the first brackets: many sites turn away names they don't know, or send them old fonts. `navigator.vendor` and `productSub` are what the HTML standard asks of browsers with such a name.
 
 ## What it lacks
 
@@ -220,7 +220,7 @@ One to use and to learn from is `plugin/examples/others`: copied there, or with 
 - Websites that open a folder of yours or write into your files (`showDirectoryPicker`, `showSaveFilePicker`). A page could do too much with that, so Firefox and Safari leave it out, too. You can choose files and folders for a page to read, and what it makes is a download.
 - In calls: the sound of what you show, AV1, and pictures of you in anything but VP8 and H.264.
 - `hyphens: auto` divides words of English, German and Swedish only, and lines in Lao, Khmer and Burmese end between syllables, not always between words.
-- A check for revoked certificates. Hemoglobin doesn't know if the issuer has withdrawn a website's certificate before it expires.
+- A check for revoked certificates. Odin doesn't know if the issuer has withdrawn a website's certificate before it expires.
 - An audit of its TLS by somebody outside the project: version 1.3 is Blood's own package. For servers that it can't talk to, the handshakes are `net/newer.blood`, and `net/older.blood` with version 1.2.
 - HTTP/3; requests go over HTTP/2 and HTTP/1.1.
 
@@ -229,12 +229,12 @@ One to use and to learn from is `plugin/examples/others`: copied there, or with 
 Needs [Blood](https://blood-lang.org) 0.0.25; `workspace.blood` picks the version. The build takes 14 GB of memory. A Mac also needs `xcode-select --install` once, and Windows Clang and the C++ workload of the Visual Studio Build Tools.
 
     blood pkg fetch
-    blood build hemo.main --lto thin -o ./hemo
+    blood build odin.main --lto thin -o ./odin
 
-`tools/pack.py` makes what others download, which also runs on older systems. GitHub does that for tags matching `v*`, and `gh attestation verify FILE -R G-man3207/Hemoglobin` shows that a file comes from there. `AGENTS.md` has the map of the code and the rules for changing it.
+`tools/pack.py` makes what others download, which also runs on older systems. GitHub does that for tags matching `v*`, and `gh attestation verify FILE -R iamvetruvian/odin` shows that a file comes from there. `AGENTS.md` has the map of the code and the rules for changing it.
 
 ## License
 
-Hemoglobin is free software under the [GNU General Public License, version 3](LICENSE).
+Odin is free software under the [GNU General Public License, version 3](LICENSE).
 
 Its data about characters and languages comes from Unicode, under the [Unicode License](UNICODE-LICENSE.txt), and the patterns that divide words from TeX and LibreOffice, under [licenses of their own](HYPHENS-LICENSE.txt).

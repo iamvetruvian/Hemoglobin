@@ -1,5 +1,5 @@
 .blood/
-/hemo
+/odin
 *.o
 .harness-cache/
 harness/out/

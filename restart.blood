@@ -1,9 +1,9 @@
 /// What the user's browser keeps in memory while it changes programs. Nothing here goes in the profile.
-namespace hemo
+namespace odin
 
 @derive(bind.Pack)
 pub struct Restart {
-    mark: str = "hemo1"
+    mark: str = "odin1"
     version: str = ""
     when: i64 = 0
     stamp: str = ""
@@ -140,7 +140,7 @@ fn Browser.for_restart(b: Browser, held: i64, version: str) -> Restart needs { s
 
 fn Browser.after_restart(mut b: Browser, held: i64) needs { std.sys.Fs, std.sys.Clock } {
     let last = std.mem.replace(mut b.options.restart, Restart {})
-    if !b.options.again || last.version != VERSION || last.mark != "hemo1" || last.stamp == "" { return }
+    if !b.options.again || last.version != VERSION || last.mark != "odin1" || last.stamp == "" { return }
     let now = wall_seconds()
     if last.when > now || last.when < now - 60 || last.stamp != b.restart_stamp(held, [p.clone() for (p, _) in b.closed]) { return }
     let users = [s.user() for s in b.profile.spaces if s.id == 0 || s.is_apart]
@@ -195,7 +195,7 @@ fn Restart.hand_on(r: Restart) -> (u64, u64) needs { Paper, Win32, std.os.Libc, 
 
 priv fn restart_fd(data: [u8]) -> i32 needs { Paper, std.os.Libc, std.sys.Random } fails { std.os.Errno } {
     let fd = if std.os.target() is .MacOs {
-        let name = "/hemo-${hex(std.sys.Random.bytes(12)?)}"
+        let name = "/odin-${hex(std.sys.Random.bytes(12)?)}"
         provide { std.mem.Arena } {
             let path = std.ffi.CStr.from_str(name) catch { std.Malformed { .. } => fail std.os.Errno { code: std.os.EINVAL } }
             let made = Paper.shm_open(path, std.os.O_RDWR | std.os.O_CREAT | std.os.O_EXCL, 0o600)?
@@ -203,7 +203,7 @@ priv fn restart_fd(data: [u8]) -> i32 needs { Paper, std.os.Libc, std.sys.Random
             if Paper.shm_unlink(path) != 0 { fail std.os.Errno { code: std.os.EINVAL } }
             made
         }
-    } else { Paper.memfd_create(c"hemo", 1)? }
+    } else { Paper.memfd_create(c"odin", 1)? }
     errdefer std.sys.close_raw(fd)
     if fd < 3 { fail std.os.Errno { code: std.os.EINVAL } }
     if std.os.target() is .MacOs {
@@ -241,7 +241,7 @@ fn take_restart(note: str) -> Restart needs { Paper, Win32, std.os.Libc } {
             defer std.os.close_quiet(move memory)
             // An AppImage helper may hold another descriptor. Don't map memory whose size can change, and leave it empty.
             if std.sys.stat_size(st) != n.to_i64() || (memory.pread(mut data, 0) ?? 0) != n { return Restart {} }
-            let mark = pack("hemo1")
+            let mark = pack("odin1")
             if n < mark.len() || data[..mark.len()] != mark.view_of() { return Restart {} }
             let erased = memory.pwrite(Vec.zeroed_u8(n), 0) ?? 0
             if (try Paper.ftruncate(raw, 0)).is_err() || erased != n { return Restart {} }

@@ -1,6 +1,6 @@
 /// Unit and property-fuzz tests for WebDriver Classic routes, BiDi message/shape validation,
 /// RFC 6455 WebSocket transport, capability parsing, and virtual WebAuthn authenticators.
-namespace hemo.driver
+namespace odin.driver
 
 // --- WebDriver Classic route table & error framing ----------------------------------------------
 
@@ -156,7 +156,7 @@ test "WebSocket open_socket enforces RFC 6455 handshake and session existence" {
 }
 
 test "WebSocket hear_socket handles masking, ping/pong, fragmentation and BiDi status" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, std.sys.FsSys, hemo.Sockets, hemo.Paper, hemo.Jail, std.Unsafe } {
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, std.sys.FsSys, odin.Sockets, odin.Paper, odin.Jail, std.Unsafe } {
         let f = make_front()
         f.callers.push(Caller { fd: -1, outbox: std.buf.new<u8>(), socket: 1 })
         let mask: [u8; 4] = [0x37, 0xFA, 0x21, 0x3D]
@@ -208,8 +208,8 @@ test "WebSocket hear_socket handles masking, ping/pong, fragmentation and BiDi s
 
 // --- Capabilities (`wants.blood`) ---------------------------------------------------------------
 
-test "read_wants parses hemo:options, timeouts, prompt behavior and rejects bad types" {
-    let body = "{\"capabilities\":{\"alwaysMatch\":{\"browserName\":\"hemo\",\"pageLoadStrategy\":\"eager\",\"unhandledPromptBehavior\":{\"alert\":\"accept\",\"confirm\":\"dismiss\"},\"timeouts\":{\"implicit\":150,\"pageLoad\":9000,\"script\":4000},\"webSocketUrl\":true,\"hemo:options\":{\"width\":800,\"height\":600,\"scale\":2,\"dark\":true,\"touch\":true}}}}"
+test "read_wants parses odin:options, timeouts, prompt behavior and rejects bad types" {
+    let body = "{\"capabilities\":{\"alwaysMatch\":{\"browserName\":\"odin\",\"pageLoadStrategy\":\"eager\",\"unhandledPromptBehavior\":{\"alert\":\"accept\",\"confirm\":\"dismiss\"},\"timeouts\":{\"implicit\":150,\"pageLoad\":9000,\"script\":4000},\"webSocketUrl\":true,\"odin:options\":{\"width\":800,\"height\":600,\"scale\":2,\"dark\":true,\"touch\":true}}}}"
     let (w, greeting) = read_wants(body, "s1", "ws://127.0.0.1:4444/session/s1", false)?
     assert w.strategy == .Eager && w.speaks && w.view.width == 800.0 && w.view.height == 600.0 && w.view.scale == 2.0 && w.view.dark && w.view.touch
     assert w.implicit == .Some(150) && w.load == .Some(9000) && w.script == .Some(4000)
@@ -223,11 +223,11 @@ test "read_wants parses hemo:options, timeouts, prompt behavior and rejects bad 
 // --- Virtual WebAuthn authenticators (`authenticators.blood`) -----------------------------------
 
 test "virtual authenticators enforce CTAP2, resident keys, UV and U2F lifecycle" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Paper, hemo.window.Memory, hemo.Jail, std.Unsafe, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Paper, odin.window.Memory, odin.Jail, std.Unsafe, std.tasks.PoolTasks } {
         provide { std.sys.Env.Test } {
-        let home = "${std.sys.temp_dir()}/hemo-drv-auth-${hemo.hex(std.sys.Random.bytes(6) ?? [])}"
+        let home = "${std.sys.temp_dir()}/odin-drv-auth-${odin.hex(std.sys.Random.bytes(6) ?? [])}"
         for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }
-        let res = try hemo.with_browser(hemo.Options { program: if std.os.windows() { "C:\\Windows\\System32\\whoami.exe" } else { "/usr/bin/true" }, view: hemo.DEFAULT_VIEW, window: false, profile: "test" }, { mut b =>
+        let res = try odin.with_browser(odin.Options { program: if std.os.windows() { "C:\\Windows\\System32\\whoami.exe" } else { "/usr/bin/true" }, view: odin.DEFAULT_VIEW, window: false, profile: "test" }, { mut b =>
             let d = Driver { orders: std.VecDeque.new(), wants: Wants {}, greeting: "", devices: Map.new(), lost: Map.new(), normal: (Wants {}).view, talk: Talk {} }
             let add_body = "{\"protocol\":\"ctap2_1\",\"transport\":\"internal\",\"hasResidentKey\":true,\"hasUserVerification\":true,\"isUserVerified\":true}"
             let id_json = (try d.with_authenticators(mut b, Job {
@@ -245,8 +245,8 @@ test "virtual authenticators enforce CTAP2, resident keys, UV and U2F lifecycle"
             assert empty_list == "[]"
 
             // Add a valid ES256 resident passkey.
-            let (_, secret) = hemo.new_pair([hemo.ES256]) ?? (0, [])
-            let pk_bytes = package_of(hemo.Passkey { id: [1, 2, 3], rp: "example.com", user: [9], name: "ada", shown: "Ada", alg: hemo.ES256, secret })
+            let (_, secret) = odin.new_pair([odin.ES256]) ?? (0, [])
+            let pk_bytes = package_of(odin.Passkey { id: [1, 2, 3], rp: "example.com", user: [9], name: "ada", shown: "Ada", alg: odin.ES256, secret })
             let add_pk = "{\"credentialId\":\"${encoded([1, 2, 3])}\",\"isResidentCredential\":true,\"rpId\":\"example.com\",\"privateKey\":\"${encoded(pk_bytes)}\",\"userHandle\":\"${encoded([9])}\",\"signCount\":4}"
             let added = try d.with_authenticators(mut b, Job {
                 id: 3, verb: .AddPasskey, path: ["session", "s", "webauthn", "authenticator", id.clone(), "credential"],

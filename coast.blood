@@ -5,7 +5,7 @@
 ///
 /// The page says all this about itself, so it may be nonsense. The numbers are checked when they come, only rows show that lie in its memory, and without
 /// another picture this is over after `MOST_COASTS`.
-namespace hemo
+namespace odin
 
 struct Coasting {
     /// What the page said with its last picture, or nothing, and when that came, in milliseconds of `std.sys.Clock.now`.

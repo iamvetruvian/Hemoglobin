@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// What processes ask the system and the C library for, for themselves.
 shareable extern service Jail {

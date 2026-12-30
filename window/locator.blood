@@ -1,8 +1,8 @@
 /// Where this computer is, as far as the desktop finds that out from the networks around it or from a receiver:
 /// https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Location.html
 /// It hears that from GeoClue, which tells other programs, too: https://www.freedesktop.org/software/geoclue/docs/ref-dbus.html
-/// As with files (`chooser.blood`) a process asks that knows nothing: `hemo --place`.
-namespace hemo.window
+/// As with files (`chooser.blood`) a process asks that knows nothing: `odin --place`.
+namespace odin.window
 
 /// What that process tells the browser: a place, or a sentence for the user why there is none.
 @derive(bind.Pack)
@@ -25,15 +25,15 @@ priv const LET_IN_BY: u64 = 5_000_000_000
 priv enum Step { Session, Client, Looking }
 
 /// Ends with the browser, or once the desktop has no more to say.
-pub fn find_alone() -> u8 needs { std.sys.Env, std.sys.Clock, std.os.Libc, std.sys.Poll, Memory, hemo.Paper, hemo.Jail, std.Unsafe } {
-    if (try hemo.lock_helper()) is .Err(_) { return 1 }
+pub fn find_alone() -> u8 needs { std.sys.Env, std.sys.Clock, std.os.Libc, std.sys.Poll, Memory, odin.Paper, odin.Jail, std.Unsafe } {
+    if (try odin.lock_helper()) is .Err(_) { return 1 }
     let bus = Bus.open(std.sys.Env.var("DBUS_SESSION_BUS_ADDRESS") ?? "unix:path=${told("XDG_RUNTIME_DIR")}/bus")
     let poll = std.sys.Poll.open() catch { std.sys.IoError { .. } => return 1 }
     if bus.fd < 0 || !listen(mut poll, 0) || !listen(mut poll, bus.fd) { return 1 }
     let a = Asker { bus: Bus { passes: true, ..bus }, poll, block: empty_block() }
     a.bus.introduce()
     let (made, exact) = (Values.new(), 5u32)
-    put_options(mut made, "hemo1", [("session_handle_token", "hemo")], [("accuracy", exact)])
+    put_options(mut made, "odin1", [("session_handle_token", "odin")], [("accuracy", exact)])
     let (step, call, asked) = (Step.Session, a.bus.call(PORTAL, PORTAL_PATH, LOCATION, "CreateSession", "a{sv}", made.bytes), 0u32)
     let late: Option<u64> = .Some(std.sys.Clock.now() + FOUND_BY)
     loop {
@@ -82,7 +82,7 @@ priv fn Bus.start_session(mut b: Bus, session: str) -> u32 {
     let v = Values.new()
     v.text(session)
     v.text("")
-    put_options(mut v, "hemo2", [], [])
+    put_options(mut v, "odin2", [], [])
     b.call(PORTAL, PORTAL_PATH, LOCATION, "Start", "osa{sv}", v.bytes)
 }
 
@@ -93,7 +93,7 @@ priv fn Bus.start_client(mut b: Bus, client: str) -> u32 {
         v.text("$GEOCLUE.Client")
         v.text(name)
         v.of(type)
-        if type == "s" { v.text("hemoglobin") } else { v.word(exact) }
+        if type == "s" { v.text("odin") } else { v.word(exact) }
         let _ = b.call(GEOCLUE, client, PROPERTIES, "Set", "ssv", v.bytes)
     }
     b.call(GEOCLUE, client, "$GEOCLUE.Client", "Start", "", [])
@@ -116,7 +116,7 @@ priv fn say_place(f: Finding) needs { std.os.Libc } {
     f.pack(mut out)
     let size = out.len() - 4
     for i in 0..4u64 { std.buf.set(mut out, i, (size >> (8 * i) & 0xFF).to_u8()) }
-    let _ = hemo.send_rest(1, mut out, mut sent)
+    let _ = odin.send_rest(1, mut out, mut sent)
 }
 
 /// What a message from the bus says of the place, if it does. `call`: the one that began it. `asked`: the one that asks GeoClue for a place, if there is one.
@@ -124,7 +124,7 @@ fn said_of_place(x: Letter, call: u32, asked: u32 = 0) -> Option<Finding> {
     if x.answers == call && x.kind == FAILED { return .Some(Finding { why: refusal(x) }) }
     let is_answer = x.kind == ANSWERED && x.answers == asked
     if x.kind != SIGNAL && !is_answer { return .None }
-    if x.name == "Response" { return if word_at(x.body, 0) == 0 { .None } else { .Some(Finding { why: "Your desktop doesn't let Hemoglobin know where this computer is" }) } }
+    if x.name == "Response" { return if word_at(x.body, 0) == 0 { .None } else { .Some(Finding { why: "Your desktop doesn't let Odin know where this computer is" }) } }
     if !is_answer && (x.name != "LocationUpdated" || x.interface != LOCATION) { return .None }
     // GeoClue has numbers below any sense for what it doesn't know.
     .Some(Finding { at: .Some(desk.Where {

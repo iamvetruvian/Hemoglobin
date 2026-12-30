@@ -1,6 +1,6 @@
 /// Telling what a page shows. Whatever can be used has a number there, such as `e12`, that never means anything else: it goes
 /// with the element, and on to one that takes its place and looks the same. Whoever was told once hears only what is new since.
-namespace hemo
+namespace odin
 
 /// A line of a page.
 struct Said {

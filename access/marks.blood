@@ -1,6 +1,6 @@
 /// The text of a page as one, for those who go through it from place to place: the text markers of macOS, `AXTextMarkerRef` in `AXUIElement.h`. What they are
 /// asked for has its names in `AXWebConstants.h`.
-namespace hemo.access
+namespace odin.access
 
 /// All letters in the order in which they are read. Blocks have a line feed between them, and what has no text, like a picture, is one `page.HOLE`.
 struct Flow {
@@ -173,7 +173,7 @@ fn Tree.between(t: Tree, a: desk.Mark, b: desk.Mark) -> Vec<(u64, Option<(u32, u
 }
 
 /// The answer to a question about places in the text of a page, or nothing if it is another question.
-fn Access.reply_marks(a: Access, b: hemo.Browser, of: desk.Place, name: str, with: [desk.Fact]) -> Option<desk.Fact> {
+fn Access.reply_marks(a: Access, b: odin.Browser, of: desk.Place, name: str, with: [desk.Fact]) -> Option<desk.Fact> {
     let i = a.tree(of.page)?
     let t: view Tree = a.trees[i]
     let .Some(f) = t.flow else { return .None }

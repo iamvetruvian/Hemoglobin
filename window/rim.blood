@@ -1,7 +1,7 @@
 /// What is around a window on X whose frame the window manager leaves to us, by https://specifications.freedesktop.org/wm-spec/latest/: its shadow, or where nobody
 /// puts the windows together a plain edge. The content is a window of its own in it, so that nothing else has to know of the rim, and the mouse on it is heard
 /// apart.
-namespace hemo.window
+namespace odin.window
 
 /// How wide the edge is, in CSS pixels.
 const PLAIN: u32 = 4

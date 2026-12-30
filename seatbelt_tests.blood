@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 @target(os: "macos")
 priv extern service MacTestSys {
@@ -36,8 +36,8 @@ priv fn try_the_locks(door: u16, films: bool) -> i32 needs { MacTestSys, Seatbel
     let (read_write, make) = (2i32, 0x200i32)
     if MacTestSys.open(c"/etc/hosts", 0, 0) >= 0 { return 20 }
     if MacTestSys.open(c"/dev/null", read_write, 0) >= 0 { return 21 }
-    if MacTestSys.open(c"/tmp/hemo-escaped", read_write | make, 0o600) >= 0 { return 22 }
-    if MacTestSys.unlink(c"/tmp/hemo-kept") == 0 { return 23 }
+    if MacTestSys.open(c"/tmp/odin-escaped", read_write | make, 0o600) >= 0 { return 22 }
+    if MacTestSys.unlink(c"/tmp/odin-kept") == 0 { return 23 }
     if (try std.sys.Fs.list("/")) is .Ok(_) { return 24 }
     if MacTestSys.connect(waiting, to, 16) == 0 { return 30 }
     if MacTestSys.socket(inet, stream, 0) >= 0 || MacTestSys.socket(1, stream, 0) >= 0 { return 31 }
@@ -47,7 +47,7 @@ priv fn try_the_locks(door: u16, films: bool) -> i32 needs { MacTestSys, Seatbel
     if (try std.sys.ProcSys.execve("/usr/bin/true", ["true"], [])).is_ok() { return 42 }
     if MacTestSys.kill(Seatbelt.getppid(), 0) == 0 { return 43 }
     if MacTestSys.proc_listallpids(0, 0) > 0 { return 44 }
-    if MacTestSys.shm_open(c"/hemo-escaped", read_write | make, 0o600) >= 0 || MacTestSys.shmget(0, 4096, 0o1600) >= 0 { return 45 }
+    if MacTestSys.shm_open(c"/odin-escaped", read_write | make, 0o600) >= 0 || MacTestSys.shmget(0, 4096, 0o1600) >= 0 { return 45 }
     if (try std.os.Libc.write(sheet.fd, "x")).is_ok() || MacTestSys.dup(sheet.fd) >= 0 { return 46 }
 
     if (try std.os.Libc.write(pipe.write, "x")) != .Ok(1) { return 50 }
@@ -69,8 +69,8 @@ priv fn try_the_window(door: u16) -> i32 needs { MacTestSys, Seatbelt, std.sys.P
     if (try std.sys.Fs.list(home)).is_err() || cocoa.Kit.dlopen(c"/System/Library/Frameworks/AppKit.framework/AppKit", now) == 0 { return 11 }
     cocoa.lock_in()
     if (try std.sys.Fs.list(home)).is_ok() { return 20 }
-    if MacTestSys.open(c"/tmp/hemo-escaped-window", read_write | make, 0o600) >= 0 { return 21 }
-    if MacTestSys.unlink(c"/tmp/hemo-kept-window") == 0 { return 22 }
+    if MacTestSys.open(c"/tmp/odin-escaped-window", read_write | make, 0o600) >= 0 { return 21 }
+    if MacTestSys.unlink(c"/tmp/odin-kept-window") == 0 { return 22 }
     if MacTestSys.connect(MacTestSys.socket(inet, stream, 0), to, 16) == 0 { return 23 }
     let child = std.sys.SpawnPid { value: 0 }
     if (try std.sys.ProcSys.spawn_attrs(mut child, "/usr/bin/true", .None, .None, ["true"], [])) is .Ok(0) { return 24 }
@@ -85,28 +85,28 @@ priv fn ended_with(status: i32, code: i32) -> bool { status & 127 == 0 && (statu
 test "on macOS neither a page process nor what unpacks its films opens, reaches or starts anything, and both go on" {
     if !(std.os.target() is .MacOs) { return }
     provide { std.Unsafe } { provide { std.sys.Host, MacTestSys, Seatbelt, Jail, Paper, std.os.Libc, std.sys.ProcSys, std.sys.FsSys, std.test.TrapChild, std.tasks.PoolTasks, cocoa.Kit, cocoa.Pointer } {
-        std.sys.write_text("/tmp/hemo-kept", "x")?
+        std.sys.write_text("/tmp/odin-kept", "x")?
         let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
         let door = std.sys.Net.local_port(listener) ?? 0
         let (page_ends, films_end) = ((try std.r#test.run_child(|| { std.sys.ProcSys._exit(try_the_locks(door, false)) })).ok(), (try std.r#test.run_child(|| { std.sys.ProcSys._exit(try_the_locks(door, true)) })).ok())
         std.os.close_quiet(move listener)
         assert page_ends is .Some(s) && ended_with(s, 0)
         assert films_end is .Some(s) && ended_with(s, 0)
-        assert std.sys.Fs.exists("/tmp/hemo-kept")? && !std.sys.Fs.exists("/tmp/hemo-escaped")?
-        std.sys.Fs.remove("/tmp/hemo-kept")?
+        assert std.sys.Fs.exists("/tmp/odin-kept")? && !std.sys.Fs.exists("/tmp/odin-escaped")?
+        std.sys.Fs.remove("/tmp/odin-kept")?
     } }
 }
 
 test "on macOS the process with the windows reads no files of the user, writes none, and reaches and starts nothing" {
     if !(std.os.target() is .MacOs) { return }
     provide { std.sys.Host, MacTestSys, Seatbelt, std.os.Libc, std.sys.ProcSys, std.sys.FsSys, std.test.TrapChild, cocoa.Kit } {
-        std.sys.write_text("/tmp/hemo-kept-window", "x")?
+        std.sys.write_text("/tmp/odin-kept-window", "x")?
         let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
         let door = std.sys.Net.local_port(listener) ?? 0
         let status = (try std.r#test.run_child(|| { std.sys.ProcSys._exit(try_the_window(door)) })).ok()
         std.os.close_quiet(move listener)
         assert status is .Some(s) && ended_with(s, 0)
-        std.sys.Fs.remove("/tmp/hemo-kept-window")?
+        std.sys.Fs.remove("/tmp/odin-kept-window")?
     }
 }
 

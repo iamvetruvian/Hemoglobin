@@ -1,5 +1,5 @@
 /// The body of a request. Large files that the user gave to a page stay on the disk until they go out.
-namespace hemo.net
+namespace odin.net
 
 /// A part of a file that stands in a body in front of byte `at` of what we have in memory.
 pub struct FilePart {

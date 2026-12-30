@@ -43,10 +43,10 @@ pub fn sense(room: u64) -> u8 needs { Kit, Pointer, std.Unsafe } {
     let size = read_all(0, 4) ?? return 1
     let wish = unpack<desk.Sense>(read_all(0, std.bytes.load_u32_le(size, 0).to_u64()) ?? return 1) catch { std.Malformed { .. } => return 1 }
     let (eyes, ears, devices) = (constant(c"AVMediaTypeVideo"), constant(c"AVMediaTypeAudio"), class(c"AVCaptureDevice"))
-    make_class(c"HemoSense", c"NSObject", std.mem.size_of<Look>(), [c"AVCaptureVideoDataOutputSampleBufferDelegate", c"AVCaptureAudioDataOutputSampleBufferDelegate"], [
-        (c"captureOutput:didOutputSampleBuffer:fromConnection:", Kit.on_sensed(), c"v@:@^v@"), (c"hemoCheck:", Kit.on_check(), c"v@:@"),
+    make_class(c"OdinSense", c"NSObject", std.mem.size_of<Look>(), [c"AVCaptureVideoDataOutputSampleBufferDelegate", c"AVCaptureAudioDataOutputSampleBufferDelegate"], [
+        (c"captureOutput:didOutputSampleBuffer:fromConnection:", Kit.on_sensed(), c"v@:@^v@"), (c"odinCheck:", Kit.on_check(), c"v@:@"),
     ])
-    let (me, is_global) = (new(c"HemoSense"), 1u64 << 28)
+    let (me, is_global) = (new(c"OdinSense"), 1u64 << 28)
     let l = Look { block: [Kit.block().raw(), is_global, Kit.on_let().raw(), room_of(me) + 32, 0, 32], me: me.raw, is_eye: false, name: 0, width: 0.0, height: 0.0, pace: 0.0, memory: 0, room, is_free: true, session: 0, device: 0, due: 0.0, quiet: 0 }
     match wish {
         .Which => {
@@ -75,7 +75,7 @@ pub fn sense(room: u64) -> u8 needs { Kit, Pointer, std.Unsafe } {
     if said == nobody_asked_yet { Kit.send_block(devices, Kit.sel(c"requestAccessForMediaType:completionHandler:"), kind, room_of(me)) } else if said == yes { wake_up(me) } else { refuse() }
     send(pool, c"drain")
     // Something is always due there: `on_check`.
-    Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"hemoCheck:"), .None, 1.0)
+    Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"odinCheck:"), .None, 1.0)
     send(sure(get(class(c"NSRunLoop"), c"currentRunLoop")), c"run")
     0
 }
@@ -98,11 +98,11 @@ priv fn refuse() needs { Kit } {
 
 /// The user said whether we may. This is a thread of its own.
 @target(os: "macos")
-@c_fn("hemo_cocoa_let")
+@c_fn("odin_cocoa_let")
 priv fn on_let(block: u64, may: bool) { provide { Kit } { Kit.soon(Kit.main_queue(), if may { block } else { 0 }, Kit.on_decided()) } }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_decided")
+@c_fn("odin_cocoa_decided")
 priv fn on_decided(at: u64) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         if at == 0 { return refuse() }
@@ -178,7 +178,7 @@ priv fn table(all: [(std.ffi.CStr, u64)]) -> Obj needs { Kit, std.Unsafe } {
 fn bytes_of_picture(width: u64, height: u64) -> u64 { width * height + (width + 1) / 2 * ((height + 1) / 2) * 2 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_sensed")
+@c_fn("odin_cocoa_sensed")
 priv fn on_sensed(me: Obj, _name: Sel, _output: Option<Obj>, sample: Obj, _link: Option<Obj>) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (pool, l) = (new(c"NSAutoreleasePool"), Look { quiet: 0, ..look(me) })
@@ -232,7 +232,7 @@ priv fn pass_on_sound(l: Look, sample: Obj) needs { Kit, Pointer } {
 
 /// The browser has taken the last picture, or it hung up.
 @target(os: "macos")
-@c_fn("hemo_cocoa_took")
+@c_fn("odin_cocoa_took")
 priv fn on_took(me: u64) {
     provide { Kit, std.Unsafe } {
         let some = Vec.zeroed_u8(16)
@@ -244,7 +244,7 @@ priv fn on_took(me: u64) {
 
 /// Once a second: whether the device is still there and gives something, and is still the one that the user prefers.
 @target(os: "macos")
-@c_fn("hemo_cocoa_check")
+@c_fn("odin_cocoa_check")
 priv fn on_check(me: Obj, _name: Sel, _with: Option<Obj>) {
     provide { Kit, std.Unsafe } {
         let (pool, l) = (new(c"NSAutoreleasePool"), look(me))
@@ -264,7 +264,7 @@ priv fn on_check(me: Obj, _name: Sel, _with: Option<Obj>) {
             }
             keep_look(me, l)
         }
-        Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"hemoCheck:"), .None, 1.0)
+        Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"odinCheck:"), .None, 1.0)
         send(pool, c"drain")
     }
 }

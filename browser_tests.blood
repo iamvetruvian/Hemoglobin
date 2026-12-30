@@ -1,11 +1,11 @@
 /// What the browser does with what pages send. The pages here have no process: what they are sent stays in
 /// their outbox, where the tests read it.
-namespace hemo
+namespace odin
 
 /// Runs `body` with a browser that has a home of its own.
 @inline
 fn with_lab(window: bool, body: (mut Browser) -> ()) needs { Machine, std.sys.Env.TestControl, std.tasks.Tasks } {
-    let home = "${std.sys.temp_dir()}/hemo-test-${hex(std.sys.Random.bytes(6) ?? [])}"
+    let home = "${std.sys.temp_dir()}/odin-test-${hex(std.sys.Random.bytes(6) ?? [])}"
     for name in ["HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] { std.sys.Env.TestControl.set(name, home) }
     let made = try with_browser(Options { program: if std.os.windows() { "C:\\Windows\\System32\\whoami.exe" } else { "/usr/bin/true" }, view: DEFAULT_VIEW, window, profile: "test" }, { mut b =>
         // Windows has the folder for downloads in its registry, and tests that run at the same time would meet there.
@@ -2796,11 +2796,11 @@ test "where Google and Cloudflare find out who comes we say our own name and nob
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
         with_lab(false) { mut b =>
             let own = b.net.agent_at("https://accounts.google.com", "/signin")
-            assert own.starts_with("Mozilla/5.0 (") && own.ends_with(") AppleWebKit/537.36 (KHTML, like Gecko) Hemoglobin/$VERSION Safari/537.36") && !own.contains("Chrome")
+            assert own.starts_with("Mozilla/5.0 (") && own.ends_with(") AppleWebKit/537.36 (KHTML, like Gecko) Odin/$VERSION Safari/537.36") && !own.contains("Chrome")
             assert b.net.agent_at("https://www.google.co.uk", "/search") == own && b.net.agent_at("https://challenges.cloudflare.com", "/") == own
             for (origin, path) in [("https://accounts.google.com", "/gsi/button"), ("https://www.google.com", "/travel/flights"), ("https://calendar.google.com", "/"), ("https://a.example", "/search")] { assert b.net.agent_at(origin, path) == USER_AGENT }
             let plain = b.net.agent_at("https://www.tradera.com", "/")
-            assert plain.ends_with("(KHTML, like Gecko) Hemoglobin/$VERSION") && b.net.agent_at("https://tradera.com", "/") == USER_AGENT
+            assert plain.ends_with("(KHTML, like Gecko) Odin/$VERSION") && b.net.agent_at("https://tradera.com", "/") == USER_AGENT
         }
     } }
 }

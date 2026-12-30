@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// What a server said in the headers of a connection, and refers to later on (RFC 7541). The decoder of the package keeps 4,096 bytes of it. Some servers
 /// (F5 BIG-IP) refer to more than they were allowed, which nobody notices who allows as much as browsers do.

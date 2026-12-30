@@ -1,6 +1,6 @@
 """Suite s07: Agent MCP token budget, word recall, and 3-app replay suite.
 
-Drives real `hemo mcp` over stdio JSON-RPC 2.0 against the deterministic
+Drives real `odin mcp` over stdio JSON-RPC 2.0 against the deterministic
 offline fixtures in `harness/fixtures/agent_pages.py` (20 pages, 10 clicks,
 3 buggy SPA replay apps).
 """
@@ -39,7 +39,7 @@ def word_recall_pct(page_text: str, snapshot_text: str) -> float:
     return round(100.0 * sum(1 for w in want if w in got) / len(want), 2)
 
 
-def _hemo_env(tmp: pathlib.Path) -> dict[str, str]:
+def _odin_env(tmp: pathlib.Path) -> dict[str, str]:
     env = dict(os.environ)
     for k, sub in (("XDG_RUNTIME_DIR", "run"), ("XDG_DATA_HOME", "data"), ("XDG_CACHE_HOME", "cache"), ("XDG_CONFIG_HOME", "config")):
         p = tmp / sub
@@ -66,9 +66,9 @@ def _start_server(directory: pathlib.Path):
 
 
 class _McpClient:
-    def __init__(self, hemo: pathlib.Path, session: str, env: dict[str, str]):
+    def __init__(self, odin: pathlib.Path, session: str, env: dict[str, str]):
         self.proc = subprocess.Popen(
-            [str(hemo), "--session", session, "mcp"],
+            [str(odin), "--session", session, "mcp"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, env=env,
         )
@@ -83,7 +83,7 @@ class _McpClient:
         assert self.proc.stdout is not None
         line = self.proc.stdout.readline()
         if not line:
-            raise RuntimeError("hemo mcp stdout closed unexpectedly")
+            raise RuntimeError("odin mcp stdout closed unexpectedly")
         return json.loads(line)
 
     def handshake(self) -> str:
@@ -190,12 +190,12 @@ def evaluate_agent_metrics(
 
 def run(ctx: RunContext) -> SuiteResult:
     t0 = time.monotonic()
-    hemo = ctx.hemo_bin
-    if not hemo.exists():
-        return SuiteResult("s07_agent_mcp", "FAIL", 0.0, f"Binary not found: {hemo}")
+    odin = ctx.odin_bin
+    if not odin.exists():
+        return SuiteResult("s07_agent_mcp", "FAIL", 0.0, f"Binary not found: {odin}")
 
     pages = build_20_pages()
-    with tempfile.TemporaryDirectory(prefix="hemo-mcp-bench-") as td:
+    with tempfile.TemporaryDirectory(prefix="odin-mcp-bench-") as td:
         tmp = pathlib.Path(td)
         site = tmp / "site"
         (site / "pages").mkdir(parents=True)
@@ -207,8 +207,8 @@ def run(ctx: RunContext) -> SuiteResult:
         apps = build_replay_apps(base_url)
         for app in apps:
             (site / "apps" / f"{app.slug}.html").write_text(app.html, encoding="utf-8")
-        env = _hemo_env(tmp)
-        client = _McpClient(hemo, f"s07-{os.getpid()}", env)
+        env = _odin_env(tmp)
+        client = _McpClient(odin, f"s07-{os.getpid()}", env)
         try:
             tools_json = client.handshake()
             schema_tokens = count_tokens_v1(tools_json)
@@ -297,6 +297,6 @@ SUITE = SuiteSpec(
     id="s07_agent_mcp",
     name="Agent MCP token budget, word recall & 3-app replay",
     tiers=("B", "C", "D"),
-    description="Measures offline `hemo mcp` schema/snapshot/click tokens, word recall, and 3-app bug-quote replay recall.",
+    description="Measures offline `odin mcp` schema/snapshot/click tokens, word recall, and 3-app bug-quote replay recall.",
     run=run,
 )

@@ -1,6 +1,6 @@
 namespace web
 
-/// What a test suite does in a page by the way of `hemo driver`: `Hook.Drive(id, name, params)`, where `params` is JSON. The
+/// What a test suite does in a page by the way of `odin driver`: `Hook.Drive(id, name, params)`, where `params` is JSON. The
 /// answer is JSON too, and can come later. What goes wrong has one of the names of https://w3c.github.io/webdriver/#errors.
 ///
 /// Elements go by names such as `w3.12.7`: the window or frame, the number of its page, and that of the element there. So a

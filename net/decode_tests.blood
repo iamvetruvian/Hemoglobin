@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// `bytes` decoded, arriving `size` at a time.
 priv fn decoded(encoding: str, bytes: [u8], size: u64) -> str {

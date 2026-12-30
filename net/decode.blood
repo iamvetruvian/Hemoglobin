@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// Undoes a `Content-Encoding` as the bytes arrive.
 struct Decoder {

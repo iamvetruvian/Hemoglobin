@@ -1,6 +1,6 @@
 /// Messages over D-Bus: with IBus and with screen readers, which have a bus of their own each, and with the user's desktop.
 /// https://dbus.freedesktop.org/doc/dbus-specification.html
-namespace hemo.window
+namespace odin.window
 
 struct Bus {
     /// -1: there is none, and nothing here does anything.

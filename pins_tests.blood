@@ -1,5 +1,5 @@
 /// Favourites and pinned tabs, as somebody in front of a window has them.
-namespace hemo
+namespace odin
 
 /// What stays at the side of a window in its space, in brackets as long as it rests, and behind a line the other tabs. The one that shows has a star.
 fn side_of(b: Browser, window: u32) -> str needs { std.sys.Fs } {

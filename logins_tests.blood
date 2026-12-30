@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 /// Whether the window heard that these names are saved for a page, and nothing else since the last time.
 priv fn Browser.names_offered(mut b: Browser) -> str {
@@ -143,7 +143,7 @@ test "the next version gets the key from this one, and otherwise it lies beside 
             assert b.sign_in(id, top, "pw", false) != ""
             b.keep_login(id, "save")
             b.give_key([7u8; 32])
-            let (folder, program) = (b.profile.own.clone(), "${b.profile.own}/hemo")
+            let (folder, program) = (b.profile.own.clone(), "${b.profile.own}/odin")
             for (ends, is_kept) in [("0", true), ("1", false)] {
                 std.sys.Fs.write_atomic(program, std.bytes.of_str("#!/bin/sh\n[ $1 = --keep-key ] && head -c 32 > '$folder/got'\nexit $ends\n")) ?? ()
                 assert ends_well("/bin/chmod", ["chmod", "700", program.clone()])

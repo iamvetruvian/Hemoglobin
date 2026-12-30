@@ -1,6 +1,6 @@
 /// Names, addresses and the like that the user sent with forms, for the next form that asks for the same. They lie beside the history and go with it.
 /// A page gets something once the user picked it there, and the window shows all of that before. As with passwords, agents get nothing.
-namespace hemo
+namespace odin
 
 /// What belongs to one person or place.
 @derive(bind.Pack)

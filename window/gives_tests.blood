@@ -1,4 +1,4 @@
-namespace hemo.window
+namespace odin.window
 
 const NO_SPOT: desk.Spot = desk.Spot { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }
 

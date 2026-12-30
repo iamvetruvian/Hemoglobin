@@ -1,6 +1,6 @@
 /// What the files of a profile hold, as every version from 0.4.0 on wrote it. If a line here fails, whoever updates would lose what is in that file: read what was written
 /// before as well, as `past_in` does with tabs, and keep its line for that.
-namespace hemo
+namespace odin
 
 priv fn is_read<T: bind.Pack>(was: str) -> bool {
     let x: T = unpack(std.enc.hex_decode_vec(was) ?? []) catch { std.Malformed { .. } => return false }

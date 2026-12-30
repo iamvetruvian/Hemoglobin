@@ -1,6 +1,6 @@
 /// Pages that somebody may come back to. The page that a tab leaves keeps its process, which sleeps, so that going back takes
 /// no time and finds everything as it was: what was typed, how far it was scrolled, what scripts had made.
-namespace hemo
+namespace odin
 
 /// How many of them there are, for one tab and together, and for how long.
 const MAX_RESTING_IN_TAB: u64 = 3

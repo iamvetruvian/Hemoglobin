@@ -1,6 +1,6 @@
 /// Passkeys and security keys on Windows, which asks the user itself and has all that it takes: `user32/passkeys.blood`. For which website that is, and
 /// whether what comes back may go to a page, is decided here as for any other key.
-namespace hemo
+namespace odin
 
 /// Hands a wish on.
 fn Browser.ask_windows(mut b: Browser, k: u64) needs { std.sys.Clock } {

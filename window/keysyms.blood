@@ -1,5 +1,5 @@
 /// What the X server's key symbols and key codes are called on the web, and what they type.
-namespace hemo.window
+namespace odin.window
 
 /// Symbols from before Unicode, one alphabet a line: the first symbol, then the characters in
 /// order. A space stands where there is none. From appendix A of the X protocol.

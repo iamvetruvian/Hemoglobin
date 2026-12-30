@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 priv fn asked(address: str) -> page.Request {
     page.Request {

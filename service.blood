@@ -2,7 +2,7 @@
 /// with its scope. One worker of it can install itself, one wait until no page needs the old one any more, and one is active.
 /// To the browser a service worker is a page without a document that belongs to no tab. Its process ends when nobody needed
 /// it for a while, and starts again from the scripts that are kept.
-namespace hemo
+namespace odin
 
 struct ServiceStore {
     /// `Page.storage` of those who can use them.

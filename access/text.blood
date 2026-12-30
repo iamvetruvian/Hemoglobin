@@ -1,6 +1,6 @@
 /// Parts of a text, as screen readers go through it: characters, words, sentences, lines and paragraphs. All places count in
 /// characters.
-namespace hemo.access
+namespace odin.access
 
 /// By the numbers of `AtspiTextGranularity`.
 @derive(Copy, Eq)

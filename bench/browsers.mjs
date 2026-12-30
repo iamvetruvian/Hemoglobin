@@ -1,11 +1,11 @@
 // The same work for several browsers, over Puppeteer: how long they take to start, to read one page and to read a whole website, with how
-// much memory, and how quick their scripts are. Linux only. For Hemoglobin and Chrome, with the documentation of Python as the website:
+// much memory, and how quick their scripts are. Linux only. For Odin and Chrome, with the documentation of Python as the website:
 //
 //     npm install puppeteer-core
 //     curl -O https://docs.python.org/3/archives/python-3.15-docs-html.zip && unzip python-3.15-docs-html.zip
-//     sudo node browsers.mjs python-3.15-docs-html hemo=../hemo chrome=/usr/bin/google-chrome
+//     sudo node browsers.mjs python-3.15-docs-html odin=../odin chrome=/usr/bin/google-chrome
 //
-// Only root sees how much memory the pages of Hemoglobin have.
+// Only root sees how much memory the pages of Odin have.
 import { createServer } from 'node:http'
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { cpus } from 'node:os'
@@ -25,7 +25,7 @@ const server = createServer((ask, answer) => {
 await new Promise(done => server.listen(0, '127.0.0.1', done))
 const pages = [...files.keys()].filter(path => path.endsWith('.html')).sort().map(path => `http://127.0.0.1:${server.address().port}${path}`)
 
-const start = program => puppeteer.launch(program.includes('hemo') ? { browser: 'firefox', executablePath: program } : { executablePath: program, args: ['--no-sandbox'] })
+const start = program => puppeteer.launch(program.includes('odin') ? { browser: 'firefox', executablePath: program } : { executablePath: program, args: ['--no-sandbox'] })
 
 async function read(tab, address) {
     await tab.goto(address)
@@ -54,10 +54,10 @@ function memory(of) {
     return sum / 1024
 }
 
-/** How much disk a program takes: Hemoglobin is one file, and others are a folder. */
+/** How much disk a program takes: Odin is one file, and others are a folder. */
 function size(program) {
     const path = realpathSync(program)
-    if (program.includes('hemo')) return statSync(path).size / 1e6
+    if (program.includes('odin')) return statSync(path).size / 1e6
     return readdirSync(dirname(path), { recursive: true, withFileTypes: true }).filter(f => f.isFile()).reduce((sum, f) => sum + statSync(join(f.parentPath, f.name)).size, 0) / 1e6
 }
 

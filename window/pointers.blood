@@ -1,6 +1,6 @@
 /// The mouse pointer: a picture from the theme that the user's desktop has, or else from the X server's own old font. Wayland has
 /// numbers for them, too: `show_pointer`.
-namespace hemo.window
+namespace odin.window
 
 /// A pointer as a theme draws it.
 priv struct Pointer {
@@ -41,7 +41,7 @@ pub fn Display.set_cursor(mut d: Display, w: Window, cursor: css.Cursor) needs {
 }
 
 /// The same with the picture that a page has for it.
-pub fn Display.set_pointer(mut d: Display, w: Window, own: hemo.Look) needs { std.sys.Fs, std.sys.Env } {
+pub fn Display.set_pointer(mut d: Display, w: Window, own: odin.Look) needs { std.sys.Fs, std.sys.Env } {
     let .Some(i) = find(d, w.id) else { return }
     let cursor = own.name
     let by_order = std.os.target() is .MacOs | .Windows

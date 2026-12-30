@@ -4,7 +4,7 @@
 /// Everything is an object with a number: the window, a picture, the mouse. A message has the number of the one it is about, which
 /// of its requests or events it is, its own length, and then its words. `wayland.xml` and the files of wayland-protocols list
 /// them, and count from 0 in their order.
-namespace hemo.window
+namespace odin.window
 
 /// What an object is, for what comes from it.
 @derive(Copy, Eq)
@@ -105,7 +105,7 @@ struct Top {
     leaves: Vec<Leaf> = [Leaf {}, Leaf {}]
     /// The one that shows, or will once all of it was drawn: these parts are new since the last time.
     priv front: u64 = 0
-    priv fresh: Vec<hemo.ui.Part> = []
+    priv fresh: Vec<odin.ui.Part> = []
     has_frame: bool = false
     priv shade: Shade = Shade {}
     /// What lies below it, where its pictures have a hole: `below.blood`, `through.blood`. And its size, that hole and whether it has round corners, as the
@@ -119,7 +119,7 @@ struct Top {
 
 /// A picture of the window, in memory that the compositor reads.
 priv struct Leaf {
-    sheet: hemo.Sheet = hemo.Sheet {}
+    sheet: odin.Sheet = odin.Sheet {}
     buffer: u32 = 0
     width: u32 = 0
     height: u32 = 0
@@ -128,7 +128,7 @@ priv struct Leaf {
     /// The compositor reads it.
     is_taken: bool = false
     /// What changed in the window since this was the one that shows.
-    old: Option<hemo.ui.Part> = .None
+    old: Option<odin.ui.Part> = .None
 }
 
 /// A screen.
@@ -425,7 +425,7 @@ priv fn take_global(mut d: Display, name: u32, what: str, newest: u32) {
 // --- Opening ------------------------------------------------------------------------------------
 
 /// Connects to the compositor whose socket has this name in the user's folder, or this path.
-priv fn open_way(name: str) -> Display needs { std.sys.Env, std.os.Libc, Memory, hemo.Paper } fails { NoDisplay } {
+priv fn open_way(name: str) -> Display needs { std.sys.Env, std.os.Libc, Memory, odin.Paper } fails { NoDisplay } {
     let fd = reach(name, if name.starts_with("/") { name.clone() } else { "${std.sys.Env.var("XDG_RUNTIME_DIR") ?? ""}/$name" })?
     errdefer std.sys.close_raw(fd)
     let d = Display.new(fd)
@@ -433,13 +433,13 @@ priv fn open_way(name: str) -> Display needs { std.sys.Env, std.os.Libc, Memory,
     // As long as nobody tells of one.
     d.screen = Screen { width: 1920, height: 1080, ..Screen.blank() }
     let (read_and_write, private_and_empty) = (3i32, 0x22i32)
-    d.way.block = hemo.Paper.mmap(0, BLOCK_SIZE, read_and_write, private_and_empty, -1, 0)
+    d.way.block = odin.Paper.mmap(0, BLOCK_SIZE, read_and_write, private_and_empty, -1, 0)
     if d.way.block == std.u64.MAX { fail NoDisplay { why: "There is no memory left." } }
     let _ = get_from(mut d, DISPLAY, 1, .Registry, [])
     d.catch_up()?
-    for (what, _) in GLOBALS[..3] { if global(d, what) == 0 { fail NoDisplay { why: "The display $name has no $what, which hemo needs." } } }
+    for (what, _) in GLOBALS[..3] { if global(d, what) == 0 { fail NoDisplay { why: "The display $name has no $what, which odin needs." } } }
     // Since then the parts that changed are told in device pixels.
-    if version(d, "wl_compositor") < 4 { fail NoDisplay { why: "The display $name is too old for hemo." } }
+    if version(d, "wl_compositor") < 4 { fail NoDisplay { why: "The display $name is too old for odin." } }
     let places = global(d, "zxdg_output_manager_v1")
     for i in 0..d.way.outputs.len() { if d.way.outputs[i].place == 0 { d.way.outputs[i].place = get_from(mut d, places, 1, .Place, [d.way.outputs[i].id]) } }
     sit_down(mut d)
@@ -472,8 +472,8 @@ priv fn open_top(mut d: Display, title: str, width: u32, height: u32, large: boo
     // Our bar has all that the desktop's own would have, and one is enough.
     if x.frame != 0 { say(mut d, x.frame, 1, [if x.has_frame { DESKTOP_DOES } else { WE_DO }]) } // set_mode
     x.exported = get_from(mut d, global(d, "zxdg_exporter_v2"), 1, .Handle, [surface])
-    // Desktops look for the app of a window by the name of its file: `packaging/hemoglobin.desktop`.
-    say_text(mut d, x.top, 3, [], "hemoglobin", [])
+    // Desktops look for the app of a window by the name of its file: `packaging/odin.desktop`.
+    say_text(mut d, x.top, 3, [], "odin", [])
     d.way.tops.push(move x)
     let w = Window { id: surface }
     d.windows.push(Shown { id: surface, width, height, scale: d.scale, rate: d.rate })
@@ -485,7 +485,7 @@ priv fn open_top(mut d: Display, title: str, width: u32, height: u32, large: boo
 }
 
 /// Takes window `t` off the desktop, with all that it was made of.
-priv fn close_top(mut d: Display, t: u64) needs { hemo.Paper, std.os.Libc } {
+priv fn close_top(mut d: Display, t: u64) needs { odin.Paper, std.os.Libc } {
     drop_film(mut d, t)
     drop_page(mut d, t)
     let x = d.way.tops.try_remove(t) ?? return
@@ -699,20 +699,20 @@ priv fn share_sheet(mut d: Display, fd: i32, closes: bool, width: u32, height: u
 }
 
 /// Offers a small picture that never changes: `0xAARRGGBB`, premultiplied. Answers our number for it, or 0 when there is no memory.
-priv fn share_pixels(mut d: Display, width: u32, height: u32, pixels: [u32]) -> u32 needs { hemo.Paper, std.os.Libc } {
-    let sheet = hemo.Sheet.new()
+priv fn share_pixels(mut d: Display, width: u32, height: u32, pixels: [u32]) -> u32 needs { odin.Paper, std.os.Libc } {
+    let sheet = odin.Sheet.new()
     if !sheet.grow(pixels.len()) { return 0 }
-    let _ = hemo.Paper.put(sheet.address, pixels, pixels.len() * 4)
+    let _ = odin.Paper.put(sheet.address, pixels, pixels.len() * 4)
     sheet.unmap()
     share_sheet(mut d, sheet.fd, true, width, height, SEE_THROUGH)
 }
 
 /// `Display.set_icon`, where the desktop takes one. That of the user's theme counts more.
-priv fn show_icon(mut d: Display, t: u64, sizes: [u32]) needs { hemo.Paper, std.os.Libc } {
+priv fn show_icon(mut d: Display, t: u64, sizes: [u32]) needs { odin.Paper, std.os.Libc } {
     let manager = global(d, "xdg_toplevel_icon_manager_v1")
     let icon = get_from(mut d, manager, 1, .Nothing, [])
     if icon == 0 { return }
-    say_text(mut d, icon, 1, [], "hemoglobin", []) // set_name
+    say_text(mut d, icon, 1, [], "odin", []) // set_name
     let at: u64 = 0
     while at + 2 < sizes.len {
         let (side, from) = (sizes[at], at + 2)
@@ -725,12 +725,12 @@ priv fn show_icon(mut d: Display, t: u64, sizes: [u32]) needs { hemo.Paper, std.
 }
 
 /// Finds the place for a part of the next picture, which `Display.put` fills. With the first one it has everything there that didn't change.
-priv fn begin_leaf(mut d: Display, t: u64) needs { hemo.Paper, std.os.Libc, Memory } {
+priv fn begin_leaf(mut d: Display, t: u64) needs { odin.Paper, std.os.Libc, Memory } {
     let g = d.drawing
     d.drawing.rows = 0
     let k = find(d, g.window) ?? return
     let w = d.windows[k]
-    let new = hemo.ui.Part.of(g.x, g.y, g.width.to_u32(), g.rows.to_u32())
+    let new = odin.ui.Part.of(g.x, g.y, g.width.to_u32(), g.rows.to_u32())
     if d.way.tops[t].fresh.is_empty() && !turn_leaf(mut d, t, w.width, w.height, [new], false) { return }
     let i = d.way.tops[t].front
     note_fresh(mut d, t, new)
@@ -739,16 +739,16 @@ priv fn begin_leaf(mut d: Display, t: u64) needs { hemo.Paper, std.os.Libc, Memo
 }
 
 /// This part of the next picture isn't as in the last one.
-priv fn note_fresh(mut d: Display, t: u64, p: hemo.ui.Part) {
+priv fn note_fresh(mut d: Display, t: u64, p: odin.ui.Part) {
     let other = 1 - d.way.tops[t].front
     d.way.tops[t].fresh.push(p)
     d.way.tops[t].leaves[other].old = .Some(if d.way.tops[t].leaves[other].old is .Some(o) { o.with(p) } else { p })
 }
 
 /// What `Display.slide` does: the picture goes from one to the other, but these parts of it come from elsewhere in there.
-priv fn slide_leaf(mut d: Display, t: u64, right: i32, down: i32, parts: [hemo.ui.Part]) -> Vec<hemo.ui.Part> needs { hemo.Paper, std.os.Libc, Memory } {
+priv fn slide_leaf(mut d: Display, t: u64, right: i32, down: i32, parts: [odin.ui.Part]) -> Vec<odin.ui.Part> needs { odin.Paper, std.os.Libc, Memory } {
     let (last, width, height) = (d.way.tops[t].front, d.way.tops[t].leaves[d.way.tops[t].front].width, d.way.tops[t].leaves[d.way.tops[t].front].height)
-    let holes: Vec<hemo.ui.Part> = []
+    let holes: Vec<odin.ui.Part> = []
     if !d.way.tops[t].can_slide() || !turn_leaf(mut d, t, width, height, parts, true) { return parts.to_vec() }
     let (to, from, across) = (d.way.tops[t].leaves[d.way.tops[t].front].sheet.address, d.way.tops[t].leaves[last].sheet.address, width.to_u64())
     for part in parts {
@@ -766,8 +766,8 @@ priv fn slide_leaf(mut d: Display, t: u64, right: i32, down: i32, parts: [hemo.u
 }
 
 /// The part of `p` that there is something for when a picture of this size slid: where that is now.
-priv fn landing(p: hemo.ui.Part, width: u32, height: u32, right: i32, down: i32) -> hemo.ui.Part {
-    hemo.ui.Part { x0: moved(p.x0, 0, right), y0: moved(p.y0, 0, down), x1: std.num.min(p.x1, moved(0, width, right)), y1: std.num.min(p.y1, moved(0, height, down)) }
+priv fn landing(p: odin.ui.Part, width: u32, height: u32, right: i32, down: i32) -> odin.ui.Part {
+    odin.ui.Part { x0: moved(p.x0, 0, right), y0: moved(p.y0, 0, down), x1: std.num.min(p.x1, moved(0, width, right)), y1: std.num.min(p.y1, moved(0, height, down)) }
 }
 
 /// Where an edge of the window is that slid `by` so much, but no less than `least`.
@@ -775,7 +775,7 @@ priv fn moved(least: u32, edge: u32, by: i32) -> u32 { std.num.clamp(edge.to_i64
 
 /// Makes one that the compositor doesn't read the front, with what the last one shows. `new` is drawn right after that. `other`: it can't be
 /// the same one again. Answers whether there is one.
-priv fn turn_leaf(mut d: Display, t: u64, width: u32, height: u32, new: [hemo.ui.Part], other: bool) -> bool needs { hemo.Paper, std.os.Libc, Memory } {
+priv fn turn_leaf(mut d: Display, t: u64, width: u32, height: u32, new: [odin.ui.Part], other: bool) -> bool needs { odin.Paper, std.os.Libc, Memory } {
     let last = d.way.tops[t].front
     let i = if other || d.way.tops[t].leaves[last].is_taken { 1 - last } else { last }
     if d.way.tops[t].leaves[i].is_taken { return false }
@@ -784,7 +784,7 @@ priv fn turn_leaf(mut d: Display, t: u64, width: u32, height: u32, new: [hemo.ui
     let format = if d.shows_below() || has_corners(d, t) { SEE_THROUGH } else { OPAQUE }
     if (d.way.tops[t].leaves[i].width, d.way.tops[t].leaves[i].height, d.way.tops[t].leaves[i].format) != (width, height, format) {
         let size = width.to_u64() * height.to_u64()
-        if d.way.tops[t].leaves[i].sheet.fd < 0 { d.way.tops[t].leaves[i].sheet = hemo.Sheet.new() }
+        if d.way.tops[t].leaves[i].sheet.fd < 0 { d.way.tops[t].leaves[i].sheet = odin.Sheet.new() }
         // Room to grow, so that resizing the window doesn't come back here every time.
         if d.way.tops[t].leaves[i].sheet.room < size && !d.way.tops[t].leaves[i].sheet.grow(size + size / 2) { return false }
         if d.way.tops[t].leaves[i].buffer != 0 { d.way.over.push(d.way.tops[t].leaves[i].buffer) }
@@ -792,13 +792,13 @@ priv fn turn_leaf(mut d: Display, t: u64, width: u32, height: u32, new: [hemo.ui
         d.way.tops[t].leaves[i].format = format
         d.way.tops[t].leaves[i].width = width
         d.way.tops[t].leaves[i].height = height
-        d.way.tops[t].leaves[i].old = .Some(hemo.ui.Part.of(0, 0, width, height))
+        d.way.tops[t].leaves[i].old = .Some(odin.ui.Part.of(0, 0, width, height))
     }
     let (to, from) = (d.way.tops[t].leaves[i].sheet.address, d.way.tops[t].leaves[last].sheet.address)
     let has_all = i != last && (d.way.tops[t].leaves[last].width, d.way.tops[t].leaves[last].height) == (width, height)
     // It may be from a larger window in between, while this one kept its size.
     if has_all && d.way.tops[t].leaves[i].old is .Some(all) && all.inside(width, height) is .Some(o) {
-        let rest: Vec<hemo.ui.Part> = [o]
+        let rest: Vec<odin.ui.Part> = [o]
         for p in new { rest = p.taken_from(rest) }
         for p in rest {
             for y in p.y0..p.y1 {
@@ -890,7 +890,7 @@ fn read_along(fd: i32, block: u64, mut into: [u8], mut came: Vec<i32>) -> u64 ne
         if word_at(head, at + 8) == 1 && word_at(head, at + 12) == 1 {
             for i in 0..(size - 16) / 4 {
                 let fd = word_at(head, at + 16 + i * 4).to_i32()
-                hemo.set_nonblocking(fd) ?? ()
+                odin.set_nonblocking(fd) ?? ()
                 if came.len() < MOST_WAITING { came.push(fd) } else { std.sys.close_raw(fd) }
             }
         }

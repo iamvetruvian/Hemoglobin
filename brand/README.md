@@ -1,8 +1,8 @@
 # The logo
 
-<img src="logo.svg" alt="Hemoglobin" width="480">
+<img src="logo.svg" alt="Odin" width="480">
 
-Four drops, points together: hemoglobin has four parts, and each is the drop of [Blood](https://blood-lang.org). The box splits the name after `hemo`, which is the command.
+Four drops, points together: odin has four parts, and each is the drop of [Blood](https://blood-lang.org). The box splits the name after `odin`, which is the command.
 
 ## Files
 
@@ -42,7 +42,7 @@ The name is set in Anton with worn edges. Text in the pictures is OpenMono. Both
 - Stretch, tilt or outline it, or add shadows and gradients.
 - Move, remove or recolour single drops.
 - Type the name in another font and call it the logo.
-- Use the single drop for Hemoglobin. That one is Blood's.
+- Use the single drop for Odin. That one is Blood's.
 
 ## In the browser
 
@@ -53,5 +53,5 @@ Its colours are in `ui/interface.blood`: white and black from above, and warm gr
 ## In a README
 
 ```html
-<img src="brand/logo.svg" alt="Hemoglobin" width="480">
+<img src="brand/logo.svg" alt="Odin" width="480">
 ```

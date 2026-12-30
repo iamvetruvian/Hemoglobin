@@ -1,5 +1,5 @@
 /// The history that pages and the browser keep, each its own.
-namespace hemo
+namespace odin
 
 test "what a page does before it hears that its tab went back belongs to the entry where it was" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {

@@ -106,7 +106,7 @@ fn listen_to(x: u64, place: u64, hidden: u64, id: u32, kind: u64) -> u64 needs {
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_heard_by")
+@c_fn("odin_user32_heard_by")
 priv fn on_heard_by(me: u64, wanted: u64, into: u64) -> u32 {
     provide { std.Unsafe } {
         let name = see<[u64; 2]>(wanted)
@@ -117,7 +117,7 @@ priv fn on_heard_by(me: u64, wanted: u64, into: u64) -> u32 {
 }
 
 @target(os: "windows")
-@c_fn("hemo_user32_event")
+@c_fn("odin_user32_event")
 priv fn on_event(me: u64, _of: u64, about: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let whom = see<u64>(me + 16)

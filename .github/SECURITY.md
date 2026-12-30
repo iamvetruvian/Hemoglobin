@@ -1,8 +1,8 @@
 # Security
 
-Hemoglobin is young, and nobody has audited its security. Reports are very welcome.
+Odin is young, and nobody has audited its security. Reports are very welcome.
 
-**[Report a problem privately](https://github.com/G-man3207/Hemoglobin/security/advisories/new).** Please don't write about it in an issue or a pull request, and keep it to yourself until there is a fix.
+**[Report a problem privately](https://github.com/iamvetruvian/odin/security/advisories/new).** Please don't write about it in an issue or a pull request, and keep it to yourself until there is a fix.
 
 Say which version you have, what an attacker gets out of it, and give us something to try: a page, a file or a server that shows it, as small as you can make it. Findings of a scanner or an agent that nobody tried are closed.
 
@@ -17,7 +17,7 @@ Whatever a website must not be able to do, such as:
 - reach the command line, MCP or the driver,
 - show or give an agent in somebody's window more than the one tab at the one website that they allowed.
 
-A page that only crashes or hangs its own process is an ordinary bug, for an [issue](https://github.com/G-man3207/Hemoglobin/issues/new/choose).
+A page that only crashes or hangs its own process is an ordinary bug, for an [issue](https://github.com/iamvetruvian/odin/issues/new/choose).
 
 ## What to expect
 

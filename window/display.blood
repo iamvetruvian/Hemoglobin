@@ -1,6 +1,6 @@
 /// Windows on the screen. This is a client of our own for Wayland and for X11, straight over the socket of either. What is only
 /// about Wayland is in `wayland.blood`, `seat.blood`, `offers.blood` and `keymap.blood`.
-namespace hemo.window
+namespace odin.window
 
 /// The connection to the compositor or the X server, and what we know about it. One thread owns it.
 ///
@@ -55,7 +55,7 @@ pub struct Display {
     priv modes: Vec<(u32, f32)> = []
     priv fastest: f32 = 0.0
     /// The screens of an X server that are on.
-    priv screens: Vec<hemo.ui.Part> = []
+    priv screens: Vec<odin.ui.Part> = []
 
     priv windows: Vec<Shown>
     /// A window that never shows. Copied text belongs to it, so that it outlives the others.
@@ -213,11 +213,11 @@ priv struct Extension {
 /// Names that the server gives numbers to.
 const ATOMS: [str; 70] = [
     "ATOM", "CARDINAL", "STRING", "PRIMARY", "CLIPBOARD", "TARGETS", "UTF8_STRING", "text/plain;charset=utf-8", "INCR",
-    "HEMO_PASTE", "RESOURCE_MANAGER", "WM_NAME", "WM_CLASS", "WM_NORMAL_HINTS", "WM_SIZE_HINTS", "WM_PROTOCOLS",
+    "ODIN_PASTE", "RESOURCE_MANAGER", "WM_NAME", "WM_CLASS", "WM_NORMAL_HINTS", "WM_SIZE_HINTS", "WM_PROTOCOLS",
     "WM_DELETE_WINDOW", "_NET_WM_NAME", "_NET_WM_ICON", "_NET_WM_STATE", "_NET_WM_STATE_FULLSCREEN",
     "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ", "WM_CHANGE_STATE", "_NET_ACTIVE_WINDOW", "_NET_WM_PID",
     "WM_CLIENT_MACHINE", "XdndAware", "XdndEnter", "XdndPosition", "XdndStatus", "XdndLeave", "XdndDrop", "XdndFinished",
-    "XdndSelection", "XdndActionCopy", "text/uri-list", "HEMO_DROP", "x-kde-passwordManagerHint", "text/html", "image/png",
+    "XdndSelection", "XdndActionCopy", "text/uri-list", "ODIN_DROP", "x-kde-passwordManagerHint", "text/html", "image/png",
     "_NET_STARTUP_INFO_BEGIN", "_NET_STARTUP_INFO", "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_STICKY", "_NET_WM_STATE_SKIP_TASKBAR",
     "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_DESKTOP", "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_UTILITY", "_NET_WM_USER_TIME", "_MOTIF_WM_HINTS",
     "_NET_WM_MOVERESIZE", "_NET_WORKAREA", "_NET_SUPPORTED", "_NET_WM_ACTION_MINIMIZE", "_NET_WM_CM_S0", "_GTK_FRAME_EXTENTS", "_NET_WM_OPAQUE_REGION",
@@ -234,11 +234,11 @@ const MAX_MESSAGE: u64 = 64 * 1024 * 1024
 const PATIENCE: i32 = 10_000
 
 /// Connects to the desktop: over Wayland if a compositor answers where $WAYLAND_DISPLAY says, and otherwise to the X server that
-/// $DISPLAY names. With HEMO_X11=1 only that counts. `is_guest`: `Display.start_guest`.
-pub fn Display.open(is_guest: bool = false) -> Display needs { std.sys.Env, std.sys.Fs, std.os.Libc, Memory, hemo.Paper, std.sys.ProcSys, hemo.Sockets, std.Unsafe } fails { NoDisplay } {
+/// $DISPLAY names. With ODIN_X11=1 only that counts. `is_guest`: `Display.start_guest`.
+pub fn Display.open(is_guest: bool = false) -> Display needs { std.sys.Env, std.sys.Fs, std.os.Libc, Memory, odin.Paper, std.sys.ProcSys, odin.Sockets, std.Unsafe } fails { NoDisplay } {
     if std.os.target() is .MacOs | .Windows { return open_desk(is_guest)? }
     let compositor = std.sys.Env.var("WAYLAND_DISPLAY") ?? ""
-    if compositor == "" || std.sys.Env.var("HEMO_X11") == .Some("1") { return open_x()? }
+    if compositor == "" || std.sys.Env.var("ODIN_X11") == .Some("1") { return open_x()? }
     open_way(compositor) catch { NoDisplay { why } => if (std.sys.Env.var("DISPLAY") ?? "") == "" { fail NoDisplay { why } } else { open_x()? } }
 }
 
@@ -254,7 +254,7 @@ priv fn reach(name: str, path: str) -> i32 needs { std.os.Libc } fails { NoDispl
 
 priv fn open_x() -> Display needs { std.sys.Env, std.sys.Fs, std.os.Libc, Memory } fails { NoDisplay } {
     let name = std.sys.Env.var("DISPLAY") ?? ""
-    if name.is_empty() { fail NoDisplay { why: "No display: set WAYLAND_DISPLAY or DISPLAY, or use hemo's headless commands." } }
+    if name.is_empty() { fail NoDisplay { why: "No display: set WAYLAND_DISPLAY or DISPLAY, or use odin's headless commands." } }
     let (number, screen) = parse_name(name)?
     let fd = reach(name, "/tmp/.X11-unix/X$number")?
     errdefer std.sys.close_raw(fd)
@@ -273,7 +273,7 @@ priv fn open_x() -> Display needs { std.sys.Env, std.sys.Fs, std.os.Libc, Memory
     let big = extension(d, "BIG-REQUESTS").opcode
     if big != 0 { ask(mut d, .MaxRequest, big, 0, [], []) }
     let xkb = extension(d, "XKEYBOARD").opcode
-    if xkb == 0 { fail NoDisplay { why: "The display $name has no XKEYBOARD extension, which hemo needs." } }
+    if xkb == 0 { fail NoDisplay { why: "The display $name has no XKEYBOARD extension, which odin needs." } }
     // Version 1.0. Without this the server hides which keyboard layout is on.
     request(mut d, xkb, KEYBOARD_USE_EXTENSION, [1], [])
     // Holding a key down then sends presses only, and one release at the end.
@@ -351,7 +351,7 @@ priv fn parse_name(name: str) -> (u64, u64) fails { NoDisplay } {
     }
     let host: view str = name[..colon]
     if !(host.is_empty() || host == "unix") {
-        fail NoDisplay { why: "DISPLAY is \"$name\", but hemo can only use a display on this machine, like \":0\"." }
+        fail NoDisplay { why: "DISPLAY is \"$name\", but odin can only use a display on this machine, like \":0\"." }
     }
     let numbers = name[colon + 1..].clone().split(".")
     try {
@@ -477,7 +477,7 @@ priv fn Display.exchange(mut d: Display) needs { std.os.Libc, Memory } fails { N
 }
 
 /// Everything that happened since the last time. Never waits.
-pub fn Display.read(mut d: Display) -> Vec<Event> needs { std.os.Libc, Memory, hemo.Paper, std.sys.Clock, std.sys.ProcSys, std.sys.Fs, std.sys.Env } {
+pub fn Display.read(mut d: Display) -> Vec<Event> needs { std.os.Libc, Memory, odin.Paper, std.sys.Clock, std.sys.ProcSys, std.sys.Fs, std.sys.Env } {
     d.read_at = std.sys.Clock.now().to_f64() / 1.0e6
     let events: Vec<Event> = []
     let end = d.receive()
@@ -497,7 +497,7 @@ priv fn Display.receive(mut d: Display) -> Option<str> needs { std.os.Libc, Memo
     // Enough for one turn of the main loop. What is left wakes it again.
     for _ in 0..64 {
         let n = try {
-            if std.os.target() is .Windows { hemo.read_more(d.fd, mut d.inbox)? } else {
+            if std.os.target() is .Windows { odin.read_more(d.fd, mut d.inbox)? } else {
                 let n = if d.way.is_on { read_way(mut d, mut chunk)? } else { std.sys.read_raw(d.fd, mut chunk)? }
                 d.inbox.push_bytes(chunk[..n])
                 n
@@ -515,11 +515,11 @@ priv fn Display.receive(mut d: Display) -> Option<str> needs { std.os.Libc, Memo
 }
 
 /// Sends what is queued, and says what to wait for now. Forget whatever isn't in there any more before you wait: it was closed.
-pub fn Display.watches(mut d: Display) -> Vec<hemo.Watch> needs { std.os.Libc, Memory } {
+pub fn Display.watches(mut d: Display) -> Vec<odin.Watch> needs { std.os.Libc, Memory } {
     if std.os.target() is .MacOs | .Windows { show_panes(mut d) } else if d.way.is_on { show(mut d) }
-    let all: Vec<hemo.Watch> = [hemo.Watch { fd: d.fd, write: d.flush() }]
+    let all: Vec<odin.Watch> = [odin.Watch { fd: d.fd, write: d.flush() }]
     for fd in std.mem.take(mut d.way.seat.spent) { std.sys.close_raw(fd) }
-    for p in d.way.seat.pipes { all.push(hemo.Watch { fd: p.fd, write: p.is_out }) }
+    for p in d.way.seat.pipes { all.push(odin.Watch { fd: p.fd, write: p.is_out }) }
     all
 }
 

@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 test "the adapter in a container counts without a default route, but not the bridge on its host" {
     assert has_address(1, 0xAC11_0002, false, false) && !has_address(1, 0xAC11_0001, false, true)

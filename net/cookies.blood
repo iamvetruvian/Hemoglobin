@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// Whether a cookie goes along when another site causes the request.
 @derive(Copy, Eq, Show, bind.Pack)

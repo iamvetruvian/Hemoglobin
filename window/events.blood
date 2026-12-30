@@ -1,5 +1,5 @@
 /// What the server tells us, turned into events for the main loop.
-namespace hemo.window
+namespace odin.window
 
 pub struct Event {
     /// The window it is about. Its number is 0 for `Opens`, `Noticed`, `Secret`, `Refused` and `Gone`, and for `Picked` and `Lists` while there is none.
@@ -274,7 +274,7 @@ priv fn take_answer(mut d: Display, mut events: Vec<Event>, question: Question, 
             let mode = word_at(m, 20)
             if d.modes.find_index({ x => x.0 == mode }) is .Some(i) {
                 d.fastest = d.fastest.max(d.modes[i].1)
-                d.screens.push(hemo.ui.Part.of(half_at(m, 12).to_u32(), half_at(m, 14).to_u32(), half_at(m, 16).to_u32(), half_at(m, 18).to_u32()))
+                d.screens.push(odin.ui.Part.of(half_at(m, 12).to_u32(), half_at(m, 14).to_u32(), half_at(m, 16).to_u32(), half_at(m, 18).to_u32()))
             }
             let rate = if d.fastest > 0.0 { d.fastest } else { 60.0 }
             if !is_last || std.mem.replace(mut d.rate, rate) == rate { return }
@@ -416,7 +416,7 @@ priv fn take_event(mut d: Display, mut events: Vec<Event>, m: [u8]) {
         }
         28 => { // PropertyNotify
             let new_value = m[16] == 0
-            if new_value && word_at(m, 8) == atom(d, "HEMO_PASTE") { next_paste(mut d) }
+            if new_value && word_at(m, 8) == atom(d, "ODIN_PASTE") { next_paste(mut d) }
             if new_value && word_at(m, 8) == atom(d, "RESOURCE_MANAGER") { ask_resources(mut d) }
             if word_at(m, 8) == atom(d, "_NET_SUPPORTED") { ask_known(mut d) }
             if new_value && word_at(m, 8) == atom(d, "_NET_WORKAREA") { ask_free(mut d) }

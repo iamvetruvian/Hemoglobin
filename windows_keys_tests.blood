@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 test "what Windows signed goes to the page that asked, if it is for that" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {

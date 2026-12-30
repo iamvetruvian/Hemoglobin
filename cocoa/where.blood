@@ -38,8 +38,8 @@ priv fn begin_looking(finder: Obj) needs { Kit, std.Unsafe } {
         3 | 4 => {
             send(finder, c"startUpdatingLocation")
             let me = sure(get(app(), c"delegate"))
-            Kit.send_watch(class(c"NSObject"), Kit.sel(c"cancelPreviousPerformRequestsWithTarget:selector:object:"), me, Kit.sel(c"hemoNowhere:"), .None, .None)
-            if place_of(get(finder, c"location")) is .Some(at) { say(.Some(at), "") } else { Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"hemoNowhere:"), .None, SOON) }
+            Kit.send_watch(class(c"NSObject"), Kit.sel(c"cancelPreviousPerformRequestsWithTarget:selector:object:"), me, Kit.sel(c"odinNowhere:"), .None, .None)
+            if place_of(get(finder, c"location")) is .Some(at) { say(.Some(at), "") } else { Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"odinNowhere:"), .None, SOON) }
         }
         _ => say(.None, OFF)
     }
@@ -61,14 +61,14 @@ priv fn say(at: Option<desk.Where>, why: str) needs { Kit, std.Unsafe } { for l 
 
 /// The user said whether we may, now or long ago, or turned that on or off in the settings.
 @target(os: "macos")
-@c_fn("hemo_cocoa_may_look")
+@c_fn("odin_cocoa_may_look")
 priv fn on_may_look(_me: Obj, _name: Sel, finder: Obj) { provide { Kit, std.Unsafe } { begin_looking(finder) } }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_located")
+@c_fn("odin_cocoa_located")
 priv fn on_located(_me: Obj, _name: Sel, _finder: Obj, all: Obj) { provide { Kit, std.Unsafe } { if place_of(get(all, c"lastObject")) is .Some(at) { say(.Some(at), "") } } }
 
 /// It had its time. What goes wrong meanwhile says nothing: it goes on looking, and a no of the user comes as `on_may_look`.
 @target(os: "macos")
-@c_fn("hemo_cocoa_nowhere")
+@c_fn("odin_cocoa_nowhere")
 priv fn on_nowhere(_me: Obj, _name: Sel, _with: Option<Obj>) { provide { Kit, std.Unsafe } { if object(head().finder) is .Some(f) && place_of(get(f, c"location")).is_none() { say(.None, UNKNOWN_HERE) } } }

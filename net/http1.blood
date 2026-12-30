@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// The start of a response.
 @derive(bind.Pack)

@@ -1,5 +1,5 @@
 /// What connections between two browsers need of the network, besides packets: `peers.blood`.
-namespace hemo.net
+namespace odin.net
 
 /// Finds a host for a page: `page.CallNews.Found`. It gets no farther in than where it is itself.
 pub fn Net.find_place(n: Net, tab: u32, id: u32, ask: u32, host: str, port: u16) {

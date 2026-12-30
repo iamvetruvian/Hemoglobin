@@ -1,6 +1,6 @@
 /// The picture of a page, in memory that its process has as well as the browser: pixels go to the window from there, and not over the
 /// socket. The page can change what is in it at any time, so nothing but colours is ever read from it.
-namespace hemo
+namespace odin
 
 shareable extern service Paper {
     @target(os: "linux")
@@ -151,12 +151,12 @@ const WHOLE_SHEET: u64 = 3 * 4 * MAX_SIDE.to_u64() * MAX_SIDE.to_u64()
 /// Memory that has a descriptor, which closes when a program starts.
 priv fn new_memory() -> i32 needs { Paper, std.os.Libc } fails { std.os.Errno } {
     let (close_on_exec, can_seal) = (1u32, 2u32)
-    if !(std.os.target() is .MacOs) { return Paper.memfd_create(c"hemo", close_on_exec | can_seal)? }
+    if !(std.os.target() is .MacOs) { return Paper.memfd_create(c"odin", close_on_exec | can_seal)? }
     // There it needs a name to begin with. Whoever has the same one has their descriptor already, or died before that.
-    let made = try Paper.shm_open(c"/hemo", std.os.O_RDWR | std.os.O_CREAT | std.os.O_EXCL, 0o600)
-    let _ = Paper.shm_unlink(c"/hemo")
-    let fd = if made is .Ok(fd) { fd } else { Paper.shm_open(c"/hemo", std.os.O_RDWR | std.os.O_CREAT | std.os.O_EXCL, 0o600)? }
-    let _ = Paper.shm_unlink(c"/hemo")
+    let made = try Paper.shm_open(c"/odin", std.os.O_RDWR | std.os.O_CREAT | std.os.O_EXCL, 0o600)
+    let _ = Paper.shm_unlink(c"/odin")
+    let fd = if made is .Ok(fd) { fd } else { Paper.shm_open(c"/odin", std.os.O_RDWR | std.os.O_CREAT | std.os.O_EXCL, 0o600)? }
+    let _ = Paper.shm_unlink(c"/odin")
     std.sys.close_on_exec(fd)?
     fd
 }

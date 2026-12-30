@@ -1,8 +1,8 @@
 /// How a key hears a PIN, so that nobody else on the wire does ("PIN/UV auth protocol" one and two), and what a command proves by it.
-namespace hemo.fido
+namespace odin.fido
 
 /// What the key and we have in common for one PIN: a secret to seal with, one to sign with, and our half of it.
-priv struct Shared { seal: Vec<u8>, sign: Vec<u8>, half: hemo.Item }
+priv struct Shared { seal: Vec<u8>, sign: Vec<u8>, half: odin.Item }
 
 const CLIENT_PIN: u8 = 0x06
 
@@ -24,7 +24,7 @@ priv fn Key.agree(mut k: Key) -> Shared needs { std.os.Libc, std.sys.Poll, std.s
         let d = std.sys.Random.bytes(32) ?? []
         let own = curve.public_key(d) ?? continue
         let z = curve.shared(d, theirs) ?? fail broken()
-        let half = hemo.Item.Table([(.Int(1), .Int(2)), (.Int(3), .Int(-25)), (.Int(-1), .Int(1)), (.Int(-2), .Bytes(own[1..33].to_vec())), (.Int(-3), .Bytes(own[33..].to_vec()))])
+        let half = odin.Item.Table([(.Int(1), .Int(2)), (.Int(3), .Int(-25)), (.Int(-1), .Int(1)), (.Int(-2), .Bytes(own[1..33].to_vec())), (.Int(-3), .Bytes(own[33..].to_vec()))])
         if k.way == 1 {
             let both = std.crypto.sha256(z).to_vec()
             return Shared { seal: both.clone(), sign: both, half }
@@ -96,7 +96,7 @@ fn Key.verify(mut k: Key, may: u8, rp: str) -> bool needs { std.os.Libc, std.sys
         let pin = k.pin()?
         let s = k.agree()?
         let hash = sealed(k.way, s.seal, std.crypto.sha256(std.bytes.of_str(pin))[..16])
-        let parts: Vec<(hemo.Item, hemo.Item)> = [(.Int(1), .Int(k.way.to_i64())), (.Int(2), .Int(if has_tokens { 9 } else { 5 })), (.Int(3), s.half.clone()), (.Int(6), .Bytes(hash))]
+        let parts: Vec<(odin.Item, odin.Item)> = [(.Int(1), .Int(k.way.to_i64())), (.Int(2), .Int(if has_tokens { 9 } else { 5 })), (.Int(3), s.half.clone()), (.Int(6), .Bytes(hash))]
         if has_tokens { parts.append_move([(.Int(9), .Int(may.to_i64())), (.Int(10), .Text(rp.clone()))]) }
         let (status, got) = k.ctap(CLIENT_PIN, .Some(.Table(parts)))?
         if status == 0 { return k.take_token(s, got)? }
@@ -108,7 +108,7 @@ fn Key.verify(mut k: Key, may: u8, rp: str) -> bool needs { std.os.Libc, std.sys
     }
 }
 
-priv fn Key.take_token(mut k: Key, s: Shared, got: hemo.Item) -> bool fails { End } {
+priv fn Key.take_token(mut k: Key, s: Shared, got: odin.Item) -> bool fails { End } {
     k.token = opened(k.way, s.seal, got.at(2).bytes() ?? []) ?? fail broken()
     true
 }

@@ -1,6 +1,6 @@
 # Taking part
 
-Thank you for helping. What helps most is an [issue](https://github.com/G-man3207/Hemoglobin/issues/new/choose): a website that looks wrong, a command that fails, something in the window that you couldn't find.
+Thank you for helping. What helps most is an [issue](https://github.com/iamvetruvian/odin/issues/new/choose): a website that looks wrong, a command that fails, something in the window that you couldn't find.
 
 ## Issues
 

@@ -1,5 +1,5 @@
 /// The network settings of GNOME and Plasma. The environment, if set, still comes first.
-namespace hemo.net
+namespace odin.net
 
 struct LinuxDesktop {
     file: str

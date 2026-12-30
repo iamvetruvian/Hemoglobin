@@ -1,14 +1,14 @@
-/// Plugins: folders in ~/.config/hemo/plugins that add commands and page scripts, and decide what pages
+/// Plugins: folders in ~/.config/odin/plugins that add commands and page scripts, and decide what pages
 /// may load. The folder has `plugin.json` with
 ///
 ///     { "pages": ["https://*.example.com/*"], "requests": ["*://ads.example/*"] }
 ///
 /// and two files that may be missing: `page.js` runs in the pages that match `pages`, once there is a root
 /// element, before their own scripts and with their rights. `main.js` runs in a page process of its own that nobody sees, and gets
-/// `hemo`: `hemo.command(name, help, f)` adds a command, `hemo.run(name, params)` runs one, and
-/// `hemo.on('request', f)` hears of each request that matches `requests`: `{ url, method, kind, page }`. It
+/// `odin`: `odin.command(name, help, f)` adds a command, `odin.run(name, params)` runs one, and
+/// `odin.on('request', f)` hears of each request that matches `requests`: `{ url, method, kind, page }`. It
 /// goes on unless `f` gives `{ block: true }` or `{ redirect: url }`.
-namespace hemo
+namespace odin
 
 struct Plugin {
     name: str
@@ -63,7 +63,7 @@ priv fn Browser.start_plugin(mut b: Browser, folder: str) needs { Machine } {
     b.plugins.push(Plugin { name, pages: p.list("pages"), requests: p.list("requests"), script: std.sys.Fs.read_text("$folder/page.js") ?? "", page: number })
 }
 
-/// `hemo.command(..)`
+/// `odin.command(..)`
 fn Browser.add_command(mut b: Browser, run: u32, number: u32, p: Params) needs { std.sys.Clock } {
     let name = p.text("name") ?? ""
     if name == "" || spec_of(name).is_some() || b.plugin_commands.any({ c => c.name == name }) { return b.told(run, "{\"error\":${quoted("There is a command \"$name\" already")}}") }

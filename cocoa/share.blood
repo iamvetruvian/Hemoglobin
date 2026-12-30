@@ -33,11 +33,11 @@ pub fn share(pace: u32) -> u8 needs { Kit, Pointer, std.Unsafe } {
     for library in [c"/System/Library/Frameworks/AppKit.framework/AppKit", c"/System/Library/Frameworks/ScreenCaptureKit.framework/ScreenCaptureKit"] { if Kit.dlopen(library, now | for_all) == 0 { return 1 } }
     let (pool, picker) = (new(c"NSAutoreleasePool"), get(Kit.class(c"SCContentSharingPicker") ?? return 1, c"sharedPicker") ?? return 1)
     lock_in()
-    make_class(c"HemoShare", c"NSObject", std.mem.size_of<Show>(), [c"SCContentSharingPickerObserver", c"SCStreamOutput", c"SCStreamDelegate"], [
-        (c"contentSharingPicker:didUpdateWithFilter:forStream:", Kit.on_chose(), c"v@:@@@"), (c"hemoShow:", Kit.on_show(), c"v@:@"), (c"stream:didOutputSampleBuffer:ofType:", Kit.on_shot(), c"v@:@^vq"),
-        (CANCELLED, Kit.on_enough(), c"v@:@@"), (c"contentSharingPickerStartDidFailWithError:", Kit.on_enough(), c"v@:@"), (c"stream:didStopWithError:", Kit.on_enough(), c"v@:@@"), (c"hemoLate:", Kit.on_enough(), c"v@:@"),
+    make_class(c"OdinShare", c"NSObject", std.mem.size_of<Show>(), [c"SCContentSharingPickerObserver", c"SCStreamOutput", c"SCStreamDelegate"], [
+        (c"contentSharingPicker:didUpdateWithFilter:forStream:", Kit.on_chose(), c"v@:@@@"), (c"odinShow:", Kit.on_show(), c"v@:@"), (c"stream:didOutputSampleBuffer:ofType:", Kit.on_shot(), c"v@:@^vq"),
+        (CANCELLED, Kit.on_enough(), c"v@:@@"), (c"contentSharingPickerStartDidFailWithError:", Kit.on_enough(), c"v@:@"), (c"stream:didStopWithError:", Kit.on_enough(), c"v@:@@"), (c"odinLate:", Kit.on_enough(), c"v@:@"),
     ])
-    let (me, how, asks, nv12) = (new(c"HemoShare"), new(c"SCStreamConfiguration"), new(c"SCContentSharingPickerConfiguration"), 0x3432_3076u64)
+    let (me, how, asks, nv12) = (new(c"OdinShare"), new(c"SCStreamConfiguration"), new(c"SCContentSharingPickerConfiguration"), 0x3432_3076u64)
     // `CMTime`: a second in so many parts. What is as large as that goes by its address.
     let is_valid = 1u64 << 32
     let time = Kit.calloc(1, std.mem.size_of<[u64; 3]>())
@@ -69,13 +69,13 @@ priv const CANCELLED: std.ffi.CStr = c"contentSharingPicker:didCancelForStream:"
 
 /// The user picked something, now or once more. This is a thread of its own.
 @target(os: "macos")
-@c_fn("hemo_cocoa_chose")
+@c_fn("odin_cocoa_chose")
 priv fn on_chose(me: Obj, _name: Sel, _picker: Obj, filter: Obj, _stream: Option<Obj>) {
-    provide { Kit } { Kit.send_over(me, Kit.sel(c"performSelectorOnMainThread:withObject:waitUntilDone:"), Kit.sel(c"hemoShow:"), .Some(filter), false) }
+    provide { Kit } { Kit.send_over(me, Kit.sel(c"performSelectorOnMainThread:withObject:waitUntilDone:"), Kit.sel(c"odinShow:"), .Some(filter), false) }
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_show")
+@c_fn("odin_cocoa_show")
 priv fn on_show(me: Obj, _name: Sel, filter: Obj) {
     provide { Kit, std.Unsafe } {
         let (s, r, fine) = (show_of(me), rect(filter, c"contentRect"), Kit.scale(filter, Kit.sel(c"pointPixelScale")).to_f64())
@@ -90,7 +90,7 @@ priv fn on_show(me: Obj, _name: Sel, filter: Obj) {
             set(stream, c"startCaptureWithCompletionHandler:", .None)
             s.stream = stream.raw
             // Somebody who picked something sees it by then, or not at all.
-            Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"hemoLate:"), .None, 10.0)
+            Kit.send_later(me, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"odinLate:"), .None, 10.0)
         }
         keep_show(me, s)
     }
@@ -122,18 +122,18 @@ priv fn said(about: Obj, name: Option<Obj>) -> Option<f64> needs { Kit } {
 
 /// Nobody wants to show anything, or no longer, or macOS can't.
 @target(os: "macos")
-@c_fn("hemo_cocoa_enough")
+@c_fn("odin_cocoa_enough")
 priv fn on_enough(me: Obj, name: Sel, _about: Option<Obj>) {
     provide { Kit, std.Unsafe } {
         let s = show_of(me)
         // What somebody shows stays when they only thought of taking something else.
-        if !(name == Kit.sel(CANCELLED) && s.stream != 0 || name == Kit.sel(c"hemoLate:") && s.has_begun) { Kit._exit(0) }
+        if !(name == Kit.sel(CANCELLED) && s.stream != 0 || name == Kit.sel(c"odinLate:") && s.has_begun) { Kit._exit(0) }
     }
 }
 
 /// The next picture. It comes without one where nothing is another.
 @target(os: "macos")
-@c_fn("hemo_cocoa_shot")
+@c_fn("odin_cocoa_shot")
 priv fn on_shot(me: Obj, _name: Sel, _stream: Obj, sample: Obj, _kind: u64) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (pool, s, picture) = (new(c"NSAutoreleasePool"), show_of(me), object(call(c"CMSampleBufferGetImageBuffer", sample.raw)))
@@ -152,7 +152,7 @@ priv fn on_shot(me: Obj, _name: Sel, _stream: Obj, sample: Obj, _kind: u64) {
 
 /// The browser wants the next one, or it hung up. Or another process is about to ask the user, and gets the picker.
 @target(os: "macos")
-@c_fn("hemo_cocoa_want")
+@c_fn("odin_cocoa_want")
 priv fn on_want(me: u64) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let some = Vec.zeroed_u8(64)

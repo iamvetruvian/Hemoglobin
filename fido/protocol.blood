@@ -1,6 +1,6 @@
-/// What the browser and `hemo --key` say to each other: the process that speaks with one security key, which is locked in like that of a page. Each
+/// What the browser and `odin --key` say to each other: the process that speaks with one security key, which is locked in like that of a page. Each
 /// message goes after its length.
-namespace hemo.fido
+namespace odin.fido
 
 /// From the browser.
 @derive(bind.Pack)

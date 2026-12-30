@@ -1,4 +1,4 @@
-"""Monotonic high-water-mark ratcheting for Hemoglobin's test harness.
+"""Monotonic high-water-mark ratcheting for Odin's test harness.
 
 Baselines live under `harness/baselines/<name>.json`. Every metric, passlist,
 or lint baseline only moves strictly forward: regressions fail loudly, and

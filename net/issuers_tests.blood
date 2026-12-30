@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// What `rt.goaccess.io:7890` sent in December 2026: its own certificate and nothing else. Then the two that it forgot, from where they say.
 priv const OWN: [str; 8] = [

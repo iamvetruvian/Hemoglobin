@@ -45,7 +45,7 @@ public static class Hands {
     static IntPtr Ours() {
         var w = GetForegroundWindow(); var kind = new StringBuilder(100);
         GetClassNameW(w, kind, 100);
-        if (kind.ToString() == "Hemoglobin") last = w; else if (last == IntPtr.Zero) last = FindWindowW("Hemoglobin", null);
+        if (kind.ToString() == "Odin") last = w; else if (last == IntPtr.Zero) last = FindWindowW("Odin", null);
         return last;
     }
     public static void Sharp() { SetProcessDpiAwarenessContext((IntPtr)(-4)); SetThreadDpiAwarenessContext((IntPtr)(-4)); }

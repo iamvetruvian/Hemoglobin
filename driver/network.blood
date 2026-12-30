@@ -1,6 +1,6 @@
 /// `network` of WebDriver BiDi: what suites see of requests, and what they do to them. The threads of requests wait in
 /// `net/watch.blood`.
-namespace hemo.driver
+namespace odin.driver
 
 /// Requests that wait for the suite, in some of their phases and at some addresses.
 struct Intercept { id: str, phases: u32, tabs: Vec<u32>, patterns: Vec<Pattern> }
@@ -15,7 +15,7 @@ struct Collector { id: str, of_requests: bool, of_answers: bool, most: u64, tabs
 /// Whose body is kept, and for whom.
 struct Collected { request: u64, of_request: bool, is_over: bool, collectors: Vec<str> }
 
-const PHASES: [(str, u32); 3] = [("beforeRequestSent", hemo.net.HOLD_SENT), ("responseStarted", hemo.net.HOLD_ANSWERED), ("authRequired", hemo.net.HOLD_LOGIN)]
+const PHASES: [(str, u32); 3] = [("beforeRequestSent", odin.net.HOLD_SENT), ("responseStarted", odin.net.HOLD_ANSWERED), ("authRequired", odin.net.HOLD_LOGIN)]
 
 /// How many bodies are remembered.
 const MOST_COLLECTED: u64 = 10_000
@@ -24,7 +24,7 @@ priv fn request_name(id: u64) -> str { "q$id" }
 
 // --- Commands -----------------------------------------------------------------------------------
 
-fn Driver.network_command(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> Step needs { hemo.Machine } fails { Failure } {
+fn Driver.network_command(mut d: Driver, mut b: odin.Browser, mut t: Task) -> Step needs { odin.Machine } fails { Failure } {
     match t.name {
         "network.addIntercept" => {
             let phases: u32 = 0
@@ -47,7 +47,7 @@ fn Driver.network_command(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> St
         "network.addDataCollector" => {
             let kinds = texts(t.params, "dataTypes")
             let most = number_in(t.params, "maxEncodedDataSize", 0.0).to_u64()
-            if most == 0 || most > hemo.net.MAX_BODIES { fail bad("\"maxEncodedDataSize\" goes from 1 to ${hemo.net.MAX_BODIES}") }
+            if most == 0 || most > odin.net.MAX_BODIES { fail bad("\"maxEncodedDataSize\" goes from 1 to ${odin.net.MAX_BODIES}") }
             let (tabs, users) = d.scope_of(b, t.params)?
             let id = new_id()
             d.talk.collectors.push(Collector { id: id.clone(), of_requests: kinds.contains("request"), of_answers: kinds.contains("response"), most, tabs, users })
@@ -94,11 +94,11 @@ fn Driver.network_command(mut d: Driver, mut b: hemo.Browser, mut t: Task) -> St
 }
 
 /// What a command means for a request that waits in `phase`.
-priv fn word_of(t: Task, phase: u32) -> hemo.net.Word fails { Failure } {
+priv fn word_of(t: Task, phase: u32) -> odin.net.Word fails { Failure } {
     let wrong = bad("${t.name} doesn't fit where this request waits")
     match t.name {
         "network.continueRequest" => {
-            if phase != hemo.net.HOLD_SENT { fail wrong }
+            if phase != odin.net.HOLD_SENT { fail wrong }
             let address = member(t.params, "url")
             if address is .Some(v) && (try url.parse(v.as_str() ?? "", .None)).is_err() { fail bad("${v.encode()} is not an address") }
             let method = member(t.params, "method")
@@ -109,9 +109,9 @@ priv fn word_of(t: Task, phase: u32) -> hemo.net.Word fails { Failure } {
                 body: bytes_in(t.params, "body")?,
             }
         }
-        "network.failRequest" => if phase == hemo.net.HOLD_LOGIN { fail wrong } else { .Fail }
+        "network.failRequest" => if phase == odin.net.HOLD_LOGIN { fail wrong } else { .Fail }
         "network.continueWithAuth" => {
-            if phase != hemo.net.HOLD_LOGIN { fail wrong }
+            if phase != odin.net.HOLD_LOGIN { fail wrong }
             match text_at(t.params, "action") {
                 "provideCredentials" => login_of(member(t.params, "credentials") ?? std.json.Value.Null)
                 "cancel" => .Refuse
@@ -120,8 +120,8 @@ priv fn word_of(t: Task, phase: u32) -> hemo.net.Word fails { Failure } {
         }
         "network.continueResponse" | "network.provideResponse" => {
             let provides = t.name == "network.provideResponse"
-            if !provides && phase == hemo.net.HOLD_SENT { fail wrong }
-            if member(t.params, "credentials") is .Some(v) && phase == hemo.net.HOLD_LOGIN { return login_of(v) }
+            if !provides && phase == odin.net.HOLD_SENT { fail wrong }
+            if member(t.params, "credentials") is .Some(v) && phase == odin.net.HOLD_LOGIN { return login_of(v) }
             let headers = headers_in(t.params, "headers")?
             if member(t.params, "cookies") is .Some(all) {
                 let out = headers ?? []
@@ -131,17 +131,17 @@ priv fn word_of(t: Task, phase: u32) -> hemo.net.Word fails { Failure } {
             let status = member(t.params, "statusCode")
             let reason = member(t.params, "reasonPhrase")
             let body = bytes_in(t.params, "body")?
-            if status is .None && reason is .None && headers is .None && body is .None && !provides { return if phase == hemo.net.HOLD_LOGIN { .Refuse } else { .Go } }
+            if status is .None && reason is .None && headers is .None && body is .None && !provides { return if phase == odin.net.HOLD_LOGIN { .Refuse } else { .Go } }
             .Answer {
                 status: if status is .Some(v) { .Some((v.as_f64() ?? 200.0).to_u16()) } else { .None }, reason: if reason is .Some(v) { v.as_str() } else { .None }, headers,
-                body: if body.is_none() && phase == hemo.net.HOLD_SENT { .Some([]) } else { body },
+                body: if body.is_none() && phase == odin.net.HOLD_SENT { .Some([]) } else { body },
             }
         }
         _ => fail Failure { code: "unsupported operation", message: "This browser can't do ${t.name} yet" }
     }
 }
 
-priv fn login_of(v: std.json.Value) -> hemo.net.Word { .Login { name: text_at(v, "username"), password: text_at(v, "password") } }
+priv fn login_of(v: std.json.Value) -> odin.net.Word { .Login { name: text_at(v, "username"), password: text_at(v, "password") } }
 
 /// `{ type, value }`: the bytes.
 fn bytes_of(v: std.json.Value) -> Vec<u8> fails { Failure } {
@@ -159,9 +159,9 @@ priv fn headers_in(params: std.json.Value, name: str) -> Option<Vec<(str, str)>>
         let x = all.at_view(i) ?? continue
         let bytes = bytes_of(member(x, "value") ?? std.json.Value.Null)?
         // In headers a character is a byte.
-        let (key, value) = (text_at(x, "name"), if name == "cookies" { std.text.from_utf8_lossy(bytes) } else { hemo.net.latin(bytes) })
-        if !url.is_token(key) { fail bad("${hemo.quoted(key)} is no name of a header or a cookie") }
-        if breaks_lines(bytes) || value.trim() != value { fail bad("${hemo.quoted(value)} is no value of a header") }
+        let (key, value) = (text_at(x, "name"), if name == "cookies" { std.text.from_utf8_lossy(bytes) } else { odin.net.latin(bytes) })
+        if !url.is_token(key) { fail bad("${odin.quoted(key)} is no name of a header or a cookie") }
+        if breaks_lines(bytes) || value.trim() != value { fail bad("${odin.quoted(value)} is no value of a header") }
         out.push((key, value))
     }
     .Some(out)
@@ -177,7 +177,7 @@ priv fn cookie_line(v: std.json.Value) -> str fails { Failure } {
     if member(v, "maxAge") is .Some(n) { out.push("; Max-Age=${n.encode()}") }
     if is_on(v, "secure") { out.push("; Secure") }
     if is_on(v, "httpOnly") { out.push("; HttpOnly") }
-    if breaks_lines(out) || !url.is_token(text_at(v, "name")) { fail bad("${hemo.quoted(out)} is no cookie") }
+    if breaks_lines(out) || !url.is_token(text_at(v, "name")) { fail bad("${odin.quoted(out)} is no cookie") }
     out
 }
 
@@ -185,7 +185,7 @@ priv fn cookie_line(v: std.json.Value) -> str fails { Failure } {
 priv fn breaks_lines(d: [u8]) -> bool { d.any({ c => c == 0 || c == '\n' || c == '\r' }) }
 
 /// Tells the network what matters now.
-fn Driver.watch_net(d: Driver, b: hemo.Browser) {
+fn Driver.watch_net(d: Driver, b: odin.Browser) {
     let (holds, sent, answers) = (0u32, 0u64, 0u64)
     for x in d.talk.intercepts { holds |= x.phases }
     for c in d.talk.collectors {
@@ -216,7 +216,7 @@ priv fn Driver.collected_at(d: Driver, params: std.json.Value) -> Option<u64> {
     d.talk.collected.find_index({ x => request_name(x.request) == name && x.of_request == of_request })
 }
 
-priv fn Driver.get_data(mut d: Driver, b: hemo.Browser, t: Task) -> Step fails { Failure } {
+priv fn Driver.get_data(mut d: Driver, b: odin.Browser, t: Task) -> Step fails { Failure } {
     let collector = if member(t.params, "collector").is_some() { d.need_collector(t.params)? } else { "" }
     let disowns = is_on(t.params, "disown")
     if disowns && collector == "" { fail bad("\"disown\" needs a \"collector\"") }
@@ -232,13 +232,13 @@ priv fn Driver.get_data(mut d: Driver, b: hemo.Browser, t: Task) -> Step fails {
 }
 
 /// Drops the bodies that nobody has a claim to any more.
-priv fn Driver.forget_bodies(mut d: Driver, b: hemo.Browser) {
+priv fn Driver.forget_bodies(mut d: Driver, b: odin.Browser) {
     for x in d.talk.collected { if x.collectors.is_empty() { b.net.drop_body(x.request, x.of_request) } }
     d.talk.collected.retain({ x => !x.collectors.is_empty() })
 }
 
 /// Remembers who wants the body of a request, or of its answer.
-priv fn Driver.collect(mut d: Driver, b: hemo.Browser, s: hemo.net.Sighting, place: Place, user: u32, of_request: bool) {
+priv fn Driver.collect(mut d: Driver, b: odin.Browser, s: odin.net.Sighting, place: Place, user: u32, of_request: bool) {
     let all = [c.id.clone() for c in d.talk.collectors if (if of_request { c.of_requests && s.wish.size is .Some(n) && n <= c.most } else { c.of_answers })
         && (c.tabs.is_empty() && c.users.is_empty() || c.tabs.contains(place.tab) || c.users.contains(user))]
     if all.is_empty() { return }
@@ -251,7 +251,7 @@ priv fn Driver.collect(mut d: Driver, b: hemo.Browser, s: hemo.net.Sighting, pla
 // --- Events -------------------------------------------------------------------------------------
 
 /// Tells what became of a request, and lets it go on unless the suite holds it back.
-fn Driver.tell_request(mut d: Driver, b: hemo.Browser, e: Event, s: hemo.net.Sighting) needs { std.os.Libc } {
+fn Driver.tell_request(mut d: Driver, b: odin.Browser, e: Event, s: odin.net.Sighting) needs { std.os.Libc } {
     let phase = s.phase()
     let name = match s.what {
         .Sent => "network.beforeRequestSent"
@@ -286,7 +286,7 @@ fn Driver.tell_request(mut d: Driver, b: hemo.Browser, e: Event, s: hemo.net.Sig
         .Sent => ",\"initiator\":{\"type\":\"${if s.wish.is_preflight { "preflight" } else { "other" }}\"}"
         .Answered(x) | .Login(x) => ",\"response\":${told_text(x, false)}"
         .Ended(x) => ",\"response\":${told_text(x, true)}"
-        .Failed(why) => ",\"errorText\":${hemo.quoted(why)}"
+        .Failed(why) => ",\"errorText\":${odin.quoted(why)}"
     }
     let blocked = if holds.is_empty() { "" } else { ",\"intercepts\":[${std.text.join([("\"$x\"") for x in holds], ",")}]" }
     let navigation = if s.wish.is_document { "\"n${e.way}\"" } else { "null" }
@@ -296,8 +296,8 @@ fn Driver.tell_request(mut d: Driver, b: hemo.Browser, e: Event, s: hemo.net.Sig
 }
 
 /// `network.RequestData`
-priv fn wish_text(s: hemo.net.Sighting) -> str {
-    let w: view hemo.net.Wish = s.wish
+priv fn wish_text(s: odin.net.Sighting) -> str {
+    let w: view odin.net.Wish = s.wish
     let (kind, by) = match w.purpose {
         .Document => if w.is_frame { ("iframe", "\"iframe\"") } else { ("document", "null") }
         .Script => if w.is_worker { ("worker", "null") } else { ("script", "\"script\"") }
@@ -314,19 +314,19 @@ priv fn wish_text(s: hemo.net.Sighting) -> str {
     let gone = (s.time - s.begun).max(0.0)
     let answered = if s.what is .Sent { 0.0f64 } else { gone }
     let ended = if s.what is .Ended(_) { gone } else { 0.0f64 }
-    "{\"request\":\"${request_name(s.id)}\",\"url\":${hemo.quoted(w.url)},\"method\":${hemo.quoted(w.method)},\"headers\":${headers_text(w.headers)},\"cookies\":[${std.text.join([bidi_cookie(c) for c in w.cookies], ",")}],\"headersSize\":${size_of(w.headers)},\"bodySize\":${if w.size is .Some(n) { n } else { 0 }},\"destination\":\"$kind\",\"initiatorType\":$by,\"timings\":{\"timeOrigin\":${s.begun},\"requestTime\":0,\"redirectStart\":0,\"redirectEnd\":0,\"fetchStart\":0,\"dnsStart\":0,\"dnsEnd\":0,\"connectStart\":0,\"connectEnd\":0,\"tlsStart\":0,\"requestStart\":0,\"responseStart\":$answered,\"responseEnd\":$ended}}"
+    "{\"request\":\"${request_name(s.id)}\",\"url\":${odin.quoted(w.url)},\"method\":${odin.quoted(w.method)},\"headers\":${headers_text(w.headers)},\"cookies\":[${std.text.join([bidi_cookie(c) for c in w.cookies], ",")}],\"headersSize\":${size_of(w.headers)},\"bodySize\":${if w.size is .Some(n) { n } else { 0 }},\"destination\":\"$kind\",\"initiatorType\":$by,\"timings\":{\"timeOrigin\":${s.begun},\"requestTime\":0,\"redirectStart\":0,\"redirectEnd\":0,\"fetchStart\":0,\"dnsStart\":0,\"dnsEnd\":0,\"connectStart\":0,\"connectEnd\":0,\"tlsStart\":0,\"requestStart\":0,\"responseStart\":$answered,\"responseEnd\":$ended}}"
 }
 
 /// `network.ResponseData`
-priv fn told_text(x: hemo.net.Told, is_over: bool) -> str {
+priv fn told_text(x: odin.net.Told, is_over: bool) -> str {
     let head = size_of(x.headers)
     let asks: Vec<str> = []
-    if x.status is 401 | 407 { for (name, value) in x.headers { if name is "www-authenticate" | "proxy-authenticate" { for (scheme, realm) in hemo.net.challenges(value) { asks.push("{\"scheme\":${hemo.quoted(scheme)},\"realm\":${hemo.quoted(realm)}}") } } } }
+    if x.status is 401 | 407 { for (name, value) in x.headers { if name is "www-authenticate" | "proxy-authenticate" { for (scheme, realm) in odin.net.challenges(value) { asks.push("{\"scheme\":${odin.quoted(scheme)},\"realm\":${odin.quoted(realm)}}") } } } }
     let challenges = if x.status is 401 | 407 { ",\"authChallenges\":[${std.text.join(asks, ",")}]" } else { "" }
-    "{\"url\":${hemo.quoted(x.url)},\"protocol\":${hemo.quoted(x.protocol)},\"status\":${x.status},\"statusText\":${hemo.quoted(x.reason)},\"fromCache\":${x.from_cache},\"headers\":${headers_text(x.headers)},\"mimeType\":${hemo.quoted(x.kind)},\"bytesReceived\":${head + x.size},\"headersSize\":$head,\"bodySize\":${if is_over { "${x.size}" } else { "null" }},\"content\":{\"size\":${x.decoded}}$challenges}"
+    "{\"url\":${odin.quoted(x.url)},\"protocol\":${odin.quoted(x.protocol)},\"status\":${x.status},\"statusText\":${odin.quoted(x.reason)},\"fromCache\":${x.from_cache},\"headers\":${headers_text(x.headers)},\"mimeType\":${odin.quoted(x.kind)},\"bytesReceived\":${head + x.size},\"headersSize\":$head,\"bodySize\":${if is_over { "${x.size}" } else { "null" }},\"content\":{\"size\":${x.decoded}}$challenges}"
 }
 
-priv fn headers_text(all: Vec<(str, str)>) -> str { "[${std.text.join([("{\"name\":${hemo.quoted(x.0)},\"value\":${bytes_text(hemo.net.header_bytes(x.0, x.1))}}") for x in all], ",")}]" }
+priv fn headers_text(all: Vec<(str, str)>) -> str { "[${std.text.join([("{\"name\":${odin.quoted(x.0)},\"value\":${bytes_text(odin.net.header_bytes(x.0, x.1))}}") for x in all], ",")}]" }
 
 /// `name: value`, and the end of the line.
 priv fn size_of(all: Vec<(str, str)>) -> u64 {
@@ -337,7 +337,7 @@ priv fn size_of(all: Vec<(str, str)>) -> u64 {
 
 /// `network.BytesValue`
 fn bytes_text(bytes: Vec<u8>) -> str {
-    if (try std.bytes.to_str(bytes)) is .Ok(text) { "{\"type\":\"string\",\"value\":${hemo.quoted(text)}}" } else { "{\"type\":\"base64\",\"value\":\"${std.enc.base64_str(bytes, .Standard)}\"}" }
+    if (try std.bytes.to_str(bytes)) is .Ok(text) { "{\"type\":\"string\",\"value\":${odin.quoted(text)}}" } else { "{\"type\":\"base64\",\"value\":\"${std.enc.base64_str(bytes, .Standard)}\"}" }
 }
 
 // --- Patterns -----------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Signs the app in a zip with a Developer ID and has Apple look through it, so that it also opens for those who got it with a browser.
 #
-#     sh .github/notarize.sh Hemoglobin-macos-arm64.zip
+#     sh .github/notarize.sh Odin-macos-arm64.zip
 #
 # The environment has MACOS_CERTIFICATE, a .p12 file with "Developer ID Application" and its key in base64, MACOS_CERTIFICATE_PASSWORD, and of a key
 # for the API of App Store Connect APPLE_API_KEY, the text of its .p8 file, APPLE_API_KEY_ID and APPLE_API_ISSUER.
@@ -9,7 +9,7 @@ set -eu
 zip=$1
 work=$(mktemp -d)
 keys=$work/keys.keychain-db
-app=$work/Hemoglobin.app
+app=$work/Odin.app
 trap 'security delete-keychain "$keys" 2> /dev/null || true; rm -rf "$work"' EXIT
 ditto -x -k "$zip" "$work"
 

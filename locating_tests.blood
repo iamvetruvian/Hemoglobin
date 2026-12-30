@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 test "a website hears where this computer is once the user said so, for as long as it watches, and agents never do" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {

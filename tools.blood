@@ -1,7 +1,7 @@
 /// The developer tools of the window, as the browser has them: their panel is `ui/tools.blood`. It shows what `console`, `network` and the others tell
 /// agents, and asks for that by the same names, with `data`: then it gets JSON where they get lines. All of that was said by pages, so it is only ever
 /// text there. A tab keeps nothing for them before somebody opens them there.
-namespace hemo
+namespace odin
 
 /// What the panel can hear of. It hears once that there is something new, and then no more of that before it asked what: so a page that writes to its
 /// console without end can't fill it.

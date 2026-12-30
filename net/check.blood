@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// Whether the server of `a` lets the origin that asks see the answer.
 fn check_cors(q: Quest, a: Answer) fails { Error } {

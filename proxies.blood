@@ -1,7 +1,7 @@
 /// Built-in proxy profiles, routing modes, and encrypted credentials.
 /// Config lives as versioned JSON in `${profile.own}/proxies` (never stores passwords).
 /// Passwords live in `${profile.own}/proxies.secrets`, sealed with ChaCha20-Poly1305 using the keyring key from `logins.blood`.
-namespace hemo
+namespace odin
 
 const MAX_PROXIES: u64 = 50
 const PROXIES_FILE: str = "proxies"

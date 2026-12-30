@@ -1,7 +1,7 @@
 /// The panel of the developer tools, below the page or beside it. The interface asks for this text when somebody opens them for the first time, so until
 /// then it costs nothing. What it shows comes from the commands that agents have, as data: `tools.blood`. Pages wrote nearly all of that, so it goes
 /// into the panel as text only, never as HTML, and there is an end to how much of it is kept and drawn.
-namespace hemo.ui
+namespace odin.ui
 
 const TOOLS: str = r##"<style>
 #tools { position: fixed; right: var(--end); bottom: var(--edge); display: flex; flex-direction: column; background: var(--raised); font-size: 12px; line-height: 17px;

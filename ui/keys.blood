@@ -1,5 +1,5 @@
 /// Shortcuts. They work the same whether the page or the interface has the keyboard.
-namespace hemo.ui
+namespace odin.ui
 
 /// The key that makes a shortcut of others.
 const COMMAND: u8 = if std.os.macos() { page.META } else { page.CONTROL }

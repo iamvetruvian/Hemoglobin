@@ -1,5 +1,5 @@
 /// Tabs that were closed, one by one or with the browser, to open them again. The profile keeps them, also after a crash.
-namespace hemo
+namespace odin
 
 /// A tab as it was.
 @derive(bind.Pack)

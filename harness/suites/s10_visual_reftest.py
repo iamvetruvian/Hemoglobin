@@ -1,6 +1,6 @@
 """Suite s10: Bundled-font visual reftests & pixel golden suite (320x240).
 
-Uses our spec-built `HemoTestFont` (`ahem_minimal.ttf`) served via `@font-face`
+Uses our spec-built `OdinTestFont` (`ahem_minimal.ttf`) served via `@font-face`
 and our pure-Python PNG diff engine (`harness/png_diff.py`) so visual checks
 are 100% OS-font-independent and catch 1-pixel regressions.
 """
@@ -27,7 +27,7 @@ GOLDEN_MANIFEST = pathlib.Path(__file__).resolve().parent.parent / "baselines" /
 OUT_DIR = pathlib.Path(__file__).resolve().parent.parent / "out" / "visual"
 
 
-def _hemo_env(tmp: pathlib.Path) -> dict[str, str]:
+def _odin_env(tmp: pathlib.Path) -> dict[str, str]:
     env = dict(os.environ)
     for k, sub in (("XDG_RUNTIME_DIR", "run"), ("XDG_DATA_HOME", "data"), ("XDG_CACHE_HOME", "cache"), ("XDG_CONFIG_HOME", "config")):
         p = tmp / sub
@@ -53,9 +53,9 @@ def _start_server(directory: pathlib.Path):
     return srv, port
 
 
-def _render_png(hemo: pathlib.Path, env: dict[str, str], sess: str, url: str, out_png: pathlib.Path) -> bytes:
+def _render_png(odin: pathlib.Path, env: dict[str, str], sess: str, url: str, out_png: pathlib.Path) -> bytes:
     proc = subprocess.run(
-        [str(hemo), "--session", sess, "open", url, "then", "screenshot", str(out_png)],
+        [str(odin), "--session", sess, "open", url, "then", "screenshot", str(out_png)],
         capture_output=True, text=True, env=env, timeout=30,
     )
     if proc.returncode != 0 or not out_png.exists():
@@ -65,9 +65,9 @@ def _render_png(hemo: pathlib.Path, env: dict[str, str], sess: str, url: str, ou
 
 def run(ctx: RunContext) -> SuiteResult:
     t0 = time.monotonic()
-    hemo = ctx.hemo_bin
-    if not hemo.exists():
-        return SuiteResult("s10_visual_reftest", "FAIL", 0.0, f"Binary not found: {hemo}")
+    odin = ctx.odin_bin
+    if not odin.exists():
+        return SuiteResult("s10_visual_reftest", "FAIL", 0.0, f"Binary not found: {odin}")
     if not FONT_PATH.exists():
         return SuiteResult("s10_visual_reftest", "FAIL", 0.0, f"Missing bundled test font: {FONT_PATH} (run make_test_font.py)")
 
@@ -82,7 +82,7 @@ def run(ctx: RunContext) -> SuiteResult:
     improvements: list[str] = []
     bugs: list[BugRecord] = []
 
-    with tempfile.TemporaryDirectory(prefix="hemo-vis-") as td:
+    with tempfile.TemporaryDirectory(prefix="odin-vis-") as td:
         tmp = pathlib.Path(td)
         site = tmp / "site"
         (site / "fonts").mkdir(parents=True)
@@ -93,19 +93,19 @@ def run(ctx: RunContext) -> SuiteResult:
         for gc in goldens:
             (site / f"g_{gc.name}.html").write_text(gc.html, encoding="utf-8")
 
-        env = _hemo_env(tmp)
+        env = _odin_env(tmp)
         srv, port = _start_server(site)
         base_url = f"http://127.0.0.1:{port}/"
         light_sess = f"s10-l-{os.getpid()}"
         dark_sess = f"s10-d-{os.getpid()}"
         try:
-            subprocess.run([str(hemo), "--session", light_sess, "--size", "320x240", "open", base_url + "rt_flex_align_gap_ref.html"], capture_output=True, env=env, timeout=30)
-            subprocess.run([str(hemo), "--session", dark_sess, "--size", "320x240", "--dark", "open", base_url + "g_golden_dark_scheme.html"], capture_output=True, env=env, timeout=30)
+            subprocess.run([str(odin), "--session", light_sess, "--size", "320x240", "open", base_url + "rt_flex_align_gap_ref.html"], capture_output=True, env=env, timeout=30)
+            subprocess.run([str(odin), "--session", dark_sess, "--size", "320x240", "--dark", "open", base_url + "g_golden_dark_scheme.html"], capture_output=True, env=env, timeout=30)
 
             # 1. WPT-style reftests (test vs ref)
             for rc in reftests:
-                t_png = _render_png(hemo, env, light_sess, f"{base_url}rt_{rc.name}_test.html", tmp / f"{rc.name}_t.png")
-                r_png = _render_png(hemo, env, light_sess, f"{base_url}rt_{rc.name}_ref.html", tmp / f"{rc.name}_r.png")
+                t_png = _render_png(odin, env, light_sess, f"{base_url}rt_{rc.name}_test.html", tmp / f"{rc.name}_t.png")
+                r_png = _render_png(odin, env, light_sess, f"{base_url}rt_{rc.name}_ref.html", tmp / f"{rc.name}_r.png")
                 t_img, r_img = decode_png(t_png), decode_png(r_png)
                 diff, diff_img = diff_images(t_img, r_img, channel_tolerance=rc.channel_tolerance)
                 if diff.size_mismatch or diff.diff_pixels > rc.max_diff_pixels:
@@ -130,7 +130,7 @@ def run(ctx: RunContext) -> SuiteResult:
             # 2. Pixel golden scenes
             for gc in goldens:
                 sess = dark_sess if gc.dark else light_sess
-                a_png = _render_png(hemo, env, sess, f"{base_url}g_{gc.name}.html", tmp / f"{gc.name}.png")
+                a_png = _render_png(odin, env, sess, f"{base_url}g_{gc.name}.html", tmp / f"{gc.name}.png")
                 a_img = decode_png(a_png)
                 g_path = GOLDEN_DIR / f"{gc.name}.png"
                 if not g_path.exists():
@@ -167,8 +167,8 @@ def run(ctx: RunContext) -> SuiteResult:
                     passed += 1
                     details.append(f"OK   golden/{gc.name} (diff_px={diff.diff_pixels})")
         finally:
-            subprocess.run([str(hemo), "--session", light_sess, "quit"], capture_output=True, env=env, timeout=15)
-            subprocess.run([str(hemo), "--session", dark_sess, "quit"], capture_output=True, env=env, timeout=15)
+            subprocess.run([str(odin), "--session", light_sess, "quit"], capture_output=True, env=env, timeout=15)
+            subprocess.run([str(odin), "--session", dark_sess, "quit"], capture_output=True, env=env, timeout=15)
             srv.shutdown()
 
     if ctx.init_baseline and (not GOLDEN_MANIFEST.exists() or len(new_hashes) != len((manifest or {}).get("hashes", {}))):
@@ -183,6 +183,6 @@ SUITE = SuiteSpec(
     id="s10_visual_reftest",
     name="Bundled-font visual reftests & pixel goldens",
     tiers=("B", "C", "D"),
-    description="Renders 14 WPT-style reftests and 6 golden scenes with bundled HemoTestFont and pure-Python PNG diff.",
+    description="Renders 14 WPT-style reftests and 6 golden scenes with bundled OdinTestFont and pure-Python PNG diff.",
     run=run,
 )

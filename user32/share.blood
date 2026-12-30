@@ -210,7 +210,7 @@ priv fn Share.hand_on(mut s: Share, pack: |[u32], u32, u32| -> desk.Showing) -> 
 
 /// Hears the browser, in a thread of its own. All that it ever says is that it wants a picture.
 @target(os: "windows")
-@c_fn("hemo_user32_want")
+@c_fn("odin_user32_want")
 priv fn hear_wants(w: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (line, room, got) = (Kit.GetStdHandle(0xFFFF_FFF6), Kit.calloc(1, 64), lend(0u32))

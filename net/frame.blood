@@ -1,5 +1,5 @@
 /// Pages inside of pages: frames and Workers. What they get depends on the pages around them.
-namespace hemo.net
+namespace odin.net
 
 /// What is around a frame.
 struct Around {

@@ -1,5 +1,5 @@
 /// How the X protocol packs numbers: requests out, answers and events in.
-namespace hemo.window
+namespace odin.window
 
 /// Requests of the core protocol, by their number.
 const CREATE_WINDOW: u8 = 1

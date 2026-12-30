@@ -1,6 +1,6 @@
 /// Putting pixels on a window: through memory shared with the server where that works, and over
 /// the socket where it doesn't.
-namespace hemo.window
+namespace odin.window
 
 /// The C library's part in sharing memory, and in sending descriptors. Numbers of 64 bits are addresses.
 extern service Memory {
@@ -88,7 +88,7 @@ struct Drawing {
 
 /// Starts a picture on a window, with its top left corner at (x, y), in device pixels. `put` brings its rows, from the first to the
 /// last. What lies outside of the window is left out.
-pub fn Display.begin(mut d: Display, w: Window, x: u32, y: u32, width: u32, height: u32) needs { Memory, std.Unsafe, hemo.Paper, std.os.Libc } {
+pub fn Display.begin(mut d: Display, w: Window, x: u32, y: u32, width: u32, height: u32) needs { Memory, std.Unsafe, odin.Paper, std.os.Libc } {
     d.drawing = Drawing {}
     let .Some(i) = find(d, w.id) else { return }
     let width = std.num.min(width, d.windows[i].width.saturating_sub(x)).to_u64()
@@ -126,17 +126,17 @@ pub fn Display.begin(mut d: Display, w: Window, x: u32, y: u32, width: u32, heig
 }
 
 /// The next row of a picture: `0xAARRGGBB`, premultiplied, and opaque but at round corners.
-pub fn Display.put(mut d: Display, pixels: [u32]) needs { hemo.Paper } {
+pub fn Display.put(mut d: Display, pixels: [u32]) needs { odin.Paper } {
     let g = d.drawing
     if g.row >= g.rows || pixels.len() < g.width { return }
     let y = g.y.to_u64() + g.row
     if y < g.upper || y >= g.lower { put_row(mut d, g, shade_below(d, g, pixels)) } else { put_row(mut d, g, pixels) }
 }
 
-priv fn put_row(mut d: Display, g: Drawing, pixels: [u32]) needs { hemo.Paper } {
+priv fn put_row(mut d: Display, g: Drawing, pixels: [u32]) needs { odin.Paper } {
     d.drawing.row += 1
     if g.from is .Some(from) {
-        let _ = hemo.Paper.put(from + g.row * g.across * 4, pixels[..g.width], g.width * 4)
+        let _ = odin.Paper.put(from + g.row * g.across * 4, pixels[..g.width], g.width * 4)
         return
     }
     let room = std.num.max((d.max_request - 28) / (g.width * 4), 1)
@@ -154,10 +154,10 @@ pub fn Display.can_slide(d: Display, w: Window) -> bool { if std.os.target() is 
 /// Moves what a window shows by so many pixels to the right and down, but changes only these parts of it: x, y, width and height, in device
 /// pixels. The server does that without the pixels going anywhere. Answers what comes from outside of the window and has to be drawn; the
 /// server tells of that by `EventKind.Exposed`.
-pub fn Display.slide(mut d: Display, w: Window, right: i32, down: i32, parts: [(u32, u32, u32, u32)]) -> Vec<hemo.ui.Part> needs { hemo.Paper, std.os.Libc, Memory } {
+pub fn Display.slide(mut d: Display, w: Window, right: i32, down: i32, parts: [(u32, u32, u32, u32)]) -> Vec<odin.ui.Part> needs { odin.Paper, std.os.Libc, Memory } {
     let .Some(i) = find(d, w.id) else { return [] }
-    if std.os.target() is .MacOs | .Windows { return slide_pane(mut d, w.id, right, down, [hemo.ui.Part.of(x, y, width, height) for (x, y, width, height) in parts]) }
-    if d.way.find(w.id) is .Some(t) { return slide_leaf(mut d, t, right, down, [hemo.ui.Part.of(x, y, width, height) for (x, y, width, height) in parts]) }
+    if std.os.target() is .MacOs | .Windows { return slide_pane(mut d, w.id, right, down, [odin.ui.Part.of(x, y, width, height) for (x, y, width, height) in parts]) }
+    if d.way.find(w.id) is .Some(t) { return slide_leaf(mut d, t, right, down, [odin.ui.Part.of(x, y, width, height) for (x, y, width, height) in parts]) }
     let (content, sliding) = (content_of(d.windows[i]), ink_of(d, d.windows[i]).sliding)
     let clip: Vec<u32> = [sliding, 0]
     for (x, y, width, height) in parts { clip.append_move([pair(x.to_u16(), y.to_u16()), pair(width.to_u16(), height.to_u16())]) }

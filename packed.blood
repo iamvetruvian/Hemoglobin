@@ -2,7 +2,7 @@
 /// as most of a page is runs of one colour and rows like the one above. To unpack one takes some milliseconds with several threads, and 40 with one, which the system needs to find the
 /// memory again. So those that somebody most likely goes to next stay as they are for a while. The page doesn't hear of all this: behind others it paints nothing, or all of it anew. Only for
 /// an agent it paints parts there, too, and that has it unpacked first.
-namespace hemo
+namespace odin
 
 struct Packed {
     /// How it lay in the sheet, and will again.

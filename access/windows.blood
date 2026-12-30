@@ -1,7 +1,7 @@
 /// The window for Narrator and the like on Windows: what UI Automation wants to know of it. The process with the windows asks (`desk.News.Asks`) and
 /// waits, so each answer is all that there is to say of a thing. What is what: the rows "UIA" of https://w3c.github.io/core-aam/ and
 /// https://w3c.github.io/html-aam/. Properties, patterns, events and what can be asked of a text have the names that Microsoft has for them.
-namespace hemo.access
+namespace odin.access
 
 /// The control types by the numbers of `UIAutomationClient.h`, each with the roles of `page.Item` that it is for. The others are a group.
 priv const TYPES: [(i64, str); 29] = [
@@ -59,7 +59,7 @@ priv fn is_box(x: page.Item) -> bool { x.role is "generic" | "paragraph" | "grou
 
 /// What is in a place. Around the page that shows there is a pane here, as item 0 of it, which has nothing to say: the screen reader NVDA lets people go
 /// through a document by letters, headings and links if it is in one.
-priv fn Access.inside_here(a: Access, b: hemo.Browser, p: desk.Place) -> Vec<desk.Place> {
+priv fn Access.inside_here(a: Access, b: odin.Browser, p: desk.Place) -> Vec<desk.Place> {
     let shown = desk.Place { page: a.sight.shown, item: page.FIRST_ITEM }
     if p.page != 0 && p.item == 0 { return [shown] }
     let out = a.parts(b, p)
@@ -67,14 +67,14 @@ priv fn Access.inside_here(a: Access, b: hemo.Browser, p: desk.Place) -> Vec<des
     out
 }
 
-priv fn Access.outside_here(a: Access, b: hemo.Browser, p: desk.Place) -> desk.Place {
+priv fn Access.outside_here(a: Access, b: odin.Browser, p: desk.Place) -> desk.Place {
     if p.item == 0 { desk.Place {} } else if p == (desk.Place { page: a.sight.shown, item: page.FIRST_ITEM }) { desk.Place { item: 0, ..p } } else { a.around_place(b, p) }
 }
 
 /// What lies right before and right after a place. The list that this comes from stays for the next one: whoever goes through a long page asks for each
 /// thing in it, and for all in that before the next. Pages are seldom deeper than that.
 priv const MOST_ROWS: u64 = 64
-priv fn Access.beside_here(mut a: Access, b: hemo.Browser, p: desk.Place, up: desk.Place) -> (Option<desk.Place>, Option<desk.Place>) {
+priv fn Access.beside_here(mut a: Access, b: odin.Browser, p: desk.Place, up: desk.Place) -> (Option<desk.Place>, Option<desk.Place>) {
     let row = if a.rows.find_index({ r => r.0 == up }) is .Some(i) { a.rows.try_remove(i) ?? return (.None, .None) } else { (up, a.inside_here(b, up)) }
     let Some(k) = row.1.find_index({ x => x == p }) else { return (.None, .None) }
     let out = (if k > 0 { .Some(row.1[k - 1]) } else { .None }, if k + 1 < row.1.len() { .Some(row.1[k + 1]) } else { .None })
@@ -85,7 +85,7 @@ priv fn Access.beside_here(mut a: Access, b: hemo.Browser, p: desk.Place, up: de
 
 /// All that there is to say of a place: where one comes from there, its properties, those of its patterns, and which patterns it has. What isn't said is as
 /// Windows takes it then.
-fn Access.facts_windows(mut a: Access, b: hemo.Browser, p: desk.Place) -> Vec<(str, desk.Fact)> {
+fn Access.facts_windows(mut a: Access, b: odin.Browser, p: desk.Place) -> Vec<(str, desk.Fact)> {
     let (out, parts): (Vec<(str, desk.Fact)>, Vec<desk.Place>) = ([], a.inside_here(b, p))
     if !parts.is_empty() { out.append_move([("FirstChild", desk.Fact.Thing(parts[0])), ("LastChild", .Thing(parts[parts.len() - 1]))]) }
     if p.page == 0 { return out }
@@ -212,7 +212,7 @@ priv fn Access.tell_patterns(a: Access, t: Tree, p: desk.Place, x: page.Item, mu
 // --- Questions and wishes -----------------------------------------------------------------------
 
 /// The answer to one of them, or nothing as long as a page has to say something first. A single thing has no name.
-fn Access.reply_windows(mut a: Access, mut b: hemo.Browser, q: Ask) -> Option<Vec<(str, desk.Fact)>> needs { hemo.Machine } {
+fn Access.reply_windows(mut a: Access, mut b: odin.Browser, q: Ask) -> Option<Vec<(str, desk.Fact)>> needs { odin.Machine } {
     let with = if q.with.is_empty() { desk.Fact.Nothing } else { q.with[0].clone() }
     if q.name == "GetFocus" { return one(.Thing(a.focus.place())) }
     if q.name == "ElementProviderFromPoint" {
@@ -243,7 +243,7 @@ fn Access.reply_windows(mut a: Access, mut b: hemo.Browser, q: Ask) -> Option<Ve
 priv fn area_said(area: Option<page.ItemArea>) -> Vec<(str, desk.Fact)> { if area is .Some(r) { [("", .Area { x: r.x, y: r.y, width: r.width, height: r.height })] } else { [] } }
 
 /// Somebody wants something done with a thing, or with a part of a text.
-fn Access.hear_wish_windows(mut a: Access, mut b: hemo.Browser, of: desk.Place, name: str, with: desk.Fact) needs { hemo.Machine } {
+fn Access.hear_wish_windows(mut a: Access, mut b: odin.Browser, of: desk.Place, name: str, with: desk.Fact) needs { odin.Machine } {
     let (i, id) = (a.tree(of.page) ?? return, of.item)
     if !a.is_there(of) { return }
     let states: u64 = if a.trees[i].at(id) is .Some(x) { x.states } else { 0 }
@@ -350,7 +350,7 @@ priv fn folded(c: u32, any_case: bool) -> u32 {
 
 /// What somebody asks of the text of a page, or of a field in it: `ITextProvider` and `ITextRangeProvider`. A range goes along as two places, and comes back as
 /// it is then.
-priv fn Access.reply_text(mut a: Access, mut b: hemo.Browser, q: Ask) -> Option<Vec<(str, desk.Fact)>> needs { hemo.Machine } {
+priv fn Access.reply_text(mut a: Access, mut b: odin.Browser, q: Ask) -> Option<Vec<(str, desk.Fact)>> needs { odin.Machine } {
     let (number, i) = (q.of.page, a.tree(q.of.page)?)
     a.trees[i].read(true)
     let marks: Vec<desk.Mark> = []

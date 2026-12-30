@@ -1,5 +1,5 @@
 /// Pages that sleep until somebody comes back.
-namespace hemo
+namespace odin
 
 /// Leads a tab to another document, which arrives at once, and answers with its page.
 fn Browser.lead(mut b: Browser, id: u32, address: str, how: Arrival) -> u32 needs { Machine } {

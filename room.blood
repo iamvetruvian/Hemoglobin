@@ -1,6 +1,6 @@
 /// When the memory of the computer runs short, what nobody sees makes room, before the system ends something: first pages that somebody may come back to, then tabs, and of those
 /// the one that nobody looked at for the longest time. It stays in its place, and loads again once somebody looks at it, as one from before a new start.
-namespace hemo
+namespace odin
 
 /// We look that often, and more often while memory is short. A tab that somebody looked at stays at least so long.
 const LOOKS_EVERY: u64 = 10 * SECOND

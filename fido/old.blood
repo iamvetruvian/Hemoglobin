@@ -1,6 +1,6 @@
 /// Keys from before CTAP2, which know neither PINs nor accounts: U2F (CTAP1),
 /// https://fidoalliance.org/specs/fido-u2f-v1.2-ps-20170411/fido-u2f-raw-message-formats-v1.2-ps-20170411.html
-namespace hemo.fido
+namespace odin.fido
 
 priv const REGISTER: u8 = 1
 priv const AUTHENTICATE: u8 = 2
@@ -83,7 +83,7 @@ fn Key.do_old(mut k: Key, x: Wish, known: Option<Vec<u8>>) needs { std.os.Libc, 
         data.append_move(got[..5].to_vec())
         return say(.Signed { id: id.clone(), data, signature: got[5..].to_vec(), user: .None })
     }
-    if n.stays is .Required || n.has_algs && !n.algs.contains(hemo.ES256) { fail End { why: .Some(.Unfit) } }
+    if n.stays is .Required || n.has_algs && !n.algs.contains(odin.ES256) { fail End { why: .Some(.Unfit) } }
     if known.is_some() {
         k.blink()?
         fail End { why: .Some(.Known) }
@@ -94,7 +94,7 @@ fn Key.do_old(mut k: Key, x: Wish, known: Option<Vec<u8>>) needs { std.os.Libc, 
 }
 
 /// The answer to a registration: a 5, the public key, the length of the id and the id, a certificate, and the signature by that.
-fn read_registration(got: Vec<u8>, app: Vec<u8>) -> Option<(Vec<u8>, hemo.Item)> {
+fn read_registration(got: Vec<u8>, app: Vec<u8>) -> Option<(Vec<u8>, odin.Item)> {
     if got.len() < 68 || got[0] != 5 || got[1] != 4 { return .None }
     let (point, size) = (got[1..66].to_vec(), got[66].to_u64())
     let end = 67 + size
@@ -105,11 +105,11 @@ fn read_registration(got: Vec<u8>, app: Vec<u8>) -> Option<(Vec<u8>, hemo.Item)>
     let last = end + if long { 4 + (got[end + 2].to_u64() << 8 | got[end + 3].to_u64()) } else { 2 + got[end + 1].to_u64() }
     if last >= got.len() { return .None }
     let data = app.clone()
-    data.append_move([hemo.PRESENT | hemo.IS_NEW, 0, 0, 0, 0])
+    data.append_move([odin.PRESENT | odin.IS_NEW, 0, 0, 0, 0])
     data.append_move(Vec.zeroed_u8(16))
     data.append_move([0, got[66]])
     data.append_move(got[67..end].to_vec())
-    hemo.Item.Table([(.Int(1), .Int(2)), (.Int(3), .Int(hemo.ES256.to_i64())), (.Int(-1), .Int(1)), (.Int(-2), .Bytes(point[1..33].to_vec())), (.Int(-3), .Bytes(point[33..].to_vec()))]).write(mut data)
+    odin.Item.Table([(.Int(1), .Int(2)), (.Int(3), .Int(odin.ES256.to_i64())), (.Int(-1), .Int(1)), (.Int(-2), .Bytes(point[1..33].to_vec())), (.Int(-3), .Bytes(point[33..].to_vec()))]).write(mut data)
     .Some((data, .Table([(.Text("x5c"), .List([.Bytes(got[end..last].to_vec())])), (.Text("sig"), .Bytes(got[last..].to_vec()))])))
 }
 
@@ -120,7 +120,7 @@ test "what an old key says of a new one" {
     let app = Vec.filled<u8>(32, 1)
     let .Some((data, statement)) = read_registration(got, app) else { return assert false }
     assert data[..32].to_vec() == app && data[32] == 0x41 && data[53..57].to_vec() == [0, 2, 0xAA, 0xBB]
-    assert hemo.item_of(data[57..]) is .Some(open) && open.at(-2).bytes() == .Some(Vec.filled<u8>(32, 7)) && hemo.spki_of(open).is_some()
+    assert odin.item_of(data[57..]) is .Some(open) && open.at(-2).bytes() == .Some(Vec.filled<u8>(32, 7)) && odin.spki_of(open).is_some()
     assert statement.named("sig").bytes() == .Some([9, 9]) && statement.named("x5c").items() == [.Bytes([0x30, 3, 1, 2, 3])]
     // Whatever is missing or claims to be longer.
     for n in 0..got.len() - 1 { assert read_registration(got[..n].to_vec(), app).is_none() }

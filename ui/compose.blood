@@ -1,5 +1,5 @@
 /// Putting the two pictures of the window together: the page, and over it the interface.
-namespace hemo.ui
+namespace odin.ui
 
 /// Some pixels of the window.
 @derive(Copy, Eq)

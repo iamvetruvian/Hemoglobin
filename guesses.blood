@@ -1,6 +1,6 @@
 /// Words that a search engine offers for what somebody types into the address bar. It hears each letter then, so this is off until the user wants it
 /// (the text file `guess` in the profile), and never happens in a private window. It gets no cookies.
-namespace hemo
+namespace odin
 
 priv struct Guesses {
     /// The request that is on its way, or 0, what stood there, and what has come.

@@ -1,6 +1,6 @@
 /// The fonts that are installed, for pages that ask for one. There can be hundreds, so another thread
 /// finds out what they are, and keeps that in `cache_folder`.
-namespace hemo
+namespace odin
 
 struct SystemFonts {
     files: Vec<FontFile> = []

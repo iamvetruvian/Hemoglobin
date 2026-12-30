@@ -1,4 +1,4 @@
-// What a program like VoiceOver sees of the window of hemo, for mac-home.sh: things STEP...
+// What a program like VoiceOver sees of the window of odin, for mac-home.sh: things STEP...
 //   tree [DEPTH]   all ROLE TEXT   press ROLE TEXT   does ROLE TEXT ACTION   set ROLE TEXT ATTRIBUTE VALUE   select ROLE TEXT FROM LENGTH
 //   find KEY   read ROLE TEXT   at X Y   focus   watch SECONDS COMMAND
 // ROLE and TEXT find a thing: the first with this role whose title, description or value has the text in it.
@@ -9,7 +9,7 @@ import Cocoa
 
 setvbuf(stdout, nil, _IOLBF, 0)
 var words = Array(CommandLine.arguments.dropFirst())
-let pid = NSWorkspace.shared.runningApplications.last { $0.executableURL?.lastPathComponent == "hemo" && $0.activationPolicy == .regular }?.processIdentifier ?? 0
+let pid = NSWorkspace.shared.runningApplications.last { $0.executableURL?.lastPathComponent == "odin" && $0.activationPolicy == .regular }?.processIdentifier ?? 0
 let app = AXUIElementCreateApplication(pid)
 AXUIElementSetMessagingTimeout(app, 5)
 

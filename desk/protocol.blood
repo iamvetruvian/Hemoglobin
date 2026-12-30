@@ -538,7 +538,7 @@ pub enum Sensed {
     Heard(Vec<u8>)
 }
 
-/// What the process says that has a screen or a window for a page to see, which the user picked: `hemo --share`.
+/// What the process says that has a screen or a window for a page to see, which the user picked: `odin --share`.
 @derive(bind.Pack)
 pub enum Showing {
     /// The user picked a window, or a whole screen, and so large are its pictures.

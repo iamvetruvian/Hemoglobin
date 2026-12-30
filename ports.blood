@@ -1,6 +1,6 @@
 /// MessagePorts whose ends are in different processes. A port that a page hands over goes to another page as a new number, and
 /// what one end says goes to wherever the other end is by now.
-namespace hemo
+namespace odin
 
 /// The two ends of a channel.
 struct Line { ends: [PortEnd; 2] }

@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// A text made of pieces that mean something to the code that reads headers, or are the worst case.
 priv fn nasty(mut r: std.rand.Rng) -> str {

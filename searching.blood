@@ -1,5 +1,5 @@
 /// Where searches from the address bar go. The profile has that in the text file `search`: an address with `%s` for the words.
-namespace hemo
+namespace odin
 
 const USUAL_SEARCH: str = "https://duckduckgo.com/?q=%s"
 

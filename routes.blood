@@ -1,5 +1,5 @@
 /// The system tells the browser when a connection comes or goes. No timer while nothing changes, and no server to ask.
-namespace hemo
+namespace odin
 
 @derive(Copy)
 struct Routes {
@@ -96,7 +96,7 @@ priv fn has_network() -> bool needs { Win32 } {
     found[0] != 0
 }
 
-@c_fn("hemo_find_network")
+@c_fn("odin_find_network")
 priv fn find_network(into: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com } {
@@ -135,7 +135,7 @@ test "a network without a way out is one, but not this computer alone" {
 }
 
 /// Has Windows call `on_route` from now on. It does that in a thread of its own, so this one ends.
-@c_fn("hemo_watch_routes")
+@c_fn("odin_watch_routes")
 priv fn watch_routes(socket: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com, std.os.Libc } {
@@ -147,7 +147,7 @@ priv fn watch_routes(socket: u64) -> u32 {
 }
 
 /// A way came or went, or something about one is different now, such as how long it holds.
-@c_fn("hemo_on_route")
+@c_fn("odin_on_route")
 priv fn on_route(socket: u64, _route: u64, what: u32) -> u32 {
     if !(std.os.target() is .Windows) || what == 0 { return 0 }
     provide { std.os.Libc } {

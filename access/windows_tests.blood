@@ -1,7 +1,7 @@
-namespace hemo.access
+namespace odin.access
 
 /// What Narrator gets for a question.
-priv fn Access.tells(mut a: Access, mut b: hemo.Browser, of: desk.Place, name: str, with: Vec<desk.Fact>) -> Vec<(str, desk.Fact)> needs { hemo.Machine } {
+priv fn Access.tells(mut a: Access, mut b: odin.Browser, of: desk.Place, name: str, with: Vec<desk.Fact>) -> Vec<(str, desk.Fact)> needs { odin.Machine } {
     a.hear_ask(5, of, name, with)
     a.answer_asks(mut b)
     for o in std.mem.take(mut a.orders) { if o is .Says { ask, all } && ask == 5 { return [(x.0.clone(), x.1.clone()) for x in all] } }
@@ -14,20 +14,20 @@ priv fn told(all: [(str, desk.Fact)], names: str) -> str { std.text.join([fact(a
 /// A range of the text by its letters, and the text in the range of an answer.
 priv fn Access.stretch(a: Access, number: u32, from: u32, to: u32) -> desk.Fact { if a.trees[a.tree(number) ?? 0].flow is .Some(f) { f.marks(number, from, to) } else { .Nothing } }
 
-priv fn Access.text_of(mut a: Access, mut b: hemo.Browser, of: desk.Place, all: [(str, desk.Fact)]) -> str needs { hemo.Machine } {
+priv fn Access.text_of(mut a: Access, mut b: odin.Browser, of: desk.Place, all: [(str, desk.Fact)]) -> str needs { odin.Machine } {
     if all.is_empty() || !(all[0].1 is .Marks { .. }) { return "-" }
     let by = if all.len > 1 { ":${fact(all, "moved")}" } else { "" }
     "${fact(a.tells(mut b, of, "GetText", [all[0].1.clone(), .Int(-1)]), "")}$by"
 }
 
-priv fn Access.text_for(mut a: Access, mut b: hemo.Browser, of: desk.Place, name: str, with: Vec<desk.Fact>) -> str needs { hemo.Machine } {
+priv fn Access.text_for(mut a: Access, mut b: odin.Browser, of: desk.Place, name: str, with: Vec<desk.Fact>) -> str needs { odin.Machine } {
     let all = a.tells(mut b, of, name, with)
     a.text_of(mut b, of, all)
 }
 
 test "Narrator hears of a window on Windows what is in it, and goes through its text" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        hemo.with_lab(true) { mut b =>
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        odin.with_lab(true) { mut b =>
             let (tab, shown) = b.pretend_tab("https://a.example/")
             let face = b.pretend(.Interface(0), 0, "about:blank")
             let (a, on) = (Access.of_window(3), Sight { face, shown, tab, typed_into: shown, is_active: true, width: 800.0, height: 600.0, top: 80.0 })
@@ -128,8 +128,8 @@ priv fn a_date(text: str, parts: str) -> page.Item { page.Item { states: USABLE 
 priv fn a_box(on: bool) -> page.Item { page.Item { states: USABLE | page.CHECKABLE | if on { page.CHECKED } else { 0 }, ..item(7, "checkbox", "", []) } }
 
 test "whoever hears a window on Windows hears what the keys change in a list, a date and a box" {
-    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, hemo.Sockets, hemo.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
-        hemo.with_lab(true) { mut b =>
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, odin.Sockets, odin.Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {
+        odin.with_lab(true) { mut b =>
             let (tab, shown) = b.pretend_tab("https://a.example/")
             let face = b.pretend(.Interface(0), 0, "about:blank")
             let (a, on) = (Access.of_window(3), Sight { face, shown, tab, typed_into: shown, is_active: true, width: 800.0, height: 600.0, top: 80.0 })

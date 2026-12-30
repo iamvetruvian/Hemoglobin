@@ -1,6 +1,6 @@
 /// What is misspelled in the fields of pages: the dictionaries that the system has for all programs, and the words that the user taught us, which the
 /// profile has in the text file `words`, one in each line.
-namespace hemo
+namespace odin
 
 pub struct Spelling {
     /// Those that are read, by the name of their files, such as `sv_SE`. They go again when nobody types for a while.

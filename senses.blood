@@ -1,5 +1,5 @@
 /// Cameras and microphones on a Mac. A process of its own has each as long as a page gets something of it, `cocoa.sense`, and another one says which there are.
-namespace hemo
+namespace odin
 
 /// What starts one.
 const SENSE: str = "--sense"

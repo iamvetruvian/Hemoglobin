@@ -1,4 +1,4 @@
-namespace hemo.window
+namespace odin.window
 
 /// The body of a signal: the number of a notification and a word.
 priv fn about(number: u32, word: str) -> std.bytes.Bytes {

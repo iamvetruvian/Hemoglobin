@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 // A server on this computer for the tests, and a loop like the browser's. Tests say in the address
 // what the server has to answer: `say([("status", "404"), ("x-header", "value"), ("body", "text")])`.
@@ -379,7 +379,7 @@ priv fn finish(net: Net, mut l: Loop, tab: u32, id: u32) -> Outcome needs { std.
 }
 
 /// As that of the browser, with the name that most websites know and our own.
-priv const TESTER: str = "Tester/1.0 (X; Hemoglobin/0.1) Chrome/159"
+priv const TESTER: str = "Tester/1.0 (X; Odin/0.1) Chrome/159"
 
 /// Runs `body` with a server, a network and a loop. The text is the server's address. Answers
 /// whether that worked.

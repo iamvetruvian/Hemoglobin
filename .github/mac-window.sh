@@ -1,12 +1,12 @@
 #!/bin/bash
-# Opens the window of the hemo in this folder, uses it as a person does, and leaves pictures of the screen in out/.
+# Opens the window of the odin in this folder, uses it as a person does, and leaves pictures of the screen in out/.
 . .github/mac-tools.sh
-./hemo http://127.0.0.1:8765/ > out/hemo.txt 2>&1 &
-hemo=$!
+./odin http://127.0.0.1:8765/ > out/odin.txt 2>&1 &
+odin=$!
 sleep 5; shot page; echo "It is at $(place)"
 # It opens as it was the last time, and the places below are for this size.
 events "set position of window 1 of $US to {25, 40}"; events "set size of window 1 of $US to {973, 653}"; sleep 1
-ps -axo pid,ppid,rss,command | grep '[h]emo'
+ps -axo pid,ppid,rss,command | grep '[o]din'
 
 echo '--- Typing'
 hands click $(at 100 174) type 'Buy bread' wait 200 key 36 wait 200 type 'Caf' key 14 alt key 14 wait 100 type ' ' key 0 alt; title typed
@@ -38,7 +38,7 @@ hands move $(at 500 500) fingers 12 0 8 wait 200; shot swipe; hands fingers 12 0
 hands click $(at 545 230) wait 1500; echo "a download: $(cat ~/Downloads/second.txt), $(xattr -p com.apple.quarantine ~/Downloads/second.txt)"
 hands click $(at 600 230) wait 1000; shot outside; hands key 53 wait 300
 hands key 31 cmd wait 2500; shot panel; hands key 5 cmd shift wait 1500 type "$PWD/site/second.html" wait 1000 key 36 wait 1500; shot 'panel-file'; hands key 36 wait 2000; title 'a file from the panel'; hands key 33 cmd wait 1000
-for menu in Hemoglobin Edit View Window; do events "click menu bar item \"$menu\" of menu bar 1 of $US" > /dev/null & sleep 1; shot "menu-$menu"; hands key 53; wait $!; sleep 0.5; done
+for menu in Odin Edit View Window; do events "click menu bar item \"$menu\" of menu bar 1 of $US" > /dev/null & sleep 1; shot "menu-$menu"; hands key 53; wait $!; sleep 0.5; done
 events "click menu item \"New Window\" of menu \"File\" of menu bar 1 of $US" > /dev/null; sleep 2; shot 'two-windows'
 hands key 50 cmd wait 500; title 'the other window'; hands key 50 cmd wait 300 key 13 cmd wait 800; echo "windows: $(events "get name of every window of $US")"
 
@@ -58,26 +58,26 @@ events "set position of window 1 of $US to {$((x + 100)), $((y + 60))}"; sleep 2
 hands move $(at 400 400) wheel 0 -120 wait 500; title 'scrolled there'; shot sharp-scrolled '-D 2'; wait $!; sleep 1; echo "the screen is gone: $(place)"; title 'on the other one'
 
 echo '--- An agent on the page of the user, and a window for test suites'
-./hemo --window snapshot > out/agent.txt 2>&1 & agent=$!; sleep 2; shot agent; hands click $(at 518 216) wait 2000; shot 'agent-in'; kill $agent 2> /dev/null; head -c 300 out/agent.txt
-./hemo --remote-debugging-port=9333 > out/driver.txt 2>&1 & suite=$!; sleep 2; there=http://127.0.0.1:9333/session
+./odin --window snapshot > out/agent.txt 2>&1 & agent=$!; sleep 2; shot agent; hands click $(at 518 216) wait 2000; shot 'agent-in'; kill $agent 2> /dev/null; head -c 300 out/agent.txt
+./odin --remote-debugging-port=9333 > out/driver.txt 2>&1 & suite=$!; sleep 2; there=http://127.0.0.1:9333/session
 id=$(curl -s -X POST $there -d '{"capabilities":{}}' | sed 's/.*"sessionId":"\([^"]*\)".*/\1/'); curl -s -X POST "$there/$id/url" -d '{"url":"http://127.0.0.1:8765/second.html"}'; sleep 1; shot suite
 curl -s "$there/$id/title"; curl -s -X DELETE "$there/$id"; kill $suite; sleep 1; cat out/driver.txt
 echo '--- A private window, and what all of it costs'
-events "click menu item \"New Private Window\" of menu \"File\" of menu bar 1 of $US" > /dev/null; sleep 4; shot private; ps -axo pid,ppid,command | grep '[h]emo'; hands key 13 cmd wait 1500
-top -l 2 -s 5 -stats pid,ppid,cpu,mem,command | grep hemo | tail -n $(($(pgrep hemo | wc -l)))
+events "click menu item \"New Private Window\" of menu \"File\" of menu bar 1 of $US" > /dev/null; sleep 4; shot private; ps -axo pid,ppid,command | grep '[o]din'; hands key 13 cmd wait 1500
+top -l 2 -s 5 -stats pid,ppid,cpu,mem,command | grep odin | tail -n $(($(pgrep odin | wc -l)))
 
 echo '--- The end'
 events "set frontmost of $US to true"; hands wait 500 key 12 cmd wait 2000
-kill -0 $hemo 2> /dev/null && echo 'still there after Cmd+Q' || { wait $hemo; echo "ended by Cmd+Q with status $?"; }
-ps -axo pid,ppid,command | grep '[h]emo'
+kill -0 $odin 2> /dev/null && echo 'still there after Cmd+Q' || { wait $odin; echo "ended by Cmd+Q with status $?"; }
+ps -axo pid,ppid,command | grep '[o]din'
 # Each in a process group of its own, as at a terminal.
 set -m
-./hemo http://127.0.0.1:8765/ & p=$!; sleep 4; pkill -9 -f 'hemo --cocoa'; wait $p; echo "when the process with the windows was killed, the status was $?, and so many were left: $(pgrep hemo | wc -l)"
-./hemo http://127.0.0.1:8765/ & p=$!; sleep 4; kill -INT -- -$p; wait $p; echo "after Control+C the status was $?, and so many were left: $(sleep 1; pgrep hemo | wc -l)"
+./odin http://127.0.0.1:8765/ & p=$!; sleep 4; pkill -9 -f 'odin --cocoa'; wait $p; echo "when the process with the windows was killed, the status was $?, and so many were left: $(pgrep odin | wc -l)"
+./odin http://127.0.0.1:8765/ & p=$!; sleep 4; kill -INT -- -$p; wait $p; echo "after Control+C the status was $?, and so many were left: $(sleep 1; pgrep odin | wc -l)"
 set +m
 echo '--- An app'
 make_app
-open out/Hemoglobin.app; sleep 5; shot app; ps -axo pid,ppid,command | grep '[h]emo'
-events 'get name of every process whose background only is false'; osascript -e 'tell application id "io.hemoglobin.hemo" to quit'; sleep 2; echo "so many are left: $(pgrep hemo | wc -l)"
-rm -r out/Hemoglobin.app
-cat out/hemo.txt
+open out/Odin.app; sleep 5; shot app; ps -axo pid,ppid,command | grep '[o]din'
+events 'get name of every process whose background only is false'; osascript -e 'tell application id "io.github.iamvetruvian.odin" to quit'; sleep 2; echo "so many are left: $(pgrep odin | wc -l)"
+rm -r out/Odin.app
+cat out/odin.txt

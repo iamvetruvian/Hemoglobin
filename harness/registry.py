@@ -1,4 +1,4 @@
-"""Plugin-style suite registry for Hemoglobin's test harness.
+"""Plugin-style suite registry for Odin's test harness.
 
 Any file named `harness/suites/s*.py` exporting `SUITE: SuiteSpec` is
 auto-discovered in sorted order. Adding a new test suite, conformance runner,
@@ -141,7 +141,7 @@ class BugRecord:
 @dataclass
 class RunContext:
     repo_root: pathlib.Path
-    hemo_bin: pathlib.Path
+    odin_bin: pathlib.Path
     tier: str
     target: str | None = None
     init_baseline: bool = False

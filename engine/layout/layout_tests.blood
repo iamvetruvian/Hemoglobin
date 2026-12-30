@@ -666,7 +666,7 @@ test "of borders that collapse each cell has half, and the table what is around 
 // --- Limits -------------------------------------------------------------------------------------
 
 test "deep nesting has an end" {
-    // Tests have less stack there than hemo, which is tried with such a page in .github/win-try.sh.
+    // Tests have less stack there than odin, which is tried with such a page in .github/win-try.sh.
     if std.os.windows() { return }
     for tag in ["div", "b", "table", "li"] {
         let markup = "<html>"

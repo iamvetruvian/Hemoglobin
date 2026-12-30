@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 test "how somebody wants to hear from Windows who that is" {
     for (asked, way) in [("Negotiate, NTLM", "Negotiate"), ("Basic realm=x, ntlm", "NTLM"), ("Basic realm=\"a, NTLM, Negotiate\"", ""), ("", "")] { assert signing_way(asked) == way }
@@ -39,8 +39,8 @@ priv fn let_go(net: Net, move h: Hand) needs { std.sys.Poll } {
 
 test "whoever signed in on a connection has it for all that they are known to there, and nobody else has it" {
     if std.os.target() is .Windows { return }
-    provide { std.sys.Host, std.os.Libc, hemo.Sockets, std.tasks.PoolTasks } {
-        let line: Option<(i32, i32)> = (try hemo.new_line()).ok()
+    provide { std.sys.Host, std.os.Libc, odin.Sockets, std.tasks.PoolTasks } {
+        let line: Option<(i32, i32)> = (try odin.new_line()).ok()
         assert online { net, mut l, site, seen =>
             let (ours, theirs) = line ?? return
             let path = say([("signed", "1"), ("echo", "1")])
@@ -52,7 +52,7 @@ test "whoever signed in on a connection has it for all that they are known to th
                 // Stands for Windows, which hears what ties it to the connection first, and then each word of the server.
                 let words: std.tasks.Task<(), std.tasks.NoError> = fork {
                     let (end, heard) = (std.os.from_raw(theirs), std.bytes.Bytes.new())
-                    for (asked, says) in [("", FIRST_OF_NTLM[..].to_vec()), ("two", b"three".to_vec())] { if hemo.letter_on<Vec<u8>>(end, mut heard) == .Some(std.bytes.of_str(asked)) { let _ = hemo.say_letter(end, says) } }
+                    for (asked, says) in [("", FIRST_OF_NTLM[..].to_vec()), ("two", b"three".to_vec())] { if odin.letter_on<Vec<u8>>(end, mut heard) == .Some(std.bytes.of_str(asked)) { let _ = odin.say_letter(end, says) } }
                     std.os.close_quiet(move end)
                 }
                 let made = try {
@@ -104,17 +104,17 @@ priv fn challenge() -> Vec<u8> {
 
 test "Windows says who somebody is, ties that to a certificate, and says nothing by itself on the internet" {
     if !(std.os.target() is .Windows) { return }
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         assert online { net, mut _l, _site, _seen =>
             let (h, binding) = (hand_of(net), std.bytes.of_str("tls-server-end-point:abc"))
             let made = try {
-                let who = h.signer(net, hemo.Introduction { way: "NTLM", goal: "HTTP/wiki.corp.example", name: "CORP\\anna", password: "secret" })? ?? -1
+                let who = h.signer(net, odin.Introduction { way: "NTLM", goal: "HTTP/wiki.corp.example", name: "CORP\\anna", password: "secret" })? ?? -1
                 let first = h.hears<Vec<u8>>(net, who, binding)? ?? []
                 let last = h.hears<Vec<u8>>(net, who, challenge())? ?? []
                 std.sys.close_raw(who)
                 // Nobody typed a name here. The second one is only in the intranet by a rule, and could be anybody's.
                 let is_silent = true
-                for place in ["http://a.example/", "http://localhost:1/"] { if h.signer(net, hemo.Introduction { way: "Negotiate", goal: "HTTP/a.example", place: place.clone() })?.is_some() { is_silent = false } }
+                for place in ["http://a.example/", "http://localhost:1/"] { if h.signer(net, odin.Introduction { way: "Negotiate", goal: "HTTP/a.example", place: place.clone() })?.is_some() { is_silent = false } }
                 (first, last, is_silent)
             }
             let_go(net, move h)

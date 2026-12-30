@@ -1,7 +1,7 @@
 /// What shows while a page, the browser and a window each take their time. The page is a real one and paints into memory that the real browser reads, as `live` does it.
 /// Here the window reads that itself and does what `Shell.work` does, and in `window/through_tests.blood` it has the page below it. Each looks whether all of each picture
 /// is of the same place.
-namespace hemo
+namespace odin
 
 /// A page with what is on its way to it and from it, and when that arrives.
 struct Far {

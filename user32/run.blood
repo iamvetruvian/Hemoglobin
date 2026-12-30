@@ -69,8 +69,8 @@ const ORDER: u32 = 0x8000
 priv const BEAT: u32 = 0x8001
 const LIES: u32 = 0x8002
 
-const SHOWN: str = "Hemoglobin"
-priv const HIDDEN: str = "Hemoglobin orders"
+const SHOWN: str = "Odin"
+priv const HIDDEN: str = "Odin orders"
 
 fn see<T: std.Copy>(at: u64) -> T needs { std.Unsafe } { std.ffi.Ptr.from_raw<T>(at).read() }
 fn set<T: std.Copy>(at: u64, move x: T) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<T>(at).write(move x) }
@@ -89,7 +89,7 @@ pub fn run(sheet: u64) -> u8 needs { Kit } {
 
 /// The thread that has the windows.
 @target(os: "windows")
-@c_fn("hemo_user32_show")
+@c_fn("odin_user32_show")
 priv fn show_windows(sheet: u64) -> u32 { provide { std.Unsafe } { provide { Kit, Pointer } { begin_all(sheet) } } }
 
 /// Answers why there are none, if they never came to be.
@@ -186,7 +186,7 @@ priv const ROOM: u64 = 65536
 /// Hears the browser, in a thread of its own, and hands on all that is there at once, so that the one with the windows wakes once for a picture. Each order has
 /// its size in front. Those who want to know when the screen begins with a picture are none of its business. `with`: the `Head`, and the thread for beats.
 @target(os: "windows")
-@c_fn("hemo_user32_listen")
+@c_fn("odin_user32_listen")
 priv fn listen(with: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (whom, line, about) = (back<[u64; 2]>(with), Kit.GetStdHandle(0xFFFF_FFF6), new_wait())
@@ -239,7 +239,7 @@ priv fn size_at(at: u64) -> u64 needs { std.Unsafe } { see<u8>(at).to_u64() | se
 
 /// Tells the browser when the compositor begins with the next picture, for each window that wants to know. Those on a screen that is slower than it have a thread for that one.
 @target(os: "windows")
-@c_fn("hemo_user32_beat")
+@c_fn("odin_user32_beat")
 priv fn beat(_: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (m, takes_it, timer, at) = (lend(Message {}), 1u64, exact_timer(), 0u64)
@@ -279,7 +279,7 @@ priv fn hear_want(m: Message, mut threads: Map<str, u64>, mut theirs: Map<u64, u
 /// The same for a slower screen, whose beats only the kernel tells.
 /// https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtwaitforverticalblankevent
 @target(os: "windows")
-@c_fn("hemo_user32_blank")
+@c_fn("odin_user32_blank")
 priv fn blank(screen: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         // `D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME`: its name, the card, eight bytes, and which of the screens of that card it is.
@@ -340,7 +340,7 @@ priv fn await_time(timer: u64, until: u64) -> bool needs { System } {
 
 /// Calls the thread of the windows for its orders again, at the time that comes with a message.
 @target(os: "windows")
-@c_fn("hemo_user32_later")
+@c_fn("odin_user32_later")
 priv fn later(hidden: u64) -> u32 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (m, timer) = (lend(Message {}), exact_timer())
@@ -612,7 +612,7 @@ fn hear_for(head: u64, milliseconds: u64, is_enough: () -> bool) needs { System 
 // --- What Windows calls -------------------------------------------------------------------------
 
 @target(os: "windows")
-@c_fn("hemo_user32_order")
+@c_fn("odin_user32_order")
 priv fn on_order(w: u64, what: u32, a: u64, b: u64) -> u64 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         if what == ORDER {
@@ -674,7 +674,7 @@ priv fn hear_event(head: u64, kind: u64, id: u32, what: u64) needs { System } {
 
 /// Everything that happens to a window.
 @target(os: "windows")
-@c_fn("hemo_user32_message")
+@c_fn("odin_user32_message")
 priv fn on_message(w: u64, what: u32, a: u64, b: u64) -> u64 {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         // Before there is one, and after it is gone.

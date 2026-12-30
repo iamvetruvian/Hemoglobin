@@ -1,5 +1,5 @@
 #!/bin/sh
-# Uses the hemo of this folder the way agents and test suites do, and leaves pictures in out/.
+# Uses the odin of this folder the way agents and test suites do, and leaves pictures in out/.
 set -eux
 sw_vers
 csrutil status
@@ -14,20 +14,20 @@ cat > site/index.html <<'PAGE'
 PAGE
 python3 -m http.server 8765 --bind 127.0.0.1 --directory site > /dev/null 2>&1 &
 server=$!
-trap 'kill $server; ./hemo quit || true' EXIT
+trap 'kill $server; ./odin quit || true' EXIT
 # It looks up its own name before it listens, which takes ten seconds at times, and until then macOS answers nobody who knocks.
 until curl -s -o /dev/null http://127.0.0.1:8765/; do sleep 0.2; done
-./hemo --once open http://127.0.0.1:8765/ then fill '#n' 'Buy bread' then press Enter then screenshot out/once.png | tee out/once.txt
+./odin --once open http://127.0.0.1:8765/ then fill '#n' 'Buy bread' then press Enter then screenshot out/once.png | tee out/once.txt
 grep -q 'Buy bread' out/once.txt
-for i in 1 2 3; do time ./hemo --once open http://127.0.0.1:8765/ > /dev/null; done
-./hemo --size 800x600@2 open http://127.0.0.1:8765/ then screenshot out/session.png then pdf out/page.pdf
-for i in 1 2 3; do time ./hemo reload > /dev/null; done
-./hemo open https://example.com/ then screenshot out/example.png
-./hemo open https://en.wikipedia.org/wiki/Hemoglobin then screenshot out/wikipedia.png | tail -2
-./hemo open https://news.ycombinator.com/ then screenshot out/news.png | tail -2
+for i in 1 2 3; do time ./odin --once open http://127.0.0.1:8765/ > /dev/null; done
+./odin --size 800x600@2 open http://127.0.0.1:8765/ then screenshot out/session.png then pdf out/page.pdf
+for i in 1 2 3; do time ./odin reload > /dev/null; done
+./odin open https://example.com/ then screenshot out/example.png
+./odin open https://en.wikipedia.org/wiki/Odin then screenshot out/wikipedia.png | tail -2
+./odin open https://news.ycombinator.com/ then screenshot out/news.png | tail -2
 sleep 6
 # Its processes with their memory, as the system counts it: what is in use, and what is packed.
-top -l 1 -stats pid,ppid,mem,cmprs,command | grep hemo | tee out/processes.txt
+top -l 1 -stats pid,ppid,mem,cmprs,command | grep odin | tee out/processes.txt
 # A page with large fonts is behind them. What is free again doesn't count as theirs.
 awk '$3 ~ /G/ || $3 ~ /M/ && $3 + 0 > 250 { print "too much memory"; bad = 1 } END { exit bad }' out/processes.txt
 # Films are unpacked by several threads, inside of the locked process.
@@ -36,35 +36,35 @@ cat > site/film.html <<'PAGE'
 <!doctype html><title>Film</title><video id=v src=film.mp4 muted autoplay width=400></video><canvas id=c width=400 height=225></canvas><p id=p>waiting
 <script>v.ontimeupdate = () => { if (!v.currentTime) return; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 400, 225); const d = x.getImageData(0, 0, 400, 225).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] > 60; p.textContent = `film ${v.videoWidth}x${v.videoHeight}, ${n > 9000 ? 'there is something to see' : 'dark'}` }</script>
 PAGE
-./hemo open http://127.0.0.1:8765/film.html then wait 'there is something to see' 15000 then screenshot out/film.png | tail -3
-./hemo quit
+./odin open http://127.0.0.1:8765/film.html then wait 'there is something to see' 15000 then screenshot out/film.png | tail -3
+./odin quit
 sleep 1
-nothing_left() { if ps -axo pid,ppid,command | grep '[h]emo --'; then echo 'something stays behind'; exit 1; fi; }
+nothing_left() { if ps -axo pid,ppid,command | grep '[o]din --'; then echo 'something stays behind'; exit 1; fi; }
 nothing_left
 # A page that never listens again ends all the same when its browser dies.
 echo '<title>Busy</title><script>setTimeout(() => { for (;;); }, 300)</script>' > site/busy.html
-./hemo open http://127.0.0.1:8765/busy.html || true
-ps -axo pid,ppid,%cpu,command | grep '[h]emo --'
-pkill -9 -f 'hemo --serve'
+./odin open http://127.0.0.1:8765/busy.html || true
+ps -axo pid,ppid,%cpu,command | grep '[o]din --'
+pkill -9 -f 'odin --serve'
 sleep 2
 nothing_left
 # An update puts another file in the place of a browser that runs. Its next pages still come from its own.
 mkdir updated
-cp hemo updated/hemo
-updated/hemo open http://127.0.0.1:8765/ > /dev/null
+cp odin updated/odin
+updated/odin open http://127.0.0.1:8765/ > /dev/null
 cp /usr/bin/true updated/new
-mv updated/new updated/hemo
-ps -axo pid,command | grep '[h]emo --'
-./hemo open http://localhost:8765/ | grep 'button "Add"'
-./hemo quit
+mv updated/new updated/odin
+ps -axo pid,command | grep '[o]din --'
+./odin open http://localhost:8765/ | grep 'button "Add"'
+./odin quit
 { echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"try","version":"1"}}}'; echo '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-  echo '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"open","arguments":{"url":"http://127.0.0.1:8765/"}}}'; sleep 5; } | ./hemo mcp | cut -c1-600 | tee out/mcp.txt
+  echo '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"open","arguments":{"url":"http://127.0.0.1:8765/"}}}'; sleep 5; } | ./odin mcp | cut -c1-600 | tee out/mcp.txt
 grep -q 'Tasks' out/mcp.txt
 npm install --no-save --ignore-scripts --silent puppeteer-core@26.3.0 playwright-core
 cat > suite.mjs <<'SUITE'
 import puppeteer from 'puppeteer-core'
 import { firefox } from 'playwright-core'
-const at = 'http://127.0.0.1:8765/', executablePath = process.cwd() + '/hemo'
+const at = 'http://127.0.0.1:8765/', executablePath = process.cwd() + '/odin'
 const b = await puppeteer.launch({ browser: 'firefox', executablePath })
 const p = await b.newPage()
 await p.goto(at)

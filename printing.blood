@@ -1,6 +1,6 @@
 /// Printing from a window. What comes out shows first, in a tab of its own, and goes from there to a printer or among the downloads. On Windows the
 /// printer gets a picture of each sheet: `Shell.print_sheet`.
-namespace hemo
+namespace odin
 
 pub struct Print {
     /// The tab that it is of, and what its page is called.
@@ -37,7 +37,7 @@ pub fn Browser.print_of(b: Browser, id: u32) -> Option<Print> {
 pub fn Browser.preview(mut b: Browser, move p: Print, data: Vec<u8>) -> u32 needs { Machine } {
     let known: Option<u64> = if p.path == "" { .None } else { b.tabs.find_index({ t => t.print is .Some(x) && x.path == p.path }) }
     if known.is_none() {
-        let folder = "${std.sys.temp_dir()}/hemo-${hex(std.sys.Random.bytes(8) ?? [])}"
+        let folder = "${std.sys.temp_dir()}/odin-${hex(std.sys.Random.bytes(8) ?? [])}"
         make_private(folder)
         p.path = "$folder/${safe_name("${if p.title == "" { "page" } else { p.title }}.pdf")}"
         // The usual printer comes first.

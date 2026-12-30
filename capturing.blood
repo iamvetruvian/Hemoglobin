@@ -1,6 +1,6 @@
 /// Pages that hear the user, see them, or know where they are (`locating.blood`). Only this process has the devices, only a page gets something of them whose website the user let, and they are
 /// open for as long as one wants them and no longer. A sign in the tab and in the bar shows that.
-namespace hemo
+namespace odin
 
 struct Captures {
     /// The devices that are open, by the names that the system has for them.

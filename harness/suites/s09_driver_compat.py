@@ -1,6 +1,6 @@
 """Suite s09: WebDriver Classic + BiDi capability conformance ratchet.
 
-Exercises real `hemo driver` across multi-context lifecycle, nested iframes,
+Exercises real `odin driver` across multi-context lifecycle, nested iframes,
 shadow DOM, pointer/keyboard actions, network interception, cookies, event
 subscriptions, preload scripts, user prompts, viewport/timezone emulation,
 print-to-PDF, and element screenshots. Monotonic baseline in
@@ -22,7 +22,7 @@ import time
 
 from harness.ratchet import compare_passlist, load_baseline, promote_passlist
 from harness.registry import BugRecord, RunContext, SuiteResult, SuiteSpec
-from harness.suites.s04_linux_e2e import _SimpleWS, _free_port, _hemo_env, _http_raw
+from harness.suites.s04_linux_e2e import _SimpleWS, _free_port, _odin_env, _http_raw
 
 BASELINE_NAME = "driver_compat"
 
@@ -65,9 +65,9 @@ def _start_server(directory: pathlib.Path):
 
 def run(ctx: RunContext) -> SuiteResult:
     t0 = time.monotonic()
-    hemo = ctx.hemo_bin
-    if not hemo.exists():
-        return SuiteResult("s09_driver_compat", "FAIL", 0.0, f"Binary not found: {hemo}")
+    odin = ctx.odin_bin
+    if not odin.exists():
+        return SuiteResult("s09_driver_compat", "FAIL", 0.0, f"Binary not found: {odin}")
 
     results: dict[str, str] = {}
     notes: dict[str, str] = {}
@@ -80,7 +80,7 @@ def run(ctx: RunContext) -> SuiteResult:
             results[cap_id] = "FAIL"
             notes[cap_id] = str(exc)[:240]
 
-    with tempfile.TemporaryDirectory(prefix="hemo-drv-compat-") as td:
+    with tempfile.TemporaryDirectory(prefix="odin-drv-compat-") as td:
         tmp = pathlib.Path(td)
         site = tmp / "site"
         site.mkdir()
@@ -89,9 +89,9 @@ def run(ctx: RunContext) -> SuiteResult:
         (site / "api.json").write_text('{"ok":true}', encoding="utf-8")
         srv, port = _start_server(site)
         base_url = f"http://127.0.0.1:{port}/"
-        env = _hemo_env(tmp)
+        env = _odin_env(tmp)
         want_port = _free_port()
-        drv = subprocess.Popen([str(hemo), "driver", str(want_port)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        drv = subprocess.Popen([str(odin), "driver", str(want_port)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
         try:
             assert drv.stdout is not None
             banner = drv.stdout.readline().strip()
@@ -185,7 +185,7 @@ def run(ctx: RunContext) -> SuiteResult:
                 ws.close()
 
             # Classic Shadow DOM + element screenshot + actions
-            st, body = _http_raw(dport, "POST", "/session", {}, json.dumps({"capabilities": {"alwaysMatch": {"browserName": "hemo"}}}))
+            st, body = _http_raw(dport, "POST", "/session", {}, json.dumps({"capabilities": {"alwaysMatch": {"browserName": "odin"}}}))
             if st == 200:
                 sid = json.loads(body)["value"]["sessionId"]
                 try:
@@ -329,6 +329,6 @@ SUITE = SuiteSpec(
     id="s09_driver_compat",
     name="WebDriver Classic + BiDi capability conformance ratchet",
     tiers=("B", "C", "D"),
-    description="Tests real `hemo driver` across iframes, shadow DOM, actions, intercepts, cookies, preloads, prompts, emulation, print, and tabs.",
+    description="Tests real `odin driver` across iframes, shadow DOM, actions, intercepts, cookies, preloads, prompts, emulation, print, and tabs.",
     run=run,
 )

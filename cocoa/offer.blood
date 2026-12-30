@@ -5,11 +5,11 @@ namespace cocoa
 fn offer(view: Obj, how: desk.Offer, said: str, url: str, x: f32, y: f32) needs { Kit } {
     let word = match how { .LookUp => "look up", .Share => "share", .Services => "services" }
     let all = array([text(word), text(said), text(url), text("$x"), text("$y")])
-    Kit.send_later(view, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"hemoOffer:"), .Some(all), 0.0)
+    Kit.send_later(view, Kit.sel(c"performSelector:withObject:afterDelay:"), Kit.sel(c"odinOffer:"), .Some(all), 0.0)
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_offer")
+@c_fn("odin_cocoa_offer")
 priv fn on_offer(me: Obj, _name: Sel, with: Option<Obj>) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let all = [words(.Some(x)) for x in all_of(with)]
@@ -61,7 +61,7 @@ priv fn look_at_word(view: Obj, x: f32, y: f32, only: str) -> bool needs { Kit, 
 
 /// Three fingers tap on a word, one presses hard, or somebody presses Control, Command and D over it.
 @target(os: "macos")
-@c_fn("hemo_cocoa_quick_look")
+@c_fn("odin_cocoa_quick_look")
 priv fn on_quick_look(me: Obj, _name: Sel, event: Obj) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let at = point(event, c"locationInWindow")
@@ -95,7 +95,7 @@ priv fn selected_in(view: Obj) -> str needs { Kit, Pointer, std.Unsafe } {
 
 /// Edit > Speech: macOS reads aloud what is selected, or without that all that has the keyboard, which mostly is the page.
 @target(os: "macos")
-@c_fn("hemo_cocoa_speak")
+@c_fn("odin_cocoa_speak")
 priv fn on_speak(me: Obj, name: Sel, _item: Option<Obj>) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let voice = object(head().voice) ?? new(c"NSSpeechSynthesizer")
@@ -111,7 +111,7 @@ priv fn on_speak(me: Obj, name: Sel, _item: Option<Obj>) {
 /// Whether we have something of this kind for a service, and a place for what it gives back, which is where somebody can type right now. The system asks that once for
 /// each service that it knows, when somebody opens the menu with them.
 @target(os: "macos")
-@c_fn("hemo_cocoa_has")
+@c_fn("odin_cocoa_has")
 priv fn has_kind(me: Obj, _name: Sel, sends: Option<Obj>, returns: Option<Obj>) -> Option<Obj> {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         for kind in [words(sends), words(returns)] { if !(kind is "" | "public.utf8-plain-text" | "NSStringPboardType") { return .None } }
@@ -125,7 +125,7 @@ priv fn has_kind(me: Obj, _name: Sel, sends: Option<Obj>, returns: Option<Obj>) 
 
 /// What a service made of the selected text takes its place.
 @target(os: "macos")
-@c_fn("hemo_cocoa_take_back")
+@c_fn("odin_cocoa_take_back")
 priv fn take_back(me: Obj, _name: Sel, board: Obj) -> bool {
     provide { Kit, std.Unsafe } {
         let (p, new) = (pane(me), words(get_one(board, c"stringForType:", .Some(text(PLAIN)))))
@@ -136,7 +136,7 @@ priv fn take_back(me: Obj, _name: Sel, board: Obj) -> bool {
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_hand_over")
+@c_fn("odin_cocoa_hand_over")
 priv fn hand_over(me: Obj, _name: Sel, board: Obj, _kinds: Option<Obj>) -> bool {
     provide { Kit, std.Unsafe } {
         let said = object(pane(me).offered)

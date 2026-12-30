@@ -1,6 +1,6 @@
 /// Windows says who its user is, to servers and proxies of their company that ask for that: `Negotiate`, which is Kerberos or NTLM, or `NTLM` alone (RFC 4559). What goes
 /// back and forth is between them and Windows, which tells nobody a password, not even us: https://learn.microsoft.com/windows/win32/secauthn/sspi
-namespace hemo
+namespace odin
 
 /// Who wants to know it, and who it shall be.
 @derive(bind.Pack)
@@ -29,7 +29,7 @@ priv shareable extern service Sspi {
     @indirect fn run(f: u64, a: u64, b: u64, c: u64, d: u64, e: u64, g: u64, h: u64, i: u64, j: u64, k: u64, l: u64, m: u64) -> i32
 }
 
-@c_fn("hemo_sign_in")
+@c_fn("odin_sign_in")
 priv fn sign_in(socket: u64) -> u32 {
     if !(std.os.target() is .Windows) { return 0 }
     provide { std.Unsafe } { provide { Win32, Com, Sspi, std.os.Libc } {

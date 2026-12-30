@@ -76,7 +76,7 @@ window.__runJsDomBench = (rounds) => {
     }
 
     // 4. JSON + RegExp compute
-    const payload = JSON.stringify({ r, vals: nums, tag: 'hemo-' + r });
+    const payload = JSON.stringify({ r, vals: nums, tag: 'odin-' + r });
     const parsed = JSON.parse(payload);
     const matches = payload.match(/\\d+/g) || [];
     sink += parsed.vals.length + matches.length;
@@ -88,7 +88,7 @@ window.__runJsDomBench = (rounds) => {
 """
 
 
-def _hemo_env(tmp: pathlib.Path) -> dict[str, str]:
+def _odin_env(tmp: pathlib.Path) -> dict[str, str]:
     env = dict(os.environ)
     for k, sub in (("XDG_RUNTIME_DIR", "run"), ("XDG_DATA_HOME", "data"), ("XDG_CACHE_HOME", "cache"), ("XDG_CONFIG_HOME", "config")):
         p = tmp / sub
@@ -233,8 +233,8 @@ def check_crawl_parity(observed: dict[str, tuple[str, int, int]], expected: dict
     return mismatches
 
 
-def _eval_json(hemo: pathlib.Path, env: dict[str, str], sess: str, expr: str, timeout: int = 30):
-    proc = subprocess.run([str(hemo), "--session", sess, "eval", expr], capture_output=True, text=True, env=env, timeout=timeout)
+def _eval_json(odin: pathlib.Path, env: dict[str, str], sess: str, expr: str, timeout: int = 30):
+    proc = subprocess.run([str(odin), "--session", sess, "eval", expr], capture_output=True, text=True, env=env, timeout=timeout)
     if proc.returncode != 0:
         raise RuntimeError(f"eval failed rc={proc.returncode}: {(proc.stdout + proc.stderr)[:300]}")
     raw = proc.stdout.strip()
@@ -249,19 +249,19 @@ def _eval_json(hemo: pathlib.Path, env: dict[str, str], sess: str, expr: str, ti
 
 def run(ctx: RunContext) -> SuiteResult:
     t0 = time.monotonic()
-    hemo = ctx.hemo_bin
-    if not hemo.exists():
-        return SuiteResult("s06_perf_memory", "FAIL", 0.0, f"Binary not found: {hemo}")
+    odin = ctx.odin_bin
+    if not odin.exists():
+        return SuiteResult("s06_perf_memory", "FAIL", 0.0, f"Binary not found: {odin}")
 
     bugs: list[BugRecord] = []
     details: list[str] = []
     improvements: list[str] = []
     measured: list[tuple[str, float, str, float]] = []  # (name, val, direction, tol_pct)
 
-    binary_mb = hemo.stat().st_size / (1024.0 * 1024.0)
+    binary_mb = odin.stat().st_size / (1024.0 * 1024.0)
     measured.append(("binary_size_mb", round(binary_mb, 3), "lower_is_better", 5.0))
 
-    with tempfile.TemporaryDirectory(prefix="hemo-perf-") as td:
+    with tempfile.TemporaryDirectory(prefix="odin-perf-") as td:
         tmp = pathlib.Path(td)
         site = tmp / "site"
         site.mkdir()
@@ -273,18 +273,18 @@ def run(ctx: RunContext) -> SuiteResult:
         page_count = 120 if ctx.tier in ("C", "D") else 30
         manifest = _build_corpus(site, page_count)
         expected_map = dict(manifest)
-        env = _hemo_env(tmp)
+        env = _odin_env(tmp)
         srv, port = _start_server(site)
         base_url = f"http://127.0.0.1:{port}/"
         mem_metric_kind = "pss"
         try:
             # 1. Cold start best-of-N (after 1 untimed warmup to reduce P-state dips)
-            subprocess.run([str(hemo), "--once", "open", base_url], capture_output=True, text=True, env=env, timeout=30)
+            subprocess.run([str(odin), "--once", "open", base_url], capture_output=True, text=True, env=env, timeout=30)
             start_runs = 9 if ctx.tier in ("C", "D") else 5
             starts_ms: list[float] = []
             for _ in range(start_runs):
                 st0 = time.monotonic()
-                p = subprocess.run([str(hemo), "--once", "open", base_url], capture_output=True, text=True, env=env, timeout=30)
+                p = subprocess.run([str(odin), "--once", "open", base_url], capture_output=True, text=True, env=env, timeout=30)
                 dt_ms = (time.monotonic() - st0) * 1000.0
                 if p.returncode != 0:
                     return SuiteResult("s06_perf_memory", "FAIL", time.monotonic() - t0, f"cold start failed: {p.stderr[:200]}")
@@ -295,7 +295,7 @@ def run(ctx: RunContext) -> SuiteResult:
             # 2. One-page memory
             mem_sess = f"perf-mem-{os.getpid()}"
             try:
-                p = subprocess.run([str(hemo), "--session", mem_sess, "open", base_url], capture_output=True, text=True, env=env, timeout=30)
+                p = subprocess.run([str(odin), "--session", mem_sess, "open", base_url], capture_output=True, text=True, env=env, timeout=30)
                 if p.returncode != 0:
                     return SuiteResult("s06_perf_memory", "FAIL", time.monotonic() - t0, f"one-page open failed: {p.stderr[:200]}")
                 time.sleep(0.6)
@@ -306,7 +306,7 @@ def run(ctx: RunContext) -> SuiteResult:
                 else:
                     details.append("WARN could not find --serve PID for one_page_mem_mb")
             finally:
-                subprocess.run([str(hemo), "--session", mem_sess, "quit"], capture_output=True, env=env, timeout=15)
+                subprocess.run([str(odin), "--session", mem_sess, "quit"], capture_output=True, env=env, timeout=15)
 
             # 3. Multi-tab crawl (4 concurrent sessions) with strict content parity
             crawl_sess = f"perf-crawl-{os.getpid()}"
@@ -314,7 +314,7 @@ def run(ctx: RunContext) -> SuiteResult:
             peak_mem = 0.0
             stop_watch = threading.Event()
             try:
-                subprocess.run([str(hemo), "--session", crawl_sess, "open", base_url], capture_output=True, env=env, timeout=30)
+                subprocess.run([str(odin), "--session", crawl_sess, "open", base_url], capture_output=True, env=env, timeout=30)
                 # Open 3 additional tabs so 4 tabs are alive, then crawl using parallel sessions for speed/reliability.
                 serve_pids = _pids_matching(f"--serve {crawl_sess}")
                 root_pid = serve_pids[0] if serve_pids else None
@@ -344,7 +344,7 @@ def run(ctx: RunContext) -> SuiteResult:
                                 rel = queue.pop()
                             url = base_url + rel
                             proc = subprocess.run(
-                                [str(hemo), "--session", wsess, "open", url, "then", "eval", "JSON.stringify([document.title, document.links.length, document.body.innerText.length])"],
+                                [str(odin), "--session", wsess, "open", url, "then", "eval", "JSON.stringify([document.title, document.links.length, document.body.innerText.length])"],
                                 capture_output=True, text=True, env=env, timeout=30,
                             )
                             if proc.returncode != 0:
@@ -360,7 +360,7 @@ def run(ctx: RunContext) -> SuiteResult:
                             except (json.JSONDecodeError, ValueError, TypeError):
                                 continue
                     finally:
-                        subprocess.run([str(hemo), "--session", wsess, "quit"], capture_output=True, env=env, timeout=15)
+                        subprocess.run([str(odin), "--session", wsess, "quit"], capture_output=True, env=env, timeout=15)
                     return local
 
                 # Also sample worker trees in peak memory tracking.
@@ -392,23 +392,23 @@ def run(ctx: RunContext) -> SuiteResult:
                 details.append(f"OK   crawl parity {len(observed)}/{len(manifest)} pages in {crawl_s:.2f}s")
             finally:
                 stop_watch.set()
-                subprocess.run([str(hemo), "--session", crawl_sess, "quit"], capture_output=True, env=env, timeout=15)
+                subprocess.run([str(odin), "--session", crawl_sess, "quit"], capture_output=True, env=env, timeout=15)
 
             # 4. Offline JS/DOM throughput benchmark (Speedometer-style, warmed best-of-3)
             js_sess = f"perf-js-{os.getpid()}"
             try:
                 rounds = 50 if ctx.tier in ("C", "D") else 30
-                p = subprocess.run([str(hemo), "--session", js_sess, "open", base_url + "js_bench.html"], capture_output=True, text=True, env=env, timeout=30)
+                p = subprocess.run([str(odin), "--session", js_sess, "open", base_url + "js_bench.html"], capture_output=True, text=True, env=env, timeout=30)
                 if p.returncode != 0:
                     return SuiteResult("s06_perf_memory", "FAIL", time.monotonic() - t0, f"JS bench page load failed: {p.stderr[:200]}")
-                _eval_json(hemo, env, js_sess, "window.__runJsDomBench(10)", timeout=60)
-                trials = [_eval_json(hemo, env, js_sess, f"window.__runJsDomBench({rounds})", timeout=60) for _ in range(3)]
+                _eval_json(odin, env, js_sess, "window.__runJsDomBench(10)", timeout=60)
+                trials = [_eval_json(odin, env, js_sess, f"window.__runJsDomBench({rounds})", timeout=60) for _ in range(3)]
                 best = max(trials, key=lambda r: float(r["score"]))
                 score = float(best["score"])
                 measured.append(("js_dom_bench_score", round(score, 2), "higher_is_better", 25.0))
                 details.append(f"OK   js_dom_bench_score={score:.1f} ({rounds} rounds, best {best['ms']:.1f} ms)")
             finally:
-                subprocess.run([str(hemo), "--session", js_sess, "quit"], capture_output=True, env=env, timeout=15)
+                subprocess.run([str(odin), "--session", js_sess, "quit"], capture_output=True, env=env, timeout=15)
         finally:
             srv.shutdown()
 

@@ -1,4 +1,4 @@
-namespace hemo.net
+namespace odin.net
 
 /// The proxy for an address, as `kind host:port name:password`.
 priv fn way(p: Proxies, address: str) -> str {
@@ -54,7 +54,7 @@ test "a proxy that wants to know who asks says how" {
 }
 
 test "the login of a proxy is for this proxy and user only, never for a website" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names } {
         let poller = std.sys.Poll.open()?
         defer std.sys.Poll.close(mut poller) ?? ()
         let net = Net.new(poller.waker(CALL)?, "Tester/1.0", [])
@@ -143,7 +143,7 @@ test "a script chooses the proxy, for each server alone" {
 }
 
 test "where nobody gets to a proxy, the next way that the script names leads there" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         assert online { net, mut l, site, seen =>
             let (port, dead, silent) = (at("$site/").port ?? 0, "127.0.0.1:${free_port()}", "nobody.invalid:80")
             // What is named besides only keeps Windows from being asked.
@@ -164,20 +164,20 @@ test "where nobody gets to a proxy, the next way that the script names leads the
 
 test "a process of ours has macOS run the script, and after it the next one" {
     if std.os.target() is .Windows { return }
-    provide { std.sys.Host, std.os.Libc, hemo.Sockets, std.tasks.PoolTasks } {
-        let lines = [(hemo.new_line()?, "c.example:3130;socks5://[fd00::1]:1080"), (hemo.new_line()?, "")]
+    provide { std.sys.Host, std.os.Libc, odin.Sockets, std.tasks.PoolTasks } {
+        let lines = [(odin.new_line()?, "c.example:3130;socks5://[fd00::1]:1080"), (odin.new_line()?, "")]
         assert online { net, mut _l, _site, _seen =>
             let (script, place) = ("http://b.example/a.pac", "https://a.example/")
             assert net.ask_guide(script, place) is .None
             for ((ours, theirs), want) in lines {
                 // It answers before it is asked, as this is one thread.
                 let (said, heard) = (std.buf.new<u8>(), std.bytes.Bytes.new())
-                hemo.add_letter(mut said, Option<str>.Some(want.clone()))
+                odin.add_letter(mut said, Option<str>.Some(want.clone()))
                 let end = std.os.from_raw(theirs)
                 assert (try std.os.send_all(end, said.view_of())).is_ok()
                 net.use_guide(ours)
                 assert net.ask_guide(script, place) == .Some(want.clone())
-                assert (try hemo.read_more(theirs, mut heard)).is_ok() && (try hemo.next_letter<(str, str)>(mut heard)) is .Ok(.Some(asked)) && asked == (script.clone(), place.clone())
+                assert (try odin.read_more(theirs, mut heard)).is_ok() && (try odin.next_letter<(str, str)>(mut heard)) is .Ok(.Some(asked)) && asked == (script.clone(), place.clone())
                 std.os.close_quiet(move end)
             }
             // The last one is gone by now.
@@ -188,8 +188,8 @@ test "a process of ours has macOS run the script, and after it the next one" {
 
 test "once the desktop names a script, the loop starts who asks for it" {
     if !(std.os.target() is .Linux) { return }
-    provide { std.sys.Host, std.os.Libc, hemo.Sockets, std.tasks.PoolTasks } {
-        let (ours, theirs) = hemo.new_line()?
+    provide { std.sys.Host, std.os.Libc, odin.Sockets, std.tasks.PoolTasks } {
+        let (ours, theirs) = odin.new_line()?
         assert online { net, mut _l, _site, _seen =>
             let u = at("https://a.example/")
             net.use_proxies(Proxies { script: "http://b.example/a.pac", desktop: .Some(LinuxDesktop { file: "", kde: true, bus: "unix:path=/nowhere", near: "" }) })
@@ -197,7 +197,7 @@ test "once the desktop names a script, the loop starts who asks for it" {
                 let asks: std.tasks.Task<(), std.tasks.NoError> = fork { net.ask_script(u) }
                 while !net.wants_guide() { std.sys.Clock.sleep(std.time.millis(1)) }
                 let said = std.buf.new<u8>()
-                hemo.add_letter(mut said, Option<str>.Some("http://c.example:3130"))
+                odin.add_letter(mut said, Option<str>.Some("http://c.example:3130"))
                 let end = std.os.from_raw(theirs)
                 assert (try std.os.send_all(end, said.view_of())).is_ok()
                 net.use_guide(ours)
@@ -210,7 +210,7 @@ test "once the desktop names a script, the loop starts who asks for it" {
 }
 
 test "requests and sockets go through an HTTP proxy" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         assert online { net, mut l, site, seen =>
             let port = at("$site/").port ?? 0
             net.use_proxies(Proxies.of("127.0.0.1:$port", "http://me:pw@127.0.0.1:$port", "", ""))
@@ -272,7 +272,7 @@ test "pattern rules, bypass, localhost toggle, self-loop guard, and circuit isol
     assert way(man_local, "http://127.0.0.1:1080/") == "direct"
     assert way(Proxies.of_manual(p2.clone(), "", false), "http://127.0.0.1:3000/") == "direct"
 
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names } {
         let poller = std.sys.Poll.open()?
         defer std.sys.Poll.close(mut poller) ?? ()
         let net = Net.new(poller.waker(CALL)?, "Tester/1.0", [])
@@ -507,7 +507,7 @@ priv fn serve_socks_probe(listener: std.os.Fd) needs { Outside } {
 }
 
 test "requests, tunnels, auth, and probes go through an HTTPS proxy" {
-    provide { std.sys.Host, std.os.Libc, hemo.Win32, Names, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, odin.Win32, Names, std.tasks.PoolTasks } {
         let now = std.sys.Clock.wall()
         let validity = tls.CertValidity {
             not_before: std.time.Timestamp { ns: now.ns - 3600i64 * 1_000_000_000 },
@@ -516,7 +516,7 @@ test "requests, tunnels, auth, and probes go through an HTTPS proxy" {
         let ca_key: [u8; 32] = [11; 32]
         let proxy_key: [u8; 32] = [22; 32]
         let target_key: [u8; 32] = [33; 32]
-        let ca_der = tls.cert_ca_p256(tls.CertAuthority { common_name: "hemo test proxy ca", key: ca_key, serial: [0x80, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], validity })?
+        let ca_der = tls.cert_ca_p256(tls.CertAuthority { common_name: "odin test proxy ca", key: ca_key, serial: [0x80, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], validity })?
         let proxy_leaf = tls.cert_leaf_p256("127.0.0.1", validity, ca_der.view_of(), ca_key, proxy_key, [0x81, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])?
         let target_leaf = tls.cert_leaf_p256("far.example", validity, ca_der.view_of(), ca_key, target_key, [0x82, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])?
         let .Ok(listener) = try std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {}) else { assert false; return }

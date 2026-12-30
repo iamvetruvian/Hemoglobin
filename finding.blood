@@ -1,6 +1,6 @@
 /// Looking for a text in the page of a tab and in all frames in it. Each page finds it by itself. Here their places are one row: those of
 /// the page first, and then those of its frames.
-namespace hemo
+namespace odin
 
 struct Finding {
     text: str

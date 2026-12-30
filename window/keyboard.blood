@@ -1,5 +1,5 @@
 /// From the server's key codes to key presses as the web sees them.
-namespace hemo.window
+namespace odin.window
 
 /// The keyboard that sends key events, as opposed to one particular device.
 const CORE_KEYBOARD: u32 = 0x100

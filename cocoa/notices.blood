@@ -56,7 +56,7 @@ priv fn answer(block: u64, with: u64) needs { Pointer, std.Unsafe } { Pointer.an
 
 /// The user said whether the app may show notifications, now or long ago.
 @target(os: "macos")
-@c_fn("hemo_cocoa_allowed")
+@c_fn("odin_cocoa_allowed")
 priv fn on_allowed(block: u64, may: bool, _why: Option<Obj>) {
     provide { Kit, std.Unsafe } {
         let (pool, b) = (new(c"NSAutoreleasePool"), std.ffi.Ptr.from_raw<Block>(block).read())
@@ -69,7 +69,7 @@ priv fn on_allowed(block: u64, may: bool, _why: Option<Obj>) {
 
 /// One comes while the app is in front. It shows all the same.
 @target(os: "macos")
-@c_fn("hemo_cocoa_present")
+@c_fn("odin_cocoa_present")
 priv fn on_present(_me: Obj, _name: Sel, _center: Option<Obj>, _notice: Option<Obj>, done: u64) {
     let in_the_list_and_as_a_banner: u64 = 8 | 16
     provide { std.Unsafe } { provide { Pointer } { answer(done, in_the_list_and_as_a_banner) } }
@@ -77,7 +77,7 @@ priv fn on_present(_me: Obj, _name: Sel, _center: Option<Obj>, _notice: Option<O
 
 /// The user clicked on one or on its button, or put it away.
 @target(os: "macos")
-@c_fn("hemo_cocoa_picked")
+@c_fn("odin_cocoa_picked")
 priv fn on_picked(_me: Obj, _name: Sel, _center: Option<Obj>, response: Obj, done: u64) {
     provide { std.Unsafe } { provide { Kit, Pointer } {
         let (what, notice) = (words(get(response, c"actionIdentifier")), sure(get(response, c"notification")))
@@ -89,7 +89,7 @@ priv fn on_picked(_me: Obj, _name: Sel, _center: Option<Obj>, response: Obj, don
 }
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_noticed")
+@c_fn("odin_cocoa_noticed")
 priv fn on_noticed(of: u64) {
     let (line, id, fate) = ((of >> 40).to_u32(), (of >> 8 & 0xFFFF_FFFF).to_u32(), of & 0xFF)
     provide { Kit, std.Unsafe } { tell(line, .Noticed { id, what: if fate < FATES.len { FATES[fate].clone() } else { "click ${fate - FATES.len}" } }) }

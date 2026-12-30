@@ -2,7 +2,7 @@
 namespace cocoa
 
 /// A tab, which is for windows of the same browser only.
-const TAB: str = "io.hemoglobin.tab"
+const TAB: str = "io.github.iamvetruvian.odin.tab"
 
 const COPY: u64 = 1
 const MOVE: u64 = 16
@@ -53,7 +53,7 @@ priv fn picture_of(across: u32, pixels: [u8], size: Rect) -> Option<Obj> needs {
 
 /// What others may do with it: take it, or for a tab only our own windows. The Finder would make an alias for a file that it may link to.
 @target(os: "macos")
-@c_fn("hemo_cocoa_may")
+@c_fn("odin_cocoa_may")
 priv fn may_do(me: Obj, _name: Sel, _session: Option<Obj>, context: i64) -> u64 {
     let (link, whatever, inside) = (2u64, 4u64, 1i64)
     provide { Kit, std.Unsafe } { if pane(me).gives_tab { if context == inside { MOVE } else { 0 } } else if pane(me).gives_files { COPY } else { COPY | link | whatever } }
@@ -61,7 +61,7 @@ priv fn may_do(me: Obj, _name: Sel, _session: Option<Obj>, context: i64) -> u64 
 
 /// The user let go of it.
 @target(os: "macos")
-@c_fn("hemo_cocoa_gave")
+@c_fn("odin_cocoa_gave")
 priv fn on_gave(me: Obj, _name: Sel, _session: Option<Obj>, move _at: Point, done: u64) {
     provide { Kit, std.Unsafe } {
         // Who presses Escape wants it back.
@@ -81,7 +81,7 @@ priv fn gave(view: Obj, taken: bool) needs { Kit, std.Unsafe } {
 /// A tab is over a window or was dropped there. Answers whether it is one of the same browser.
 fn take_tab(view: Obj, about: Obj, dropped: bool) -> bool needs { Kit, std.Unsafe } {
     let from = get(about, c"draggingSource") ?? return false
-    if Kit.class_of(from) != Kit.class(c"HemoView") || !pane(from).gives_tab || pane(from).line != pane(view).line { return false }
+    if Kit.class_of(from) != Kit.class(c"OdinView") || !pane(from).gives_tab || pane(from).line != pane(view).line { return false }
     let at = point(about, c"draggingLocation")
     tell(pane(view).line, .Carried { id: pane(view).id, x: at.x.to_f32(), y: turned(view, at.y).to_f32(), dropped })
     true

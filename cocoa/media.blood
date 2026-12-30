@@ -18,7 +18,7 @@ fn show_media(line: u32, what: Option<desk.Playing>) needs { Kit, std.Unsafe } {
     let (plays, pauses, stopped) = (1u64, 2u64, 3u64)
     for (name, wish) in WISHES {
         let key = sure(get(keys, name))
-        if !h.knows_media { Kit.send_watch(key, Kit.sel(c"addTarget:action:"), target, Kit.sel(c"hemoWish:"), .None, .None) }
+        if !h.knows_media { Kit.send_watch(key, Kit.sel(c"addTarget:action:"), target, Kit.sel(c"odinWish:"), .None, .None) }
         set_flag(key, c"setEnabled:", if what is .Some(x) { match wish { "next" => x.has_next, "previous" => x.has_previous, "seek" => x.can_seek, _ => true } } else { false })
     }
     keep_head(Head { knows_media: true, has_media: what.is_some(), media_of: line, plays: what is .Some(x) && x.plays, ..h })
@@ -48,15 +48,15 @@ fn show_media(line: u32, what: Option<desk.Playing>) needs { Kit, std.Unsafe } {
 priv fn note(about: Obj, name: std.ffi.CStr, value: Option<Obj>) needs { Kit, std.Unsafe } { if value.is_some() && constant(name) is .Some(key) { set2(about, c"setObject:forKey:", value, .Some(key)) } }
 
 /// Where the picture is that belongs to it, by the name of an object that goes with the one for the app.
-priv const COVER: std.ffi.CStr = c"hemoCover"
+priv const COVER: std.ffi.CStr = c"odinCover"
 
 @target(os: "macos")
-@c_fn("hemo_cocoa_cover")
+@c_fn("odin_cocoa_cover")
 priv fn on_cover(_block: u64, move _size: Point) -> Option<Obj> { provide { Kit } { Kit.tied(sure(get(app(), c"delegate")), Kit.sel(COVER)) } }
 
 /// Somebody pressed such a key, or moved it to another place. This may be a thread of its own.
 @target(os: "macos")
-@c_fn("hemo_cocoa_wish")
+@c_fn("odin_cocoa_wish")
 priv fn on_wish(_me: Obj, _name: Sel, event: Obj) -> i64 {
     provide { Kit } {
         let (key, keys) = (get(event, c"command"), sure(get(class(c"MPRemoteCommandCenter"), c"sharedCommandCenter")))
@@ -72,7 +72,7 @@ priv fn on_wish(_me: Obj, _name: Sel, event: Obj) -> i64 {
 
 /// `which`: the place in `WISHES`, and from the fourth bit on a time in thousandths of a second.
 @target(os: "macos")
-@c_fn("hemo_cocoa_wished")
+@c_fn("odin_cocoa_wished")
 priv fn on_wished(which: u64) {
     provide { Kit, std.Unsafe } {
         let h = head()

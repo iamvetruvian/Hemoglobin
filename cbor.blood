@@ -1,5 +1,5 @@
 /// CBOR as security keys speak it (CTAP2, "canonical"): numbers in as few bytes as they fit in, lengths that are known, no fractions and no tags.
-namespace hemo
+namespace odin
 
 @derive(Eq)
 enum Item {

@@ -1,5 +1,5 @@
 /// What takes long, or waits for the disk and for other programs. Threads do it, while the window goes on.
-namespace hemo
+namespace odin
 
 struct Chores {
     jobs: std.sync.Channel<Chore>

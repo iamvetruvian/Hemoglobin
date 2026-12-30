@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 pub fn main() -> u8 {
     let args = provide { std.sys.Host } { std.os.args() }
@@ -17,9 +17,9 @@ pub fn main() -> u8 {
     if std.os.target() is .MacOs && first == "--cocoa" { provide { std.Unsafe } { provide { cocoa.Kit, cocoa.Pointer } { return cocoa.run(WHOLE_SHEET) } } }
     if std.os.target() is .MacOs && first == FILMS { provide { std.Unsafe } { provide { std.os.Libc, Paper, Seatbelt, Jail, cocoa.Kit, cocoa.Pointer } { return unpack_alone() } } }
     if std.os.target() is .MacOs && first == SENSE { provide { std.Unsafe } { provide { cocoa.Kit, cocoa.Pointer } { return cocoa.sense(MOST_SEEN) } } }
-    if std.os.target() is .MacOs && first == "--share" { provide { std.sys.Host, std.Unsafe } { provide { cocoa.Kit, cocoa.Pointer } { return cocoa.share(std.num.parse_u32(std.sys.Env.var("HEMO_PACE") ?? "") ?? 30) } } }
+    if std.os.target() is .MacOs && first == "--share" { provide { std.sys.Host, std.Unsafe } { provide { cocoa.Kit, cocoa.Pointer } { return cocoa.share(std.num.parse_u32(std.sys.Env.var("ODIN_PACE") ?? "") ?? 30) } } }
     if std.os.target() is .MacOs && first == WAYS { provide { std.Unsafe } { provide { cocoa.Kit, cocoa.Pointer } { return cocoa.find_ways() } } }
-    if std.os.target() is .Windows && first == "--share" { provide { std.sys.Host, std.Unsafe } { provide { user32.Kit, user32.Pointer } { return user32.share(std.num.parse_u32(std.sys.Env.var("HEMO_PACE") ?? "") ?? 30, { pixels, width, height => window.packed(pixels, width, height) }) } } }
+    if std.os.target() is .Windows && first == "--share" { provide { std.sys.Host, std.Unsafe } { provide { user32.Kit, user32.Pointer } { return user32.share(std.num.parse_u32(std.sys.Env.var("ODIN_PACE") ?? "") ?? 30, { pixels, width, height => window.packed(pixels, width, height) }) } } }
     if std.os.target() is .Windows && first == "--user32" { provide { std.sys.Host, user32.Kit } { return user32.run(std.num.parse_u64(std.sys.Env.var(SHEET_IS) ?? "") ?? 0) } }
     if std.os.target() is .Windows && first == SAYS_BUSY { provide { std.Unsafe } { provide { user32.Kit, user32.Pointer } { return user32.say_alone("$BUSY.") } } }
     if std.os.target() is .MacOs && first == "--keep-key" { provide { std.Unsafe } { provide { cocoa.Kit, cocoa.Pointer } { return cocoa.keep_key() } } }
@@ -45,7 +45,7 @@ pub fn main() -> u8 {
             "--help" | "-h" if args.len() == 1 => show_help([])
             "help" => show_help(args.view_of()[1..])
             "--version" => {
-                std.sys.Stdio.write_out("hemo $VERSION\n") ?? ()
+                std.sys.Stdio.write_out("odin $VERSION\n") ?? ()
                 0
             }
             _ => command_line(args)

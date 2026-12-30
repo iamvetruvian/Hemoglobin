@@ -1,4 +1,4 @@
-namespace hemo.window
+namespace odin.window
 
 /// A message of the server: zeros, and words at these places.
 priv fn message(code: u8, detail: u8, size: u64, words: [(u64, u32)]) -> std.bytes.Bytes {
@@ -209,7 +209,7 @@ test "the fastest screen that is on says how many pictures there are" {
     for (mode, left, wide) in [(70u32, 0u16, 5120u16), (71, 5120, 1920)] { assert hear(mut d, [answer(d, message(1, 0, 32, [(12, pair(left, 0)), (16, pair(wide, 1080)), (20, mode)]))]).is_empty() }
     let events = hear(mut d, [answer(d, message(1, 0, 32, []))])
     assert events.len() == 1 && events[0].kind is .Rescaled && d.rate == d.modes[1].1
-    assert d.screens == [hemo.ui.Part.of(0, 0, 5120, 1080), hemo.ui.Part.of(5120, 0, 1920, 1080)]
+    assert d.screens == [odin.ui.Part.of(0, 0, 5120, 1080), odin.ui.Part.of(5120, 0, 1920, 1080)]
 }
 
 test "when the screen begins with another picture" {
@@ -223,7 +223,7 @@ test "when the screen begins with another picture" {
 test "what slid since the window got a hole took that along" {
     let d = stage()
     d.sequence = 70_000
-    provide { hemo.Paper, std.os.Libc, Memory } { assert d.slide(Window { id: 7 }, 0, -30, [(0, 45, 640, 300)]).is_empty() }
+    provide { odin.Paper, std.os.Libc, Memory } { assert d.slide(Window { id: 7 }, 0, -30, [(0, 45, 640, 300)]).is_empty() }
     let sent = d.outbox.view_of()
     assert sent[0..4] == [SET_CLIP, 0, 5, 0] && word_at(sent, 12) == pair(0, 45) && word_at(sent, 16) == pair(640, 300)
     assert sent[20] == COPY_AREA && word_at(sent, 24) == 7 && word_at(sent, 40) == 0xFFE2_0000 && word_at(sent, 44) == pair(640, 400)
@@ -631,7 +631,7 @@ test "windows: how they are on the screen" {
 
 @target(os: "linux")
 test "windows: several of them, each in its place, until one is closed" {
-    provide { hemo.Paper, std.os.Libc } {
+    provide { odin.Paper, std.os.Libc } {
         let d = stage()
         d.screen.root = 1
         d.windows.push(Shown { id: 8, width: 300, height: 200, scale: 1.0, rate: 60.0 })
@@ -816,7 +816,7 @@ test "windows: the shadow goes on below round corners" {
     let d = stage_with_manager()
     let w = d.new_window("One", 800, 500)
     let _ = requests(mut d)
-    provide { std.os.Libc, std.Unsafe, Memory, hemo.Paper } {
+    provide { std.os.Libc, std.Unsafe, Memory, odin.Paper } {
         d.shared.refused = true
         d.begin(w, 0, 0, 3, 2)
         for _ in 0..2 { d.put([0, 0x8080_8080, 0xFF12_3456]) }
@@ -852,7 +852,7 @@ test "windows: whose they are, and their icon in all sizes" {
     let d = stage()
     let w = Window { id: 7 }
     d.set_owner(w, 1234, "here")
-    provide { hemo.Paper, std.os.Libc } { d.set_icon(w, [1, 1, 0xFF00_0000, 2, 1, 5, 6]) }
+    provide { odin.Paper, std.os.Libc } { d.set_icon(w, [1, 1, 0xFF00_0000, 2, 1, 5, 6]) }
     let sent = d.outbox.view_of()
     let (first, second, third) = (0u64, 28u64, 56u64)
     assert word_at(sent, first + 8) == atom(d, "_NET_WM_PID") && word_at(sent, first + 20) == 1 && word_at(sent, first + 24) == 1234
@@ -876,11 +876,11 @@ test "windows: the small one stands in its corner, above all others, and keeps i
     ask_free(mut d)
     let _ = hear(mut d, [property(d, atom(d, "CARDINAL"), 32, 0, to_bytes([0, 40, 1900, 1040]))])
     // Beside the panels, or where it was, but never off the screen.
-    d.screens = [hemo.ui.Part.of(0, 0, 1920, 1080)]
+    d.screens = [odin.ui.Part.of(0, 0, 1920, 1080)]
     let room = d.room_at(9.0, 50.0)
     assert d.corner(room, .None, 400, 300) == .Some((1484, 764)) && d.corner(room, .Some((-50, 2000)), 400, 300) == .Some((0, 780)) && d.corner(room, .Some((9, 50)), 4000, 300) == .Some((0, 50))
     // Of two screens it takes the one with that place, and the nearest where that has none any more. Below the smaller one is nothing.
-    d.screens = [hemo.ui.Part.of(0, 0, 5120, 2160), hemo.ui.Part.of(5120, 0, 1920, 1080)]
+    d.screens = [odin.ui.Part.of(0, 0, 5120, 2160), odin.ui.Part.of(5120, 0, 1920, 1080)]
     d.free = [0, 40, 7040, 2120]
     d.windows[0].left = 5300
     let (x, y) = d.middle_of(Window { id: 7 }, 0)
@@ -909,9 +909,9 @@ test "windows: the small one stands in its corner, above all others, and keeps i
     d.time = 4321
     d.announce(w)
     let sent = d.outbox.view_of()
-    assert word_at(sent, 20) == atom(d, "_NET_STARTUP_INFO_BEGIN") && std.bytes.eq(sent[24..44], "new: ID=hemo-${w.id}"[..20])
+    assert word_at(sent, 20) == atom(d, "_NET_STARTUP_INFO_BEGIN") && std.bytes.eq(sent[24..44], "new: ID=odin-${w.id}"[..20])
     let events = hear(mut d, [property(d, 0, 0, 0, [])])
-    assert events.len() == 1 && events[0].window.id == w.id && events[0].kind is .Right(token) && token == "hemo-${w.id}_TIME4321"
+    assert events.len() == 1 && events[0].window.id == w.id && events[0].kind is .Right(token) && token == "odin-${w.id}_TIME4321"
 }
 
 /// A file of a theme: a picture of one pixel for each of these sizes, which has the size as its colour.
@@ -1003,12 +1003,12 @@ priv fn kinds_from(d: Display, from: u64) -> Vec<u8> {
 test "pointers: the picture of a page" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         let d = stage()
-        let (w, look) = (Window { id: 7 }, hemo.Look { name: .Move, across: 2, pixels: [1, 2, 3, 4], x: 1 })
+        let (w, look) = (Window { id: 7 }, odin.Look { name: .Move, across: 2, pixels: [1, 2, 3, 4], x: 1 })
         // Without transparency only the name counts.
         d.set_pointer(w, look)
         assert d.windows[0].cursor == .Some(.Move) && d.windows[0].pointer == 0
         d.see_through = 6
-        for (look, want) in [(look.clone(), true), (look.clone(), false), (hemo.Look { x: 0, y: 1, ..look }, true)] {
+        for (look, want) in [(look.clone(), true), (look.clone(), false), (odin.Look { x: 0, y: 1, ..look }, true)] {
             let from = d.outbox.len()
             d.set_pointer(w, look)
             assert kinds_from(d, from) == if want { [CREATE_PIXMAP, CREATE_GC, PUT_IMAGE, 140, 140, 140, FREE_GC, FREE_PIXMAP, CHANGE_WINDOW, FREE_CURSOR] } else { [] }
@@ -1049,7 +1049,7 @@ priv fn property(d: Display, kind: u32, format: u8, left: u32, value: [u8]) -> s
 test "a paste in pieces" {
     let d = stage()
     let incr = atom(d, "INCR")
-    let into = atom(d, "HEMO_PASTE")
+    let into = atom(d, "ODIN_PASTE")
     let clipboard = atom(d, "CLIPBOARD")
     let piece = message(28, 0, 32, [(8, into)])
     for has_html in [true, false] {
@@ -1099,7 +1099,7 @@ test "a paste in pieces" {
 
 test "files that a file manager copied" {
     let d = stage()
-    let (clipboard, into, list) = (atom(d, "CLIPBOARD"), atom(d, "HEMO_PASTE"), atom(d, "text/uri-list"))
+    let (clipboard, into, list) = (atom(d, "CLIPBOARD"), atom(d, "ODIN_PASTE"), atom(d, "text/uri-list"))
     let answered = message(31, 0, 32, [(12, clipboard), (20, into)])
     // A text that says where something is may be one of a terminal: then nobody has a list.
     for has_list in [true, false] {
@@ -1134,7 +1134,7 @@ priv fn answer(d: Display, move m: std.bytes.Bytes) -> std.bytes.Bytes {
 
 /// The other program has the files, and says which.
 priv fn bring_files(mut d: Display) -> Vec<Event> {
-    let _ = hear(mut d, [message(31, 0, 32, [(12, atom(d, "XdndSelection")), (20, atom(d, "HEMO_DROP"))])])
+    let _ = hear(mut d, [message(31, 0, 32, [(12, atom(d, "XdndSelection")), (20, atom(d, "ODIN_DROP"))])])
     hear(mut d, [property(d, atom(d, "text/uri-list"), 8, 0, "# two\r\nfile:///home/me/a%20b.txt\r\nfile://here/c.png\r\nhttps://a.example/\r\n")])
 }
 
@@ -1186,7 +1186,7 @@ test "a text from another program" {
     assert hear(mut d, [refusal.clone()]).is_empty()
     let sent = d.outbox.view_of()
     assert byte_at(sent, 0) == CONVERT_SELECTION && word_at(sent, 12) == text && word_at(sent, 20) == 5
-    let bring = message(31, 0, 32, [(12, atom(d, "XdndSelection")), (20, atom(d, "HEMO_DROP"))])
+    let bring = message(31, 0, 32, [(12, atom(d, "XdndSelection")), (20, atom(d, "ODIN_DROP"))])
     let _ = hear(mut d, [bring.clone()])
     let _ = hear(mut d, [property(d, text, 8, 0, "file:///etc/hosts"), position.clone()])
     let events = hear(mut d, [answer(d, message(1, 1, 32, []))])

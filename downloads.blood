@@ -1,5 +1,5 @@
 /// Files: answers that no page can show, and what pages make for the user to keep.
-namespace hemo
+namespace odin
 
 pub struct Download {
     pub url: str
@@ -181,7 +181,7 @@ fn Browser.should_ask_download(b: Browser, tab: u32) -> bool {
 priv fn Browser.window_of_tab(b: Browser, tab: u32) -> u32 { if b.tab(tab) is .Some(t) { b.tabs[t].window } else { b.front() } }
 
 priv fn make_save_temp(name: str) -> (str, str) needs { Machine } fails { std.sys.IoError } {
-    let dir = "${std.sys.temp_dir()}/hemo-save-${hex(std.sys.Random.bytes(8) ?? [])}"
+    let dir = "${std.sys.temp_dir()}/odin-save-${hex(std.sys.Random.bytes(8) ?? [])}"
     make_private(dir)
     let path = "$dir/${safe_name(name)}"
     let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(part_of(path)), .CreateNew, 0o600)?
@@ -236,7 +236,7 @@ pub fn Browser.file_to_give(mut b: Browser, address: str, data: Vec<u8>, is_secr
     let ending = if std.bytes.starts_with(data, b"\x89PNG") { "png" } else if std.bytes.starts_with(data, b"\xFF\xD8\xFF") { "jpg" } else if std.bytes.starts_with(data, b"GIF8") { "gif" }
         else if data.len() > 12 && data.view_of()[8..12] == b"WEBP" { "webp" } else if data.len() > 12 && data.view_of()[4..8] == b"ftyp" { "avif" } else { return "" }
     b.forget_given()
-    b.given = "${std.sys.temp_dir()}/hemo-${hex(std.sys.Random.bytes(8) ?? [])}"
+    b.given = "${std.sys.temp_dir()}/odin-${hex(std.sys.Random.bytes(8) ?? [])}"
     b.given_is_secret = is_secret
     make_private(b.given)
     // Addresses such as `photo.php` say nothing of it.
@@ -408,7 +408,7 @@ priv fn replace_file(src: str, dest: str, is_secret: bool) needs { std.sys.Fs } 
     if parent != "" { std.sys.Fs.make_dir_all(parent)? }
     if std.os.windows() { std.sys.Fs.remove(dest) ?? () }
     if (try std.sys.Fs.rename(src, dest)) is .Ok(_) { return }
-    let tmp = "$dest.hemo-tmp"
+    let tmp = "$dest.odin-tmp"
     std.sys.Fs.remove(tmp) ?? ()
     if is_secret { write_private(tmp, std.sys.Fs.read(src)?)? }
     else { std.sys.Fs.copy_file_with(src, tmp, std.sys.CopyOptions { overwrite: .FailIfExists })? }
@@ -843,7 +843,7 @@ priv fn Browser.new_file(mut b: Browser, name: str, folder: str, is_secret: bool
             fb
         } else { want }
     } else {
-        if b.agents[k].files_at == "" { b.agents[k].files_at = "${std.sys.temp_dir()}/hemo-${hex(std.sys.Random.bytes(8) ?? [])}" }
+        if b.agents[k].files_at == "" { b.agents[k].files_at = "${std.sys.temp_dir()}/odin-${hex(std.sys.Random.bytes(8) ?? [])}" }
         b.agents[k].files_at.clone()
     }
     make_private(chosen)
@@ -884,7 +884,7 @@ priv fn mark_foreign(path: str, from: str = "") needs { Paper, std.sys.Clock, st
     if std.os.target() is .Windows { return append("$path:Zone.Identifier", std.bytes.of_str("[ZoneTransfer]\r\nZoneId=3\r\n")) ?? () }
     if !(std.os.target() is .MacOs) { return }
     let now = wall_seconds().to_u32()
-    let said = "0081;${hex([(now >> 24).to_u8(), (now >> 16 & 0xFF).to_u8(), (now >> 8 & 0xFF).to_u8(), (now & 0xFF).to_u8()])};Hemoglobin;"
+    let said = "0081;${hex([(now >> 24).to_u8(), (now >> 16 & 0xFF).to_u8(), (now >> 8 & 0xFF).to_u8(), (now & 0xFF).to_u8()])};Odin;"
     let places = "<plist version=\"1.0\"><array><string>${from.replace("&", "&amp;").replace("<", "&lt;")}</string></array></plist>"
     provide { std.mem.Arena } { if (try std.ffi.CStr.from_str(path)) is .Ok(name) {
         let _ = Paper.setxattr(name, c"com.apple.quarantine", said, 0, 0)

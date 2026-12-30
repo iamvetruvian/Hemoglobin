@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 test "a dictionary of Windows is only asked for words in its letters" {
     for (language, word, want) in [

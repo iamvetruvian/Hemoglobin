@@ -1,6 +1,6 @@
 /// Servers that forget a certificate between their own and the root we trust. Each certificate says where the one of whoever signed it can be had, so we
 /// ask there, as Chrome does. Nothing is trusted for coming from there: the whole chain has to hold against the roots, as always.
-namespace hemo.net
+namespace odin.net
 
 /// The largest of 1,813 public issuers took 2,779 bytes. Leave room for a company with 2,048 names (61,863 bytes in our test).
 priv const MAX_ISSUER: u64 = 64 * 1024
@@ -155,7 +155,7 @@ fn Net.complete(n: Net, mut h: Hand, road: Road, host: str, space: Space, until:
                 let count = std.num.min(chain.spans.len(), MAX_ASKED)
                 for i in 0..count {
                     if !(fault is .Some(e) && e.fault is .UnknownIssuer) { break }
-                    if !hemo.find_root(chain.at(count - 1 - i)) { continue }
+                    if !odin.find_root(chain.at(count - 1 - i)) { continue }
                     let old = std.sync.Shared.with_mutex(n.state, { mut s => std.mem.replace(mut s.roots, .None) })
                     if move old is .Some(r) { r.release() }
                     fault = n.fault_in(chain, name)?

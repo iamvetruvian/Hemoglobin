@@ -1,4 +1,4 @@
-namespace hemo
+namespace odin
 
 test "a page hears and sees the user only once they said so, for its website, and until somebody ends it" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sockets, Paper, std.tasks.PoolTasks } { provide { std.sys.Env.Test } {

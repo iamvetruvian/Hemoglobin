@@ -1,5 +1,5 @@
 /// Pages beside each other, as somebody in front of a window has them.
-namespace hemo
+namespace odin
 
 /// The tabs of a window as its side shows them: those of a row in brackets, and a star at the one with the keyboard. Behind it how wide those are that show.
 priv fn rows_of(b: Browser, window: u32) -> str {
