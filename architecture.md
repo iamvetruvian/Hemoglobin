@@ -1,9 +1,9 @@
-# Odin 0.6.1 — Complete Architecture Guide
+# Odin 0.0.1 — Complete Architecture Guide
 
 **Odin** (`odin`) is a full web browser built completely from scratch in [Blood](https://blood-lang.org) (`0.0.25`), targeting Linux (Wayland & X11), macOS, and Windows. Zero code is copied, translated, or linked from Blink, WebKit, Gecko, Servo, V8, SpiderMonkey, JSC, QuickJS, Skia, FreeType, or HarfBuzz. Its HTML/CSS/layout/font/paint/PDF/SVG/WebGL/JS/Wasm/media/audio/WebRTC/TLS/HTTP2/windowing/UI/accessibility stacks all compile into a single ~30 MB self-contained native binary (`./odin`).
 
 > [!NOTE]
-> Scope and scale verified on this checkout (`3f518345`, `odin 0.6.1`): **1,102 `.blood` files / 434,155 lines** across 5 workspace packages declared in [workspace.blood](workspace.blood) (`.`, `engine`, `desk`, `cocoa`, `user32`), plus 1 tiny Windows linker helper ([stack.c](stack.c)).
+> Scope and scale verified on this checkout (`odin 0.0.1`): **1,102 `.blood` files / 434,155 lines** across 5 workspace packages declared in [workspace.blood](workspace.blood) (`.`, `engine`, `desk`, `cocoa`, `user32`), plus 1 tiny Windows linker helper ([stack.c](stack.c)).
 
 ---
 
@@ -263,7 +263,7 @@ Environment: `Linux x86_64` (kernel `7.4.0-6-cachyos`), `clang 23.1.7`, `lld`, `
 | **2. Fetch dependencies** | `blood pkg fetch` | `pkg: 7 verified dependencies` (13s) |
 | **3. Check & unit tests** | `blood check` && `blood test engine/url` | `ok: check` (2m28s); `10 passed, 0 failed` (incl. fuzz test) |
 | **4. Build binary** | `blood build odin.main -o ./odin` (no `--lto thin`) | `ok: built odin.main -> ./odin` (4m12s, **30 MB**) |
-| **5. Version & git status** | `./odin --version && git status --short` | `odin 0.6.1`, clean working tree (`/odin` is gitignored) |
+| **5. Version & git status** | `./odin --version && git status --short` | `odin 0.0.1`, clean working tree (`/odin` is gitignored) |
 | **6. Interactive JS test** | `./odin --once open 'data:text/html,...' then click 'button "Click me"'` | Passed inside nested Linux seccomp-BPF `--page` sandbox; returned diff `- Ready` / `+ Clicked from JS!` |
 | **7. Render & screenshot** | `./odin --once --size 640x360 open 'data:text/html,...' then screenshot odin-test.png` | Saved & visually verified (gradient, flexbox centering, crimson heading, typography) |
 
