@@ -3528,7 +3528,7 @@ priv fn icon() -> Vec<u32> {
         c.fill_rounded(paint.Rect { x: 0.0, y: 0.0, w: 512.0, h: 512.0 }, paint.Radii { x: [112.0; 4], y: [112.0; 4] }, .Color(css.Color { rgba: 0x0E0E_0EFF }))
         // The mark with some room around it.
         c.transform(paint.Matrix { a: 0.78125, d: 0.78125, e: 56.0, f: 56.0, ..paint.IDENTITY })
-        c.fill_path(paint.path_data(odin.MARK), .NonZero, .Color(css.Color { rgba: 0xDC1F_3AFF }))
+        c.fill_path(paint.path_data(odin.MARK), .NonZero, .Color(css.Color { rgba: 0xD99B_26FF }))
         out.append_move([size, size])
         // Only the round corners let something through, and they are black.
         out.append_move([if x >> 24 == 255 { x } else { x & 0xFF00_0000 | 0x0E_0E0E } for x in c.bitmap.pixels])

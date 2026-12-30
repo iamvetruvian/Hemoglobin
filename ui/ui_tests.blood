@@ -1437,8 +1437,12 @@ test "the icon is the logo in every size" {
         let size = all[at].to_u64()
         sizes.push(all[at])
         assert all[at + 1] == all[at]
-        // Round corners, a black middle, and red drops around that.
-        assert all[at + 2] >> 24 < 128 && all[at + 2 + size / 2 * size + size / 4] == 0xFFDC_1F3A
+        // Round corners, a dark squircle, and the gold trident shaft through the centre.
+        let mid = all[at + 2 + size / 2 * size + size / 2]
+        assert all[at + 2] >> 24 < 128
+        if size >= 32 { assert mid == 0xFFD9_9B26 } else {
+            assert mid >> 24 == 255 && (mid >> 16 & 0xFF) >= 0x90 && (mid >> 8 & 0xFF) >= 0x60 && (mid & 0xFF) <= 0x30
+        }
         at += 2 + size * size
     }
     assert at == all.len() && sizes == [16, 24, 32, 48, 64, 128, 256]
@@ -1447,7 +1451,7 @@ test "the icon is the logo in every size" {
 test "the logo is the one in the brand folder" {
     provide { std.sys.Host } {
         assert std.sys.Fs.read_text("brand/mark.svg")?.contains("d=\"${odin.MARK}\"")
-        let logo = std.sys.Fs.read_text("brand/logo.svg")?.replace(" fill=\"#dc1f3a\"", "")
+        let logo = std.sys.Fs.read_text("brand/logo.svg")?.replace(" fill=\"#d99b26\"", "")
         let from = logo.find("<path") ?? 0
         assert INTERFACE.contains(logo[from..logo.find("</svg>") ?? 0].trim())
     }

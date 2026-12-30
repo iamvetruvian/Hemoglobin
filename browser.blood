@@ -2233,8 +2233,8 @@ fn Page.send_error(mut p: Page, url: str, message: str, again: bool, print: Opti
     p.send(.Body { id: 0, data: std.bytes.of_str(error_page(url, message, again, print)), done: true })
 }
 
-/// The four drops of `brand/mark.svg`, 512 wide and high.
-const MARK: str = "M248.9 281.3Q256 276.8 263.1 281.3L327.2 355.6C351.2 383.5 356.8 422.8 341.5 456.2C326.1 489.6 292.8 511 256 511C219.2 511 185.9 489.6 170.5 456.2C155.2 422.8 160.8 383.5 184.8 355.6ZM230.7 248.9Q235.2 256 230.7 263.1L156.4 327.2C128.5 351.2 89.2 356.8 55.8 341.5C22.4 326.1 1 292.8 1 256C1 219.2 22.4 185.9 55.8 170.5C89.2 155.2 128.5 160.8 156.4 184.8ZM263.1 230.7Q256 235.2 248.9 230.7L184.8 156.4C160.8 128.5 155.2 89.2 170.5 55.8C185.9 22.4 219.2 1 256 1C292.8 1 326.1 22.4 341.5 55.8C356.8 89.2 351.2 128.5 327.2 156.4ZM281.3 263.1Q276.8 256 281.3 248.9L355.6 184.8C383.5 160.8 422.8 155.2 456.2 170.5C489.6 185.9 511 219.2 511 256C511 292.8 489.6 326.1 456.2 341.5C422.8 356.8 383.5 351.2 355.6 327.2Z"
+/// The Odin trident mark of `brand/mark.svg`, 512 wide and high.
+const MARK: str = "M256 36C268 36 275 50 276 74C278 148 281 244 286 326C318 314 368 286 369 250C370 214 336 186 335 152C334 126 344 108 355 96C361 90 370 91 372 99C375 110 368 126 365 148C362 182 402 216 401 258C400 304 342 344 291 364C293 398 295 428 295 444C295 464 281 476 256 476C231 476 217 464 217 444C217 428 219 398 221 364C170 344 112 304 111 258C110 216 150 182 147 148C144 126 137 110 140 99C142 91 151 90 157 96C168 108 178 126 177 152C176 186 142 214 143 250C144 286 194 314 226 326C231 244 234 148 236 74C237 50 244 36 256 36Z"
 
 /// The page that says why there is none, in the colours of the interface.
 priv fn error_page(url: str, message: str, again: bool, print: Option<str> = .None) -> str {
@@ -2253,7 +2253,7 @@ priv fn error_page(url: str, message: str, again: bool, print: Option<str> = .No
         :root { --ground: #f4f1ee; --ink: #161312; --soft: #665e59 }
         @media (prefers-color-scheme: dark) { :root { --ground: #1a1716; --ink: #f4f1ee; --soft: #a39b97 } }
         body { max-width: 600px; margin: 0 auto; padding: max(84px, 22vh) 20px 40px; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui }
-        svg { display: block; width: 44px; fill: #dc1f3a }
+        svg { display: block; width: 44px; fill: #d99b26 }
         h1 { margin: 26px 0 12px; font-size: 24px; line-height: 1.25 }
         p { margin: 0 0 8px; overflow-wrap: anywhere }
         .soft { color: var(--soft) }
