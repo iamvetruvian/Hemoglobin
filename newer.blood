@@ -12,9 +12,10 @@ const AGAIN: str = "ODIN_AGAIN"
 /// No program is that large.
 priv const MOST: u64 = 200 * 1024 * 1024
 /// The two public halves of the release signing keys, in use and in reserve: 64 hex digits each.
+/// Placeholder zeroes safely refuse unsigned auto-updates until Odin release keys are generated with `tools/sign.py`.
 const RELEASE_KEYS: [str; 2] = [
-    "e777f92189ca2bf4105df9f7f54ee6bc679e471f9dd6d43e39a849bc637b1527",
-    "f0a830cee661fb2d6f9aca296b227bd38766bad453ad5191835ddcf8ef6e7fc5",
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "0000000000000000000000000000000000000000000000000000000000000000",
 ]
 /// The two files of a release that say what its files are, and the one that signs them.
 const SUMS: str = "SHA256SUMS"

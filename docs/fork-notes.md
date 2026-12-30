@@ -1,6 +1,40 @@
 # Fork Notes
 
-This repository is a fork of [G-man3207/Hemoglobin](https://github.com/G-man3207/Hemoglobin). This file records intentional divergences that should be preserved when rebasing onto upstream.
+This repository (**Odin**) is a fork of [G-man3207/Hemoglobin](https://github.com/G-man3207/Hemoglobin). This file records intentional divergences that should be preserved when rebasing onto upstream.
+
+## Full Project Rebrand: Hemoglobin -> Odin & Upstream Rebase Runbook
+
+- **What this fork does:** Fully rebrands the browser from `Hemoglobin` / `hemo` / `HEMO_*` to `Odin` / `odin` / `ODIN_*` across all layers:
+  - CLI (`odin`), Blood root package & namespaces (`odin`, `odin.*`), all 159 internal C FFI symbols (`odin_*`), trusted JS bridge (`engine/web/script/odin.blood`, global `odin`, `.Told => "odin"`), WebDriver (`browserName: "odin"`, `"odin:options"`), MCP (`{"name":"odin"}`), User-Agent & UA-CH (`; Odin/$VERSION)` / `/(Chrome|Odin)\/`), fixed 40-byte cache header (`net/boxes.blood`: `"What Odin keeps, version 1              "`), and OS/desktop integration (Linux `WM_CLASS`/`app_id`/`odin.desktop`/MPRIS/keyring, macOS `Odin.app`/`io.github.iamvetruvian.odin`/ObjC classes & selectors, Windows `Odin.exe`/`OdinPage`/`AppUserModelId\Odin`).
+  - **Clean-break user storage:** Uses `~/.local/share/odin`, `~/.cache/odin`, `~/.config/odin/plugins`, `~/Library/Application Support/odin`, `%LOCALAPPDATA%\Odin`, and `odin`/`Odin` keyring/Keychain entries (installable side-by-side with Hemoglobin; no auto-migration).
+  - **Visual identity:** `OD[Trident]N` wordmark (clean geometric sans-serif `O`, `D`, `N` with a symmetrical single-path trident replacing `I`) and Nordic Gold (`#d99b26`) accent on Obsidian (`#0e0e0e`) / Off-White (`#f4f1ee`) neutrals across `brand/`, `docs/assets/hero.svg`, `docs/assets/processes.svg`, `browser.blood` (`MARK`), `ui/interface.blood` (`<symbol id="logo">` & CSS tokens), `ui/shell.blood` (`icon()`), and `ui/ui_tests.blood`.
+  - **Auto-updater & PGO safety:** `newer.blood` points `RELEASES` to `https://github.com/iamvetruvian/odin/releases/latest` with zeroed placeholder `RELEASE_KEYS` (safely refusing unsigned auto-updates until Odin Ed25519 keys are generated with `tools/sign.py`). `tools/pack.py` clears `PROFILES = {}` because upstream `profile-14` PGO profiles were trained on `hemo.*` mangled symbols; regenerate with `tools/train.py`.
+  - **Attribution:** GPL-3.0 `LICENSE` stays verbatim; upstream credit to `G-man3207/Hemoglobin` is preserved in `README.md`, `AGENTS.md`, `HYPHENS-LICENSE.txt`, and this file.
+  - **Brand-leak guard:** `tools/rebrand_check.py` (wired into the harness as `harness/suites/s13_brand_audit.py`) fails if any unallowlisted `hemo`/`hemoglobin`/`G-man3207`/`hemoglobin.io`/`io.hemoglobin` reference appears or any of the 6 cross-file invariants break.
+- **Single-source config & future GitHub org migration:**
+  - `tools/brand.json` stores `display_name`, `cli_name`, `env_prefix`, `repo_owner`, `repo_name`, `homepage_url`, `bundle_id`, `accent_hex`, and `upstream_repo`.
+  - To move from `iamvetruvian/odin` to a GitHub organization later in one command:
+    ```bash
+    python3 tools/rebrand.py update-org --repo-owner <ORG> --repo-name <REPO> --bundle-id <REVERSE_DNS_ID> [--homepage-url <URL>] --dry-run
+    python3 tools/rebrand.py update-org --repo-owner <ORG> --repo-name <REPO> --bundle-id <REVERSE_DNS_ID> [--homepage-url <URL>]
+    ```
+- **Rebase-safe layered commit history (base `upstream/main` `v0.7.1` / `ac4bbc6a9`):**
+  - Pre-rebrand fork tip **`F5`**: `c4d206d86` (all pre-rebrand fork commits `F1..F5` remain in upstream `hemo` naming)
+  - **`R1`** (`6fd18e1ff`): `tools/brand.json`, `tools/rebrand.py`, `tools/rebrand_check.py`, `harness/suites/s13_brand_audit.py`
+  - **`R2`** (`72d977075`): Deterministic mechanical rebrand (`python3 tools/rebrand.py --apply` + `harness/fixtures/visual/make_test_font.py`)
+  - **`R3`** (`0a0192f01`): Odin Trident visual assets & Nordic Gold UI palette
+  - **`R4`**: Curated docs, packaging, zeroed updater keys, cleared PGO profiles, CI, and this runbook (the commit containing this note)
+- **When rebasing onto upstream (e.g. `v0.8.0`):**
+  1. Create a backup branch (`git branch backup-pre-rebase-$(date +%Y%m%d)`) and run `git fetch upstream`.
+  2. Rebase pre-rebrand fork commits `F1..F5` onto the new `upstream/main` (zero rename conflicts):
+     `git checkout -b rebase/f-layer c4d206d86 && git rebase --onto upstream/main v0.7.1 rebase/f-layer`
+  3. Cherry-pick `R1` (`6fd18e1ff`), then regenerate `R2'` deterministically across both existing and newly added upstream files:
+     `python3 tools/rebrand.py --apply && python3 harness/fixtures/visual/make_test_font.py && git add -A && git commit -m "Apply deterministic mechanical rebrand from Hemoglobin to Odin"`
+  4. Cherry-pick `R3` (`0a0192f01`) and `R4` (resolve only small semantic doc/UI diffs).
+  5. Rebase any future post-rebrand Odin feature commits (`O1..On`, already in `odin` naming) onto the new `R4'`:
+     `git rebase --onto HEAD <old-R4-SHA> main`
+  6. Run `python3 tools/rebrand.py --check-idempotent && python3 tools/rebrand_check.py && python3 harness/verify.py --tier B --odin ./odin`.
+  - Tip: `python3 tools/rebrand.py rebase-plan --upstream upstream/main --old-base v0.7.1 --last-pre-rebrand c4d206d86 --old-rebrand-tip <old-R4-SHA>` prints these exact commands.
 
 ## Sidebar Spaces UI (bottom `#dots` strip removed)
 

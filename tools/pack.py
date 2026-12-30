@@ -34,12 +34,10 @@ SHA256 = {'x86_64': '2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47e
 OLDEST = {'x86_64': (b'GLIBC_2.2.5\0', 0x09691A75), 'aarch64': (b'GLIBC_2.17\0', 0x06969197)}.get(CPU)
 # What tools/train.py found out about the program, so that clang can put what runs all the time together. An older clang than this can't read it, and Apple counts its own.
 CLANG = 17 if MAC else 20
+# Upstream `profile-14` PGO profiles were trained on pre-rebrand mangled symbols and do not apply after rebranding to `odin.*`.
+# Keep PROFILES empty (gracefully building without PGO) until Odin profiles are generated with `tools/train.py`.
 PROFILE = 'https://github.com/iamvetruvian/odin/releases/download/profile-14/'
-PROFILES = {
-    'odin-linux-x86_64.profdata.xz': '2fbeb9f949497963a7f0b366df9028c7246b345e09a4436048097fd648614ba7',
-    'odin-linux-aarch64.profdata.xz': '8629270598270287193ce898cfd85071d409311b411d874506ad1399a42f1337',
-    'odin-darwin-arm64.profdata.xz': '8e0ce29c0146b5ca3e32bdf2ec236a838f4088994c1981b179b9a60efdb07f79',
-}
+PROFILES = {}
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SHARE = pathlib.Path('usr/share')
 LICENCES = [('doc/odin/LICENSE', 'LICENSE'), ('doc/odin/UNICODE-LICENSE.txt', 'UNICODE-LICENSE.txt'), ('doc/odin/HYPHENS-LICENSE.txt', 'HYPHENS-LICENSE.txt')]

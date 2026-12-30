@@ -34,5 +34,5 @@ SWEDISH HYPHENATION PATTERNS (sv_SE/hyph_sv.dic)
 
 Copyright © 2013 Niklas Johansson <sleeping.pillow@gmail.com>
 
-Licensed under the Mozilla Public License or the GNU Lesser General Public License, version 3 or later. Hemoglobin has them
+Licensed under the Mozilla Public License or the GNU Lesser General Public License, version 3 or later. Odin (forked from Hemoglobin) has them
 under the latter: https://www.gnu.org/licenses/lgpl-3.0.html, which adds permissions to the license in the file LICENSE.
