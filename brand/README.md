@@ -2,7 +2,7 @@
 
 <img src="logo.svg" alt="Odin" width="420">
 
-Clean uppercase `ODIN` with the `I` replaced by a trident emblem: a bold, gently tapered central shaft flanked by two symmetrical S-curved outer prongs.
+Heavy uppercase `ODIN` with capsule-slit `O` and `D`, ultra-black `N`, and the `I` replaced by a bold-rooted symmetrical S-curved trident emblem.
 
 ## Files
 
