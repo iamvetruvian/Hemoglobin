@@ -318,8 +318,8 @@ priv fn linux_locks_probe(door: u16) -> i32 needs { SafeTestSys, Jail, Seatbelt,
     if (try std.os.Libc.write(sheet3.fd, "x")).is_ok() { return 47 }
     if SafeTestSys.dup(sheet3.fd) >= 0 { return 48 }
 
-    // Address space limit (RLIMIT_AS = 8 GiB) refuses a 9 GiB anonymous mapping.
-    let too_big = SafeTestSys.mmap(0, 9 * 1024 * 1024 * 1024, 3i32, 0x22i32, -1i32, 0i64)
+    // Address space limit (`RLIMIT_AS = MAX_MEMORY`) refuses a mapping larger than the cap.
+    let too_big = SafeTestSys.mmap(0, MAX_MEMORY + (1 << 30), 3i32, 0x22i32, -1i32, 0i64)
     if too_big != std.u64.MAX { return 49 }
 
     // What a page still needs must continue working.

@@ -725,6 +725,7 @@ priv fn Shell.work(mut s: Shell, mut d: Desktop, mut b: hemo.Browser) needs { De
     if s.picking != 0 && s.picking < SAVE_AS && b.window_of(s.picking) != s.id {
         end_files(mut d.choosers, mut b, s.id, mut s.picking)
         s.tell(mut b, "pick", "null")
+        s.next_save(mut d, mut b)
     }
     if s.choosing != 0 && (s.is_choosing || s.is_typing) && b.window_of(s.choosing) != s.id {
         s.choosing = 0
